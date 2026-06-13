@@ -1,0 +1,2381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Education at a Glance — OECD Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;500;600;700;800&display=swap">
+<style>
+:root {
+  /* OECD core palette */
+  --oecd-dark:       #003865;
+  --oecd-blue:       #0070CC;
+  --oecd-light-blue: #E8F1FA;
+  --oecd-red:        #C6002B;
+  --oecd-orange:     #E87722;
+  --oecd-teal:       #00877A;
+  --oecd-gray:       #6D6E71;
+  --oecd-border:     #D4D6D9;
+  --oecd-bg:         #F2F4F7;
+  --text:            #1C2232;
+  --text-mid:        #5A5E6E;
+  /* Chapter accent colours */
+  --ch-a: #003865;
+  --ch-b: #00877A;
+  --ch-c: #E87722;
+  --ch-d: #C6002B;
+  /* Metrics */
+  --header-h: 58px;
+  --cbar-h:   44px;
+  --sidebar-w: 256px;
+  --r: 4px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.07);
+  --shadow:    0 2px 8px rgba(0,0,0,.10);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
+  background: var(--oecd-bg); color: var(--text);
+  font-size: 13px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Header ── */
+.hdr {
+  background: var(--oecd-dark);
+  color: #fff;
+  display: flex; align-items: center;
+  height: var(--header-h);
+  padding: 0 24px; gap: 0;
+  position: sticky; top: 0; z-index: 200;
+  box-shadow: 0 2px 8px rgba(0,0,0,.28);
+}
+/* Red-to-blue accent stripe at bottom of header */
+.hdr::after {
+  content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--oecd-red) 0%, var(--oecd-blue) 60%, var(--oecd-teal) 100%);
+}
+.hdr-logo {
+  font-size: 20px; font-weight: 800; letter-spacing: 2.5px;
+  color: #fff; margin-right: 18px; flex-shrink: 0;
+}
+.hdr-sep { width: 1px; height: 30px; background: rgba(255,255,255,.22); margin-right: 18px; flex-shrink: 0; }
+.hdr-brand { display: flex; flex-direction: column; gap: 0; }
+.hdr-pub { font-size: 14px; font-weight: 600; color: #fff; line-height: 1.2; }
+.hdr-tagline { font-size: 10px; color: rgba(255,255,255,.55); letter-spacing: .3px; }
+.hdr-right { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.hdr-badge {
+  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+  border-radius: 3px; padding: 3px 9px;
+  font-size: 10px; font-weight: 700; letter-spacing: .6px;
+  text-transform: uppercase; color: rgba(255,255,255,.8);
+}
+.hdr-edition { font-size: 11px; color: rgba(255,255,255,.45); }
+
+/* ── Controls bar ── */
+.cbar {
+  background: #fff;
+  border-bottom: 2px solid var(--oecd-border);
+  height: var(--cbar-h);
+  display: flex; align-items: center;
+  gap: 6px; padding: 0 24px;
+}
+.cg { display: flex; align-items: center; gap: 7px; }
+.cbar-sep { width: 1px; height: 22px; background: var(--oecd-border); margin: 0 6px; }
+.cl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: var(--oecd-gray); }
+select {
+  border: 1px solid var(--oecd-border); border-radius: var(--r);
+  padding: 5px 10px; font-size: 12px; font-family: inherit;
+  color: var(--text); background: #fff; cursor: pointer; outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+select:hover { border-color: var(--oecd-blue); }
+select:focus { border-color: var(--oecd-blue); box-shadow: 0 0 0 2px rgba(0,112,204,.15); }
+
+/* ── Layout ── */
+.shell { display: flex; height: calc(100vh - var(--header-h) - var(--cbar-h)); overflow: hidden; }
+
+/* ── Sidebar ── */
+.sb {
+  width: var(--sidebar-w); min-width: var(--sidebar-w);
+  background: #fff;
+  border-right: 1px solid var(--oecd-border);
+  overflow-y: auto; flex-shrink: 0;
+}
+.sb::-webkit-scrollbar { width: 4px; }
+.sb::-webkit-scrollbar-thumb { background: var(--oecd-border); border-radius: 2px; }
+
+.ch-hdr {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; cursor: pointer;
+  user-select: none; border-bottom: 1px solid var(--oecd-border);
+  transition: background .12s; position: relative;
+}
+.ch-hdr:hover { background: var(--oecd-light-blue); }
+.ch-hdr.active { background: var(--oecd-dark); color: #fff; }
+
+/* Chapter colour accent on hover */
+.ch-hdr[data-ch="A"]:not(.active):hover { border-left: 3px solid var(--ch-a); padding-left: 11px; }
+.ch-hdr[data-ch="B"]:not(.active):hover { border-left: 3px solid var(--ch-b); padding-left: 11px; }
+.ch-hdr[data-ch="C"]:not(.active):hover { border-left: 3px solid var(--ch-c); padding-left: 11px; }
+.ch-hdr[data-ch="D"]:not(.active):hover { border-left: 3px solid var(--ch-d); padding-left: 11px; }
+
+.badge {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 11px; flex-shrink: 0;
+  transition: background .12s, color .12s;
+  color: #fff;
+}
+.badge-ov { background: var(--oecd-gray); }
+.badge-a  { background: var(--ch-a); }
+.badge-b  { background: var(--ch-b); }
+.badge-c  { background: var(--ch-c); }
+.badge-d  { background: var(--ch-d); }
+.ch-hdr.active .badge { background: rgba(255,255,255,.9) !important; color: var(--oecd-dark) !important; }
+
+.ch-label { font-size: 11.5px; font-weight: 600; line-height: 1.3; flex: 1; }
+.arrow { font-size: 9px; transition: transform .2s; opacity: .6; }
+.arrow.open { transform: rotate(180deg); }
+
+.ind-list { display: none; background: #FAFBFC; }
+.ind-list.open { display: block; }
+.ind-item {
+  position: relative; display: flex; align-items: center;
+  padding: 8px 12px 8px 50px;
+  cursor: pointer; font-size: 11.5px; color: var(--text-mid);
+  border-bottom: 1px solid #ECEDEE;
+  transition: background .12s, color .12s; line-height: 1.35;
+}
+.ind-item::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px; background: transparent; transition: background .12s;
+}
+.ind-item:hover { background: var(--oecd-light-blue); color: var(--oecd-dark); }
+.ind-item:hover::before { background: var(--oecd-blue); }
+.ind-item.active {
+  background: var(--oecd-light-blue); color: var(--oecd-dark);
+  font-weight: 600; padding-left: 47px;
+}
+.ind-item.active::before { background: var(--oecd-blue); }
+
+.icode {
+  font-size: 9px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: .3px; color: var(--oecd-gray);
+  background: rgba(0,0,0,.06); padding: 1px 4px; border-radius: 2px;
+  margin-right: 7px; flex-shrink: 0;
+}
+.ind-item.active .icode { color: var(--oecd-blue); background: rgba(0,112,204,.1); }
+
+/* ── Main content ── */
+.main {
+  flex: 1; overflow-y: auto;
+  padding: 24px 26px;
+  background: var(--oecd-bg);
+}
+.main::-webkit-scrollbar { width: 6px; }
+.main::-webkit-scrollbar-thumb { background: #C8CAD2; border-radius: 3px; }
+
+/* ── Pages ── */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── Page header ── */
+.page-hdr {
+  display: flex; align-items: stretch; gap: 14px; margin-bottom: 22px;
+}
+.page-hdr-bar {
+  width: 4px; border-radius: 2px; flex-shrink: 0; min-height: 52px;
+}
+/* Chapter accent bar colours (applied via JS or CSS attribute) */
+[id^="page-A"] .page-hdr-bar { background: var(--ch-a); }
+[id^="page-B"] .page-hdr-bar { background: var(--ch-b); }
+[id^="page-C"] .page-hdr-bar { background: var(--ch-c); }
+[id^="page-D"] .page-hdr-bar { background: var(--ch-d); }
+#page-overview .page-hdr-bar { background: var(--oecd-blue); }
+
+.ph-crumb {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .7px; margin-bottom: 3px;
+}
+[id^="page-A"] .ph-crumb { color: var(--ch-a); }
+[id^="page-B"] .ph-crumb { color: var(--ch-b); }
+[id^="page-C"] .ph-crumb { color: var(--ch-c); }
+[id^="page-D"] .ph-crumb { color: var(--ch-d); }
+#page-overview .ph-crumb { color: var(--oecd-blue); }
+
+.ph-title { font-size: 20px; font-weight: 700; color: var(--oecd-dark); margin-bottom: 3px; line-height: 1.2; }
+.ph-sub { font-size: 12.5px; color: var(--text-mid); line-height: 1.45; }
+
+/* ── Stat cards ── */
+.stat-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.stat-card {
+  background: #fff; border: 1px solid var(--oecd-border);
+  border-top: 3px solid var(--oecd-blue);
+  border-radius: var(--r); padding: 14px 16px;
+  box-shadow: var(--shadow-sm); transition: box-shadow .15s;
+}
+.stat-card:hover { box-shadow: var(--shadow); }
+.sc-label { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--oecd-gray); margin-bottom: 6px; }
+.sc-val { font-size: 28px; font-weight: 800; color: var(--oecd-dark); line-height: 1; margin-bottom: 3px; }
+.sc-unit { font-size: 13px; font-weight: 400; color: var(--text-mid); margin-left: 3px; }
+.sc-ctx { font-size: 10.5px; color: var(--text-mid); margin-top: 4px; }
+
+/* ── Chart panels ── */
+.panel {
+  background: #fff; border: 1px solid var(--oecd-border);
+  border-radius: var(--r); margin-bottom: 14px; overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+/* Coloured top-border accent per chapter */
+[id^="page-A"] .panel { border-top: 3px solid var(--ch-a); }
+[id^="page-B"] .panel { border-top: 3px solid var(--ch-b); }
+[id^="page-C"] .panel { border-top: 3px solid var(--ch-c); }
+[id^="page-D"] .panel { border-top: 3px solid var(--ch-d); }
+#page-overview .panel { border-top: 3px solid var(--oecd-blue); }
+
+.ph {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  padding: 11px 16px; border-bottom: 1px solid #ECEDF0;
+  background: #FAFBFD; gap: 12px;
+}
+.pt { font-size: 13px; font-weight: 700; color: var(--oecd-dark); }
+.ps { font-size: 11px; color: var(--text-mid); margin-top: 2px; line-height: 1.4; }
+.pbtn-group { display: flex; gap: 4px; flex-shrink: 0; flex-wrap: wrap; }
+.pbtn {
+  padding: 4px 10px; font-size: 10px; font-family: inherit; font-weight: 600;
+  border: 1px solid var(--oecd-border); border-radius: 3px;
+  cursor: pointer; background: #fff; color: var(--oecd-gray);
+  transition: all .12s; white-space: nowrap;
+}
+.pbtn:hover { border-color: var(--oecd-blue); color: var(--oecd-blue); }
+.pbtn.active { background: var(--oecd-dark); color: #fff; border-color: var(--oecd-dark); }
+.cb {
+  padding: 16px; position: relative; min-height: 280px;
+  display: flex; align-items: flex-start; justify-content: flex-start;
+}
+.cb canvas { width: 100% !important; }
+
+/* Loading */
+.loading {
+  position: absolute; inset: 0;
+  background: rgba(255,255,255,.92);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; z-index: 5;
+}
+.spinner {
+  width: 30px; height: 30px;
+  border: 3px solid var(--oecd-border); border-top-color: var(--oecd-blue);
+  border-radius: 50%; animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-txt { font-size: 11.5px; color: var(--text-mid); font-weight: 500; }
+
+/* Source note */
+.note {
+  font-size: 10px; color: var(--oecd-gray); font-style: italic;
+  padding: 7px 16px; background: #FAFBFD;
+  border-top: 1px solid #ECEDF0; line-height: 1.5;
+}
+
+/* Two-col grid */
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+@media (max-width: 920px) { .row2 { grid-template-columns: 1fr; } .sb { display: none; } .ov-grid { grid-template-columns: 1fr 1fr !important; } }
+
+/* Overview chapter cards */
+.ov-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 22px; }
+.ch-card {
+  background: #fff; border: 1px solid var(--oecd-border);
+  border-radius: var(--r); padding: 18px; cursor: pointer;
+  box-shadow: var(--shadow-sm); transition: box-shadow .15s, transform .12s;
+  overflow: hidden; position: relative;
+}
+.ch-card:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+
+/* Chapter colour top stripe on cards */
+.ch-card[data-ch="A"]::before { content:''; display:block; height:3px; background:var(--ch-a); margin:-18px -18px 14px -18px; }
+.ch-card[data-ch="B"]::before { content:''; display:block; height:3px; background:var(--ch-b); margin:-18px -18px 14px -18px; }
+.ch-card[data-ch="C"]::before { content:''; display:block; height:3px; background:var(--ch-c); margin:-18px -18px 14px -18px; }
+.ch-card[data-ch="D"]::before { content:''; display:block; height:3px; background:var(--ch-d); margin:-18px -18px 14px -18px; }
+
+.cc-badge {
+  width: 32px; height: 32px; border-radius: 50%; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 15px; margin-bottom: 10px;
+}
+.cc-badge-a { background: var(--ch-a); }
+.cc-badge-b { background: var(--ch-b); }
+.cc-badge-c { background: var(--ch-c); }
+.cc-badge-d { background: var(--ch-d); }
+.cc-title { font-size: 12px; font-weight: 700; color: var(--oecd-dark); margin-bottom: 5px; line-height: 1.3; }
+.cc-desc { font-size: 11px; color: var(--text-mid); line-height: 1.45; }
+.cc-count { margin-top: 12px; font-size: 10px; font-weight: 700; }
+.ch-card[data-ch="A"] .cc-count { color: var(--ch-a); }
+.ch-card[data-ch="B"] .cc-count { color: var(--ch-b); }
+.ch-card[data-ch="C"] .cc-count { color: var(--ch-c); }
+.ch-card[data-ch="D"] .cc-count { color: var(--ch-d); }
+
+/* Error */
+.err-box {
+  padding: 14px 16px; background: #FFF8F8; border: 1px solid #FFCCCC;
+  border-left: 4px solid var(--oecd-red); border-radius: var(--r);
+  color: #800; font-size: 12px; line-height: 1.5; margin: 8px;
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <span class="hdr-logo">OECD</span>
+  <div class="hdr-sep"></div>
+  <div class="hdr-brand">
+    <div class="hdr-pub">Education at a Glance</div>
+    <div class="hdr-tagline">Interactive Data Dashboard</div>
+  </div>
+  <div class="hdr-right">
+    <span class="hdr-badge">2024 Edition</span>
+    <span class="hdr-edition">OECD Data Explorer API</span>
+  </div>
+</header>
+
+<!-- CONTROLS -->
+<div class="cbar">
+  <div class="cg">
+    <span class="cl">Country</span>
+    <select id="selCountry">
+      <option value="OECD">OECD Average</option>
+      <option value="AUS">Australia</option><option value="AUT">Austria</option>
+      <option value="BEL">Belgium</option><option value="CAN">Canada</option>
+      <option value="CHE">Switzerland</option><option value="CHL">Chile</option>
+      <option value="COL">Colombia</option><option value="CRI">Costa Rica</option>
+      <option value="CZE">Czech Republic</option><option value="DEU">Germany</option>
+      <option value="DNK">Denmark</option><option value="ESP">Spain</option>
+      <option value="EST">Estonia</option><option value="FIN">Finland</option>
+      <option value="FRA">France</option><option value="GBR">United Kingdom</option>
+      <option value="GRC">Greece</option><option value="HRV">Croatia</option>
+      <option value="HUN">Hungary</option><option value="IRL">Ireland</option>
+      <option value="ISL">Iceland</option><option value="ISR">Israel</option>
+      <option value="ITA">Italy</option><option value="JPN">Japan</option>
+      <option value="KOR">Korea</option><option value="LTU">Lithuania</option>
+      <option value="LUX">Luxembourg</option><option value="LVA">Latvia</option>
+      <option value="MEX">Mexico</option><option value="NLD">Netherlands</option>
+      <option value="NOR">Norway</option><option value="NZL">New Zealand</option>
+      <option value="POL">Poland</option><option value="PRT">Portugal</option>
+      <option value="SVK">Slovak Republic</option><option value="SVN">Slovenia</option>
+      <option value="SWE">Sweden</option><option value="TUR">Türkiye</option>
+      <option value="USA">United States</option>
+    </select>
+  </div>
+  <div class="cg">
+    <span class="cl">Reference Year</span>
+    <select id="selYear">
+      <option value="2023">2023</option>
+      <option value="2022" selected>2022</option>
+      <option value="2021">2021</option>
+      <option value="2020">2020</option>
+    </select>
+  </div>
+  <div class="cg">
+    <span class="cl">View</span>
+    <select id="selView">
+      <option value="chart">Chart</option>
+      <option value="table">Table</option>
+    </select>
+  </div>
+</div>
+
+<!-- SHELL -->
+<div class="shell">
+
+<!-- SIDEBAR -->
+<nav class="sb">
+
+  <!-- Overview -->
+  <div class="ch-hdr active" id="hdr-overview" onclick="goPage('overview')">
+    <div class="badge badge-ov">⌂</div>
+    <div class="ch-label">Overview</div>
+  </div>
+
+  <!-- Chapter A -->
+  <div class="ch-hdr" id="hdr-A" data-ch="A" onclick="toggleCh('A')">
+    <div class="badge badge-a">A</div>
+    <div class="ch-label">Education Outcomes & Impact</div>
+    <div class="arrow" id="arr-A">▼</div>
+  </div>
+  <div class="ind-list" id="list-A">
+    <div class="ind-item" id="nav-A1" onclick="goPage('A1')"><span class="icode">A1</span>Educational Attainment of Adults</div>
+    <div class="ind-item" id="nav-A2" onclick="goPage('A2')"><span class="icode">A2</span>Youth Transition to Work</div>
+    <div class="ind-item" id="nav-A3" onclick="goPage('A3')"><span class="icode">A3</span>Labour Market Outcomes</div>
+    <div class="ind-item" id="nav-A4" onclick="goPage('A4')"><span class="icode">A4</span>Earnings Advantages</div>
+  </div>
+
+  <!-- Chapter B -->
+  <div class="ch-hdr" id="hdr-B" data-ch="B" onclick="toggleCh('B')">
+    <div class="badge badge-b">B</div>
+    <div class="ch-label">Access & Participation</div>
+    <div class="arrow" id="arr-B">▼</div>
+  </div>
+  <div class="ind-list" id="list-B">
+    <div class="ind-item" id="nav-B1" onclick="goPage('B1')"><span class="icode">B1</span>Early Childhood Education (ECEC)</div>
+    <div class="ind-item" id="nav-B2" onclick="goPage('B2')"><span class="icode">B2</span>Primary & Lower Secondary</div>
+    <div class="ind-item" id="nav-B3" onclick="goPage('B3')"><span class="icode">B3</span>Upper Secondary & VET</div>
+    <div class="ind-item" id="nav-B4" onclick="goPage('B4')"><span class="icode">B4</span>Tertiary Education Access</div>
+    <div class="ind-item" id="nav-B5" onclick="goPage('B5')"><span class="icode">B5</span>Tertiary Graduates</div>
+    <div class="ind-item" id="nav-B6" onclick="goPage('B6')"><span class="icode">B6</span>International Student Mobility</div>
+  </div>
+
+  <!-- Chapter C -->
+  <div class="ch-hdr" id="hdr-C" data-ch="C" onclick="toggleCh('C')">
+    <div class="badge badge-c">C</div>
+    <div class="ch-label">Financial Investment</div>
+    <div class="arrow" id="arr-C">▼</div>
+  </div>
+  <div class="ind-list" id="list-C">
+    <div class="ind-item" id="nav-C1" onclick="goPage('C1')"><span class="icode">C1</span>Expenditure per Student</div>
+    <div class="ind-item" id="nav-C2" onclick="goPage('C2')"><span class="icode">C2</span>Education as % of GDP</div>
+    <div class="ind-item" id="nav-C3" onclick="goPage('C3')"><span class="icode">C3</span>Public vs. Private Funding</div>
+    <div class="ind-item" id="nav-C4" onclick="goPage('C4')"><span class="icode">C4</span>Public Spending on Education</div>
+    <div class="ind-item" id="nav-C6" onclick="goPage('C6')"><span class="icode">C6</span>How Funding is Spent</div>
+    <div class="ind-item" id="nav-C7" onclick="goPage('C7')"><span class="icode">C7</span>Teacher Salary Costs</div>
+  </div>
+
+  <!-- Chapter D -->
+  <div class="ch-hdr" id="hdr-D" data-ch="D" onclick="toggleCh('D')">
+    <div class="badge badge-d">D</div>
+    <div class="ch-label">Teachers & Learning Environment</div>
+    <div class="arrow" id="arr-D">▼</div>
+  </div>
+  <div class="ind-list" id="list-D">
+    <div class="ind-item" id="nav-D1" onclick="goPage('D1')"><span class="icode">D1</span>Student Instruction Time</div>
+    <div class="ind-item" id="nav-D2" onclick="goPage('D2')"><span class="icode">D2</span>Student-Teacher Ratios & Class Size</div>
+    <div class="ind-item" id="nav-D3" onclick="goPage('D3')"><span class="icode">D3</span>Teacher Salaries</div>
+    <div class="ind-item" id="nav-D4" onclick="goPage('D4')"><span class="icode">D4</span>Teacher Working Time</div>
+    <div class="ind-item" id="nav-D5" onclick="goPage('D5')"><span class="icode">D5</span>Teacher Demographics</div>
+  </div>
+
+</nav>
+
+<!-- MAIN -->
+<main class="main" id="mainArea">
+
+<!-- ═══════════════════ OVERVIEW ═══════════════════ -->
+<div class="page active" id="page-overview">
+  <div class="page-hdr">
+    <div class="page-hdr-bar"></div>
+    <div>
+      <div class="ph-crumb">OECD · Education at a Glance</div>
+      <div class="ph-title">Education at a Glance — Interactive Dashboard</div>
+      <div class="ph-sub">Explore key indicators across OECD and partner countries. Select a chapter below or use the left navigation.</div>
+    </div>
+  </div>
+
+  <div class="ov-grid">
+    <div class="ch-card" data-ch="A" onclick="goPage('A1')">
+      <div class="cc-badge cc-badge-a">A</div>
+      <div class="cc-title">Education Outcomes & Impact</div>
+      <div class="cc-desc">Attainment, labour market outcomes, earnings, and youth transitions.</div>
+      <div class="cc-count">4 indicators →</div>
+    </div>
+    <div class="ch-card" data-ch="B" onclick="goPage('B1')">
+      <div class="cc-badge cc-badge-b">B</div>
+      <div class="cc-title">Access & Participation</div>
+      <div class="cc-desc">Enrollment from ECEC through tertiary education and international mobility.</div>
+      <div class="cc-count">6 indicators →</div>
+    </div>
+    <div class="ch-card" data-ch="C" onclick="goPage('C1')">
+      <div class="cc-badge cc-badge-c">C</div>
+      <div class="cc-title">Financial Investment</div>
+      <div class="cc-desc">Spending per student, education as % of GDP, public vs. private funding.</div>
+      <div class="cc-count">6 indicators →</div>
+    </div>
+    <div class="ch-card" data-ch="D" onclick="goPage('D1')">
+      <div class="cc-badge cc-badge-d">D</div>
+      <div class="cc-title">Teachers & Learning Environment</div>
+      <div class="cc-desc">Salaries, working time, class sizes, and teacher demographics.</div>
+      <div class="cc-count">5 indicators →</div>
+    </div>
+  </div>
+
+  <div class="stat-row" id="ov-stats">
+    <div class="stat-card"><div class="sc-label">Tertiary Attainment (25–34)</div><div class="sc-val" id="s-tertiary">—<span class="sc-unit">%</span></div><div class="sc-ctx">OECD average</div></div>
+    <div class="stat-card"><div class="sc-label">Expenditure / Student (Tertiary)</div><div class="sc-val" id="s-exp">—<span class="sc-unit">USD</span></div><div class="sc-ctx">OECD average, PPP</div></div>
+    <div class="stat-card"><div class="sc-label">Teacher Starting Salary</div><div class="sc-val" id="s-sal">—<span class="sc-unit">USD</span></div><div class="sc-ctx">Primary, OECD avg, PPP</div></div>
+    <div class="stat-card"><div class="sc-label">ECEC Enrollment (Age 4)</div><div class="sc-val" id="s-ecec">—<span class="sc-unit">%</span></div><div class="sc-ctx">OECD average</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="ph"><div><div class="pt">Tertiary Attainment — All Countries</div><div class="ps">% of adults aged 25–64 with tertiary education</div></div></div>
+    <div class="cb" style="min-height:320px"><div class="loading" id="ld-ov"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-ov"></canvas></div>
+    <div class="note">Source: OECD Data Explorer · DSD_EAG_LSO_EA@DF_LSO_NEAC_DISTR_EA · Indicator A1</div>
+  </div>
+</div>
+
+<!-- ═══════════════════ A1 ═══════════════════ -->
+<div class="page" id="page-A1">
+  <div class="ph-crumb">Chapter A · Education Outcomes & Impact</div>
+  <div class="ph-title">A1 — To What Level Have Adults Studied?</div>
+  <div class="ph-sub">Educational attainment of adults aged 25–64, by level and gender</div>
+  <div class="stat-row" id="st-A1"></div>
+  <div class="panel">
+    <div class="ph">
+      <div><div class="pt">Attainment Distribution by Country</div><div class="ps">% of adults 25–64 by education level</div></div>
+      <div class="pbtn-group">
+        <button class="pbtn active" onclick="setPbtn(this,'A1-view','stacked')">Stacked</button>
+        <button class="pbtn" onclick="setPbtn(this,'A1-view','grouped')">Grouped</button>
+      </div>
+    </div>
+    <div class="cb" style="min-height:340px"><div class="loading" id="ld-A1"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-A1"></canvas></div>
+    <div class="note">Source: DSD_EAG_LSO_EA@DF_LSO_NEAC_DISTR_EA · All adults 25–64</div>
+  </div>
+  <div class="row2">
+    <div class="panel">
+      <div class="ph"><div><div class="pt">Attainment by Gender</div><div class="ps">Tertiary attainment: male vs. female (%)</div></div></div>
+      <div class="cb"><div class="loading" id="ld-A1b"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-A1b"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="pt">Younger vs. Older Adults</div><div class="ps">Tertiary: 25–34 vs. 55–64 year-olds (%)</div></div></div>
+      <div class="cb"><div class="loading" id="ld-A1c"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-A1c"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ A2 ═══════════════════ -->
+<div class="page" id="page-A2">
+  <div class="ph-crumb">Chapter A · Education Outcomes & Impact</div>
+  <div class="ph-title">A2 — Youth Transition from Education to Work</div>
+  <div class="ph-sub">Share of 18–29 year-olds in education, employment, or neither (NEET)</div>
+  <div class="stat-row" id="st-A2"></div>
+  <div class="panel">
+    <div class="ph"><div><div class="pt">NEET Rate by Country</div><div class="ps">% of 18–24 year-olds not in education, employment or training</div></div></div>
+    <div class="cb" style="min-height:320px"><div class="loading" id="ld-A2"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-A2"></canvas></div>
+    <div class="note">Source: DSD_EAG_LSO_EA@DF_LSO_TRANS · Ages 18–24</div>
+  </div>
+  <div class="row2">
+    <div class="panel">
+      <div class="ph"><div><div class="pt">Status by Gender</div><div class="ps">% in education / employed / NEET, by gender</div></div></div>
+      <div class="cb"><div class="loading" id="ld-A2b"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-A2b"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="pt">NEET by Attainment Level</div><div class="ps">% NEET by highest education achieved</div></div></div>
+      <div class="cb"><div class="loading" id="ld-A2c"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-A2c"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ A3 ═══════════════════ -->
+<div class="page" id="page-A3">
+  <div class="ph-crumb">Chapter A · Education Outcomes & Impact</div>
+  <div class="ph-title">A3 — Labour Market Outcomes by Educational Attainment</div>
+  <div class="ph-sub">Employment, unemployment and inactivity rates by education level</div>
+  <div class="stat-row" id="st-A3"></div>
+  <div class="row2">
+    <div class="panel">
+      <div class="ph"><div><div class="pt">Employment Rate by Attainment</div><div class="ps">% employed, adults 25–64</div></div></div>
+      <div class="cb"><div class="loading" id="ld-A3a"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-A3a"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="pt">Unemployment Rate by Attainment</div><div class="ps">% unemployed, adults 25–64</div></div></div>
+      <div class="cb"><div class="loading" id="ld-A3b"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-A3b"></canvas></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph"><div><div class="pt">Inactivity Rate by Country & Attainment</div><div class="ps">% of adults 25–64 not in the labour force</div></div></div>
+    <div class="cb" style="min-height:300px"><div class="loading" id="ld-A3c"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-A3c"></canvas></div>
+    <div class="note">Source: DSD_EAG_LSO_EA@DF_LSO_NEAC_EMP / _UNEMP / _INAC</div>
+  </div>
+</div>
+
+<!-- ═══════════════════ A4 ═══════════════════ -->
+<div class="page" id="page-A4">
+  <div class="ph-crumb">Chapter A · Education Outcomes & Impact</div>
+  <div class="ph-title">A4 — Earnings Advantages from Education</div>
+  <div class="ph-sub">Relative earnings by attainment level (upper secondary & post-secondary non-tertiary = 100)</div>
+  <div class="stat-row" id="st-A4"></div>
+  <div class="panel">
+    <div class="ph"><div><div class="pt">Relative Earnings by Education Level</div><div class="ps">Index: upper secondary = 100, all countries</div></div></div>
+    <div class="cb" style="min-height:320px"><div class="loading" id="ld-A4"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-A4"></canvas></div>
+    <div class="note">Source: DSD_EAG_LSO_EA@DF_LSO_EARN_REL_UPPER</div>
+  </div>
+  <div class="row2">
+    <div class="panel">
+      <div class="ph"><div><div class="pt">Gender Earnings Gap by Attainment</div><div class="ps">Female earnings as % of male earnings</div></div></div>
+      <div class="cb"><div class="loading" id="ld-A4b"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-A4b"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="pt">Earnings by Field of Study</div><div class="ps">Tertiary graduates relative to upper secondary</div></div></div>
+      <div class="cb"><div class="loading" id="ld-A4c"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-A4c"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ B1 ═══════════════════ -->
+<div class="page" id="page-B1">
+  <div class="ph-crumb">Chapter B · Access & Participation</div>
+  <div class="ph-title">B1 — Early Childhood Education and Care</div>
+  <div class="ph-sub">Enrollment rates in ECEC programmes by age (ages 2–5), all countries</div>
+  <div class="stat-row" id="st-B1"></div>
+  <div class="panel">
+    <div class="ph">
+      <div><div class="pt">ECEC Enrollment Rate by Country</div><div class="ps">% of children enrolled by age group</div></div>
+      <div class="pbtn-group">
+        <button class="pbtn active" onclick="setPbtn(this,'B1-age','Y2')">Age 2</button>
+        <button class="pbtn" onclick="setPbtn(this,'B1-age','Y3')">Age 3</button>
+        <button class="pbtn" onclick="setPbtn(this,'B1-age','Y4')">Age 4</button>
+        <button class="pbtn" onclick="setPbtn(this,'B1-age','Y5')">Age 5</button>
+      </div>
+    </div>
+    <div class="cb" style="min-height:320px"><div class="loading" id="ld-B1"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-B1"></canvas></div>
+    <div class="note">Source: DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_ENRL_RATE · ISCED 0 (early childhood)</div>
+  </div>
+</div>
+
+<!-- ═══════════════════ B2 ═══════════════════ -->
+<div class="page" id="page-B2">
+  <div class="ph-crumb">Chapter B · Access & Participation</div>
+  <div class="ph-title">B2 — Primary and Lower Secondary Education</div>
+  <div class="ph-sub">Enrollment rates and key characteristics of primary and lower secondary systems</div>
+  <div class="stat-row" id="st-B2"></div>
+  <div class="row2">
+    <div class="panel">
+      <div class="ph"><div><div class="pt">Enrollment Rate — Primary (ISCED 1)</div><div class="ps">% of age group enrolled, all countries</div></div></div>
+      <div class="cb"><div class="loading" id="ld-B2a"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-B2a"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="pt">Enrollment Rate — Lower Secondary (ISCED 2)</div><div class="ps">% of age group enrolled, all countries</div></div></div>
+      <div class="cb"><div class="loading" id="ld-B2b"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-B2b"></canvas></div>
+    </div>
+  </div>
+  <div class="note" style="padding:7px 14px;background:#fff;border:1px solid var(--oecd-border);border-radius:5px">Source: DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_ENRL_RATE · ISCED 1 &amp; 2</div>
+</div>
+
+<!-- ═══════════════════ B3 ═══════════════════ -->
+<div class="page" id="page-B3">
+  <div class="ph-crumb">Chapter B · Access & Participation</div>
+  <div class="ph-title">B3 — Upper Secondary Education & Vocational Training</div>
+  <div class="ph-sub">Share of students in general vs. vocational programmes at upper secondary level</div>
+  <div class="stat-row" id="st-B3"></div>
+  <div class="row2">
+    <div class="panel">
+      <div class="ph"><div><div class="pt">VET vs. General — Share by Country</div><div class="ps">% of upper secondary students in VET programmes</div></div></div>
+      <div class="cb"><div class="loading" id="ld-B3a"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-B3a"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="pt">School-based vs. Work-based VET</div><div class="ps">% of VET students by programme delivery mode</div></div></div>
+      <div class="cb"><div class="loading" id="ld-B3b"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-B3b"></canvas></div>
+    </div>
+  </div>
+  <div class="note" style="padding:7px 14px;background:#fff;border:1px solid var(--oecd-border);border-radius:5px">Source: DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_DIST_VET / DF_UOE_NF_SHARE_VET</div>
+</div>
+
+<!-- ═══════════════════ B4 ═══════════════════ -->
+<div class="page" id="page-B4">
+  <div class="ph-crumb">Chapter B · Access & Participation</div>
+  <div class="ph-title">B4 — Tertiary Education Access</div>
+  <div class="ph-sub">Entry rates and distribution of new entrants by programme type and field of study</div>
+  <div class="stat-row" id="st-B4"></div>
+  <div class="panel">
+    <div class="ph"><div><div class="pt">New Entrants by Field of Study</div><div class="ps">% distribution of tertiary new entrants, all countries</div></div></div>
+    <div class="cb" style="min-height:320px"><div class="loading" id="ld-B4"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-B4"></canvas></div>
+    <div class="note">Source: DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_FIELD · ISCED 5–8</div>
+  </div>
+</div>
+
+<!-- ═══════════════════ B5 ═══════════════════ -->
+<div class="page" id="page-B5">
+  <div class="ph-crumb">Chapter B · Access & Participation</div>
+  <div class="ph-title">B5 — Who Graduates from Tertiary Education?</div>
+  <div class="ph-sub">Graduation rates, field distribution and gender breakdown of tertiary graduates</div>
+  <div class="stat-row" id="st-B5"></div>
+  <div class="row2">
+    <div class="panel">
+      <div class="ph"><div><div class="pt">Graduates by Field of Study</div><div class="ps">% of tertiary graduates in each field</div></div></div>
+      <div class="cb"><div class="loading" id="ld-B5a"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-B5a"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="pt">Share of Female Graduates by Country</div><div class="ps">% of tertiary graduates who are female</div></div></div>
+      <div class="cb"><div class="loading" id="ld-B5b"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-B5b"></canvas></div>
+    </div>
+  </div>
+  <div class="note" style="padding:7px 14px;background:#fff;border:1px solid var(--oecd-border);border-radius:5px">Source: DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_FIELD / DF_UOE_NF_SHARE_GENDER</div>
+</div>
+
+<!-- ═══════════════════ B6 ═══════════════════ -->
+<div class="page" id="page-B6">
+  <div class="ph-crumb">Chapter B · Access & Participation</div>
+  <div class="ph-title">B6 — International Student Mobility</div>
+  <div class="ph-sub">Share of mobile students at tertiary level — receiving and sending countries</div>
+  <div class="stat-row" id="st-B6"></div>
+  <div class="panel">
+    <div class="ph"><div><div class="pt">Share of International Students — Receiving Countries</div><div class="ps">% of total tertiary enrolment that is internationally mobile</div></div></div>
+    <div class="cb" style="min-height:320px"><div class="loading" id="ld-B6a"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-B6a"></canvas></div>
+    <div class="note">Source: DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_MOB</div>
+  </div>
+  <div class="panel">
+    <div class="ph"><div><div class="pt">National Students Enrolled Abroad — Sending Countries</div><div class="ps">% of national students studying in another country</div></div></div>
+    <div class="cb" style="min-height:300px"><div class="loading" id="ld-B6b"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-B6b"></canvas></div>
+    <div class="note">Source: DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_NAT_MOB</div>
+  </div>
+</div>
+
+<!-- ═══════════════════ C1 ═══════════════════ -->
+<div class="page" id="page-C1">
+  <div class="ph-crumb">Chapter C · Financial Investment</div>
+  <div class="ph-title">C1 — Expenditure per Student</div>
+  <div class="ph-sub">Annual expenditure per full-time equivalent student in educational institutions (USD PPP)</div>
+  <div class="stat-row" id="st-C1"></div>
+  <div class="panel">
+    <div class="ph">
+      <div><div class="pt">Expenditure per Student by Country</div><div class="ps">USD PPP, constant prices</div></div>
+      <div class="pbtn-group">
+        <button class="pbtn active" onclick="setPbtn(this,'C1-lev','ISCED11_1')">Primary</button>
+        <button class="pbtn" onclick="setPbtn(this,'C1-lev','ISCED11_2')">Lower Sec.</button>
+        <button class="pbtn" onclick="setPbtn(this,'C1-lev','ISCED11_3')">Upper Sec.</button>
+        <button class="pbtn" onclick="setPbtn(this,'C1-lev','ISCED11_6')">Tertiary</button>
+      </div>
+    </div>
+    <div class="cb" style="min-height:340px"><div class="loading" id="ld-C1"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-C1"></canvas></div>
+    <div class="note">Source: DSD_EAG_UOE_FIN@DF_UOE_INDIC_FIN_PERSTUD · Constant USD PPP</div>
+  </div>
+</div>
+
+<!-- ═══════════════════ C2 ═══════════════════ -->
+<div class="page" id="page-C2">
+  <div class="ph-crumb">Chapter C · Financial Investment</div>
+  <div class="ph-title">C2 — Education Expenditure as % of GDP</div>
+  <div class="ph-sub">Total expenditure on educational institutions as a percentage of GDP, all levels</div>
+  <div class="stat-row" id="st-C2"></div>
+  <div class="panel">
+    <div class="ph"><div><div class="pt">Education Expenditure (% of GDP) — All Countries</div><div class="ps">All levels of education, combined public and private</div></div></div>
+    <div class="cb" style="min-height:340px"><div class="loading" id="ld-C2"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-C2"></canvas></div>
+    <div class="note">Source: DSD_EAG_UOE_FIN@DF_UOE_FIN_SOURCE (total expenditure as % of GDP)</div>
+  </div>
+</div>
+
+<!-- ═══════════════════ C3 ═══════════════════ -->
+<div class="page" id="page-C3">
+  <div class="ph-crumb">Chapter C · Financial Investment</div>
+  <div class="ph-title">C3 — Public vs. Private Funding</div>
+  <div class="ph-sub">Distribution of educational expenditure by source of funds</div>
+  <div class="stat-row" id="st-C3"></div>
+  <div class="panel">
+    <div class="ph">
+      <div><div class="pt">Funding Sources by Country</div><div class="ps">% from government, private households, and other private sources</div></div>
+      <div class="pbtn-group">
+        <button class="pbtn active" onclick="setPbtn(this,'C3-lev','ISCED11_1_2_3')">Pre-tertiary</button>
+        <button class="pbtn" onclick="setPbtn(this,'C3-lev','ISCED11_5_8')">Tertiary</button>
+      </div>
+    </div>
+    <div class="cb" style="min-height:340px"><div class="loading" id="ld-C3"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-C3"></canvas></div>
+    <div class="note">Source: DSD_EAG_UOE_FIN@DF_UOE_FIN_SOURCE_GV_PR_NDOM</div>
+  </div>
+</div>
+
+<!-- ═══════════════════ C4 ═══════════════════ -->
+<div class="page" id="page-C4">
+  <div class="ph-crumb">Chapter C · Financial Investment</div>
+  <div class="ph-title">C4 — Public Spending on Education</div>
+  <div class="ph-sub">Education as a share of total government expenditure, by country</div>
+  <div class="stat-row" id="st-C4"></div>
+  <div class="panel">
+    <div class="ph"><div><div class="pt">Education Share of Government Budget</div><div class="ps">% of total public expenditure allocated to education</div></div></div>
+    <div class="cb" style="min-height:340px"><div class="loading" id="ld-C4"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-C4"></canvas></div>
+    <div class="note">Source: DSD_EAG_UOE_FIN@DF_UOE_FIN_INDIC_SHARE_EDU_GOV</div>
+  </div>
+</div>
+
+<!-- ═══════════════════ C6 ═══════════════════ -->
+<div class="page" id="page-C6">
+  <div class="ph-crumb">Chapter C · Financial Investment</div>
+  <div class="ph-title">C6 — How is Education Funding Spent?</div>
+  <div class="ph-sub">Breakdown by type: staff compensation, capital expenditure, and other current spending</div>
+  <div class="stat-row" id="st-C6"></div>
+  <div class="row2">
+    <div class="panel">
+      <div class="ph"><div><div class="pt">Staff Compensation Share</div><div class="ps">% of total spending on staff compensation</div></div></div>
+      <div class="cb"><div class="loading" id="ld-C6a"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-C6a"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="pt">Capital vs. Current Expenditure</div><div class="ps">% split between capital and current spending</div></div></div>
+      <div class="cb"><div class="loading" id="ld-C6b"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-C6b"></canvas></div>
+    </div>
+  </div>
+  <div class="note" style="padding:7px 14px;background:#fff;border:1px solid var(--oecd-border);border-radius:5px">Source: DSD_EAG_UOE_FIN@DF_UOE_FIN_NATURE_STAFF / DF_UOE_FIN_NATURE_CUR_CAP</div>
+</div>
+
+<!-- ═══════════════════ C7 ═══════════════════ -->
+<div class="page" id="page-C7">
+  <div class="ph-crumb">Chapter C · Financial Investment</div>
+  <div class="ph-title">C7 — Teacher Salary Costs</div>
+  <div class="ph-sub">Teacher statutory salary relative to GDP per capita — key cost driver in education budgets</div>
+  <div class="stat-row" id="st-C7"></div>
+  <div class="panel">
+    <div class="ph"><div><div class="pt">Teacher Salary / GDP per Capita Ratio</div><div class="ps">Statutory salary as ratio to GDP per capita, by country and level</div></div></div>
+    <div class="cb" style="min-height:320px"><div class="loading" id="ld-C7"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-C7"></canvas></div>
+    <div class="note">Source: DSD_EAG_SAL_STA@DF_TCH_REL</div>
+  </div>
+</div>
+
+<!-- ═══════════════════ D1 ═══════════════════ -->
+<div class="page" id="page-D1">
+  <div class="ph-crumb">Chapter D · Teachers & Learning Environment</div>
+  <div class="ph-title">D1 — How Much Time Do Students Spend in Class?</div>
+  <div class="ph-sub">Compulsory instruction hours per year by education level and subject area</div>
+  <div class="stat-row" id="st-D1"></div>
+  <div class="panel">
+    <div class="ph">
+      <div><div class="pt">Annual Instruction Hours by Country</div><div class="ps">Total compulsory hours per year</div></div>
+      <div class="pbtn-group">
+        <button class="pbtn active" onclick="setPbtn(this,'D1-lev','ISCED11_1')">Primary</button>
+        <button class="pbtn" onclick="setPbtn(this,'D1-lev','ISCED11_2')">Lower Sec.</button>
+        <button class="pbtn" onclick="setPbtn(this,'D1-lev','ISCED11_3')">Upper Sec.</button>
+      </div>
+    </div>
+    <div class="cb" style="min-height:340px"><div class="loading" id="ld-D1"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-D1"></canvas></div>
+    <div class="note">Source: DSD_EAG_IT@DF_EAG_IT_ISCED</div>
+  </div>
+</div>
+
+<!-- ═══════════════════ D2 ═══════════════════ -->
+<div class="page" id="page-D2">
+  <div class="ph-crumb">Chapter D · Teachers & Learning Environment</div>
+  <div class="ph-title">D2 — Student-Teacher Ratios & Class Size</div>
+  <div class="ph-sub">Students per teaching staff member and average class size by education level</div>
+  <div class="stat-row" id="st-D2"></div>
+  <div class="row2">
+    <div class="panel">
+      <div class="ph">
+        <div><div class="pt">Student-to-Teacher Ratio</div><div class="ps">Students per teacher, all countries</div></div>
+        <div class="pbtn-group">
+          <button class="pbtn active" onclick="setPbtn(this,'D2-lev','ISCED11_1')">Primary</button>
+          <button class="pbtn" onclick="setPbtn(this,'D2-lev','ISCED11_2')">Lower Sec.</button>
+          <button class="pbtn" onclick="setPbtn(this,'D2-lev','ISCED11_3')">Upper Sec.</button>
+        </div>
+      </div>
+      <div class="cb"><div class="loading" id="ld-D2a"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-D2a"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="ph">
+        <div><div class="pt">Average Class Size</div><div class="ps">Students per class, all countries</div></div>
+        <div class="pbtn-group">
+          <button class="pbtn active" onclick="setPbtn(this,'D2cls-lev','ISCED11_1')">Primary</button>
+          <button class="pbtn" onclick="setPbtn(this,'D2cls-lev','ISCED11_2')">Lower Sec.</button>
+        </div>
+      </div>
+      <div class="cb"><div class="loading" id="ld-D2b"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-D2b"></canvas></div>
+    </div>
+  </div>
+  <div class="note" style="padding:7px 14px;background:#fff;border:1px solid var(--oecd-border);border-radius:5px">Source: DSD_EAG_UOE_NON_FIN_PERS@DF_UOE_NF_PERS_STR / DF_UOE_NF_PERS_CLS</div>
+</div>
+
+<!-- ═══════════════════ D3 ═══════════════════ -->
+<div class="page" id="page-D3">
+  <div class="ph-crumb">Chapter D · Teachers & Learning Environment</div>
+  <div class="ph-title">D3 — How Much Are Teachers and School Heads Paid?</div>
+  <div class="ph-sub">Statutory salaries at different career stages (starting, mid-career, maximum) in USD PPP</div>
+  <div class="stat-row" id="st-D3"></div>
+  <div class="panel">
+    <div class="ph">
+      <div><div class="pt">Teacher Statutory Salaries by Country</div><div class="ps">USD PPP — starting, mid-career (15 yrs), and maximum</div></div>
+      <div class="pbtn-group">
+        <button class="pbtn active" onclick="setPbtn(this,'D3-lev','ISCED11_1')">Primary</button>
+        <button class="pbtn" onclick="setPbtn(this,'D3-lev','ISCED11_2')">Lower Sec.</button>
+        <button class="pbtn" onclick="setPbtn(this,'D3-lev','ISCED11_3')">Upper Sec.</button>
+      </div>
+    </div>
+    <div class="cb" style="min-height:340px"><div class="loading" id="ld-D3"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-D3"></canvas></div>
+    <div class="note">Source: DSD_EAG_SAL_STA@DF_TCH · Statutory salaries, national currency converted to USD PPP</div>
+  </div>
+  <div class="row2">
+    <div class="panel">
+      <div class="ph"><div><div class="pt">School Head Salaries</div><div class="ps">Statutory salary of school heads vs. teachers</div></div></div>
+      <div class="cb"><div class="loading" id="ld-D3b"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-D3b"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="pt">Salary Trends Since 2000</div><div class="ps">Real change in teacher salaries (index 2015 = 100)</div></div></div>
+      <div class="cb"><div class="loading" id="ld-D3c"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-D3c"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ D4 ═══════════════════ -->
+<div class="page" id="page-D4">
+  <div class="ph-crumb">Chapter D · Teachers & Learning Environment</div>
+  <div class="ph-title">D4 — How Much Time Do Teachers Work?</div>
+  <div class="ph-sub">Statutory teaching and total working hours per year by education level</div>
+  <div class="stat-row" id="st-D4"></div>
+  <div class="panel">
+    <div class="ph">
+      <div><div class="pt">Teaching Hours per Year — All Countries</div><div class="ps">Statutory net teaching time in hours per year</div></div>
+      <div class="pbtn-group">
+        <button class="pbtn active" onclick="setPbtn(this,'D4-lev','ISCED11_1')">Primary</button>
+        <button class="pbtn" onclick="setPbtn(this,'D4-lev','ISCED11_2')">Lower Sec.</button>
+        <button class="pbtn" onclick="setPbtn(this,'D4-lev','ISCED11_3')">Upper Sec.</button>
+      </div>
+    </div>
+    <div class="cb" style="min-height:340px"><div class="loading" id="ld-D4"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-D4"></canvas></div>
+    <div class="note">Source: DSD_EAG_WT@DF_STA_TCH · Statutory teaching time</div>
+  </div>
+</div>
+
+<!-- ═══════════════════ D5 ═══════════════════ -->
+<div class="page" id="page-D5">
+  <div class="ph-crumb">Chapter D · Teachers & Learning Environment</div>
+  <div class="ph-title">D5 — Who Are the Teachers?</div>
+  <div class="ph-sub">Age and gender profile of the teaching workforce by education level</div>
+  <div class="stat-row" id="st-D5"></div>
+  <div class="row2">
+    <div class="panel">
+      <div class="ph">
+        <div><div class="pt">Share of Female Teachers</div><div class="ps">% female, by country and education level</div></div>
+        <div class="pbtn-group">
+          <button class="pbtn active" onclick="setPbtn(this,'D5-lev','ISCED11_1')">Primary</button>
+          <button class="pbtn" onclick="setPbtn(this,'D5-lev','ISCED11_2')">Lower Sec.</button>
+          <button class="pbtn" onclick="setPbtn(this,'D5-lev','ISCED11_3')">Upper Sec.</button>
+        </div>
+      </div>
+      <div class="cb"><div class="loading" id="ld-D5a"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-D5a"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><div><div class="pt">Age Distribution of Teachers</div><div class="ps">% of teachers by age group, OECD average</div></div></div>
+      <div class="cb"><div class="loading" id="ld-D5b"><div class="spinner"></div><div class="loading-txt">Loading…</div></div><canvas id="ch-D5b"></canvas></div>
+    </div>
+  </div>
+  <div class="note" style="padding:7px 14px;background:#fff;border:1px solid var(--oecd-border);border-radius:5px">Source: DSD_EAG_UOE_NON_FIN_PERS@DF_UOE_NF_PERS_SEX / DF_UOE_NF_PERS_AGE</div>
+</div>
+
+</main>
+</div><!-- end shell -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+'use strict';
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+const state = { page:'overview', country:'OECD', year:'2022', params:{} };
+
+// ══════════════════════════════════════════════
+// API + DATASET REGISTRY
+// ══════════════════════════════════════════════
+const API = 'https://sdmx.oecd.org/public/rest/data/OECD.EDU.IMEP,';
+const DS = {
+  lso_ea: ['DSD_EAG_LSO_EA','DF_LSO_NEAC_DISTR_EA','1.0'],
+  trans:  ['DSD_EAG_LSO_EA','DF_LSO_TRANS','1.0'],
+  emp:    ['DSD_EAG_LSO_EA','DF_LSO_NEAC_EMP','1.0'],
+  unemp:  ['DSD_EAG_LSO_EA','DF_LSO_NEAC_UNEMP','1.0'],
+  earn:   ['DSD_EAG_LSO_EA','DF_LSO_EARN_REL_UPPER','1.0'],
+  enrl:   ['DSD_EAG_UOE_NON_FIN_STUD','DF_UOE_NF_ENRL_RATE','1.0'],
+  vet_d:  ['DSD_EAG_UOE_NON_FIN_STUD','DF_UOE_NF_DIST_VET','1.0'],
+  vet_s:  ['DSD_EAG_UOE_NON_FIN_STUD','DF_UOE_NF_SHARE_VET','1.0'],
+  field:  ['DSD_EAG_UOE_NON_FIN_STUD','DF_UOE_NF_SHARE_FIELD','1.0'],
+  mob:    ['DSD_EAG_UOE_NON_FIN_STUD','DF_UOE_NF_SHARE_MOB','1.0'],
+  natmob: ['DSD_EAG_UOE_NON_FIN_STUD','DF_UOE_NF_NAT_MOB','1.0'],
+  gend:   ['DSD_EAG_UOE_NON_FIN_STUD','DF_UOE_NF_SHARE_GENDER','1.0'],
+  exp_st: ['DSD_EAG_UOE_FIN','DF_UOE_INDIC_FIN_PERSTUD','3.1'],
+  fund:   ['DSD_EAG_UOE_FIN','DF_UOE_FIN_SOURCE_GV_PR_NDOM','3.1'],
+  gov:    ['DSD_EAG_UOE_FIN','DF_UOE_FIN_INDIC_SHARE_EDU_GOV','3.1'],
+  staff:  ['DSD_EAG_UOE_FIN','DF_UOE_FIN_NATURE_STAFF','3.1'],
+  cap:    ['DSD_EAG_UOE_FIN','DF_UOE_FIN_NATURE_CUR_CAP','3.1'],
+  sal:    ['DSD_EAG_SAL_STA','DF_TCH','2.1'],
+  salrel: ['DSD_EAG_SAL_STA','DF_TCH_REL','2.1'],
+  schhead:['DSD_EAG_SAL_STA','DF_SCH','2.1'],
+  saltr:  ['DSD_EAG_SAL_TREND','DF_TCH_STA','2.1'],
+  instr:  ['DSD_EAG_IT','DF_EAG_IT_ISCED','1.1'],
+  str:    ['DSD_EAG_UOE_NON_FIN_PERS','DF_UOE_NF_PERS_STR','1.0'],
+  cls:    ['DSD_EAG_UOE_NON_FIN_PERS','DF_UOE_NF_PERS_CLS','1.0'],
+  tsex:   ['DSD_EAG_UOE_NON_FIN_PERS','DF_UOE_NF_PERS_SEX','1.0'],
+  tage:   ['DSD_EAG_UOE_NON_FIN_PERS','DF_UOE_NF_PERS_AGE','1.0'],
+  wt:     ['DSD_EAG_WT','DF_STA_TCH','2.0'],
+};
+
+// ══════════════════════════════════════════════
+// COUNTRY NAME MAP
+// ══════════════════════════════════════════════
+const CN = {
+  OECD:'OECD Avg.',EU25:'EU Avg.',G20:'G20 Avg.',
+  AUS:'Australia',AUT:'Austria',BEL:'Belgium',CAN:'Canada',CHE:'Switzerland',
+  CHL:'Chile',COL:'Colombia',CRI:'Costa Rica',CZE:'Czech Rep.',DEU:'Germany',
+  DNK:'Denmark',ESP:'Spain',EST:'Estonia',FIN:'Finland',FRA:'France',
+  GBR:'United Kingdom',GRC:'Greece',HRV:'Croatia',HUN:'Hungary',IRL:'Ireland',
+  ISL:'Iceland',ISR:'Israel',ITA:'Italy',JPN:'Japan',KOR:'Korea',
+  LTU:'Lithuania',LUX:'Luxembourg',LVA:'Latvia',MEX:'Mexico',NLD:'Netherlands',
+  NOR:'Norway',NZL:'New Zealand',POL:'Poland',PRT:'Portugal',
+  SVK:'Slovak Rep.',SVN:'Slovenia',SWE:'Sweden',TUR:'Türkiye',USA:'United States',
+  ARG:'Argentina',BGR:'Bulgaria',BRA:'Brazil',CHN:'China',IDN:'Indonesia',
+  IND:'India',PER:'Peru',ROU:'Romania',SAU:'Saudi Arabia',ZAF:'South Africa',
+  BEFL:'Belgium (Fl.)',BEFR:'Belgium (Fr.)',UKB:'England',UKM:'Scotland'
+};
+
+// ══════════════════════════════════════════════
+// FETCH + CACHE
+// ══════════════════════════════════════════════
+const dataCache={}, chartInst={};
+
+async function getDf(key, yr0='2018', yr1='2023') {
+  const ck = key+'@'+yr0+'-'+yr1;
+  if(dataCache[ck]) return dataCache[ck];
+  const [d,f,v] = DS[key];
+  const url = `${API}${d}@${f},${v}/all?dimensionAtObservation=AllDimensions&format=csvfilewithlabels&startPeriod=${yr0}&endPeriod=${yr1}`;
+  console.log('[EAG fetch]', key, url);
+  const res = await fetch(url);
+  if(!res.ok) throw new Error(`HTTP ${res.status} for ${f}`);
+  const rows = parseCsv(await res.text());
+  console.log('[EAG data]', key, rows.length, 'rows');
+  if(rows.length>0) console.log('[EAG cols]', key, Object.keys(rows[0]));
+  dataCache[ck] = rows;
+  return rows;
+}
+
+function parseCsv(txt) {
+  const lines = txt.replace(/\r/g,'').split('\n').filter(l=>l.trim());
+  if(lines.length<2) return [];
+  const hs = csvSplit(lines[0]);
+  return lines.slice(1).map(l => {
+    const vs = csvSplit(l);
+    const o={};
+    hs.forEach((h,i) => o[h.trim()]=(vs[i]||'').trim());
+    return o;
+  });
+}
+
+function csvSplit(s) {
+  const r=[]; let cur='',q=0;
+  for(const c of s+',') {
+    if(c==='"') q^=1;
+    else if(c===','&&!q){r.push(cur);cur='';}
+    else cur+=c;
+  }
+  return r;
+}
+
+// ══════════════════════════════════════════════
+// DATA HELPERS
+// ══════════════════════════════════════════════
+const numVal = r => { const v=parseFloat(r.OBS_VALUE); return isNaN(v)?null:v; };
+const isTotal = v => !v||v==='T'||v==='_T'||v==='TOT'||v==='TOTAL'||v===''||v==='_Z'||v==='ALL';
+const isMale   = v => v==='M'||v==='MALE';
+const isFemale = v => v==='F'||v==='FEMALE';
+
+function discover(rows, col, patterns) {
+  const uniq=[...new Set(rows.map(r=>r[col]).filter(Boolean))];
+  console.log('[EAG discover]', col, uniq);
+  for(const p of patterns){
+    const found = typeof p==='function' ? uniq.find(p) : uniq.find(v=>p.test(v));
+    if(found) return found;
+  }
+  return uniq[0]||null;
+}
+
+function uniqVals(rows, col) {
+  return [...new Set(rows.map(r=>r[col]).filter(Boolean))];
+}
+
+const AVGS=['OECD','EU25','G20','OAVG','EU23','EU24','EU22'];
+
+function latestPer(rows, filterFn) {
+  const filtered = filterFn ? rows.filter(filterFn) : rows;
+  const map=new Map();
+  for(const r of filtered){
+    const c=r.REF_AREA||r.COUNTRY, y=r.TIME_PERIOD;
+    if(!c||!y||numVal(r)===null) continue;
+    if(!map.has(c)||y>map.get(c).TIME_PERIOD) map.set(c,r);
+  }
+  return map;
+}
+
+function buildBar(map, valFn=r=>numVal(r), desc=true) {
+  const items=[...map.entries()]
+    .map(([k,r])=>({k, label:CN[k]||k, v:valFn(r)}))
+    .filter(x=>x.v!==null);
+  const avgs=items.filter(x=>AVGS.includes(x.k));
+  const countries=items.filter(x=>!AVGS.includes(x.k))
+    .sort((a,b)=>desc?b.v-a.v:a.v-b.v);
+  const sorted=[...avgs,...countries];
+  return {
+    labels:sorted.map(x=>x.label),
+    values:sorted.map(x=>x.v),
+    codes:sorted.map(x=>x.k),
+    colors:sorted.map(x=>AVGS.includes(x.k)?PAL[1]:PAL[0])
+  };
+}
+
+// ══════════════════════════════════════════════
+// CHART FACTORY
+// ══════════════════════════════════════════════
+const PAL=['#003865','#0070CC','#00877A','#E87722','#C6002B','#9DC3E6','#6D6E71','#92D050','#FFD966','#7030A0'];
+
+function killChart(id){
+  if(chartInst[id]){chartInst[id].destroy();delete chartInst[id];}
+}
+
+function setCanvasH(canvasId,n,barH=22){
+  const canvas=document.getElementById(canvasId);
+  if(!canvas)return;
+  const h=Math.max(220,n*barH+80);
+  canvas.parentElement.style.minHeight=h+'px';
+  canvas.style.height=h+'px';
+}
+
+function chartOpts(horizontal,opts={}){
+  return {
+    indexAxis:horizontal?'y':'x',
+    responsive:true,maintainAspectRatio:false,animation:{duration:350},
+    plugins:{
+      legend:{display:opts.legend!==false,position:'top',
+        labels:{boxWidth:10,padding:8,font:{size:10,family:'Segoe UI,Arial'}}},
+      tooltip:{callbacks:{label:ctx=>{
+        const v=ctx.parsed[horizontal?'x':'y'];
+        return ` ${ctx.dataset.label||''}: ${typeof v==='number'?v.toFixed(1):v}${opts.unit||''}`;
+      }}}
+    },
+    scales:{
+      x:{stacked:!!opts.stacked,grid:{color:'#EDEDED',lineWidth:0.8},
+         ticks:{font:{size:10},maxRotation:horizontal?0:45},
+         max:opts.xMax,min:opts.xMin,
+         title:opts.xLabel?{display:true,text:opts.xLabel,font:{size:10}}:undefined},
+      y:{stacked:!!opts.stacked,grid:{display:!horizontal,color:'#EDEDED'},
+         ticks:{font:{size:10}},
+         title:opts.yLabel?{display:true,text:opts.yLabel,font:{size:10}}:undefined}
+    }
+  };
+}
+
+function mkBarH(id,labels,values,opts={}){
+  killChart(id);
+  const canvas=document.getElementById(id);
+  if(!canvas)return;
+  setCanvasH(id,labels.length,opts.barH||20);
+  chartInst[id]=new Chart(canvas,{
+    type:'bar',data:{labels,datasets:[{
+      label:opts.label||'',data:values,
+      backgroundColor:opts.colors||labels.map((_,i)=>opts.color||PAL[i%2]),
+      borderWidth:0,borderRadius:2
+    }]},options:chartOpts(true,opts)
+  });
+}
+
+function mkGroupedH(id,labels,series,opts={}){
+  killChart(id);
+  const canvas=document.getElementById(id);
+  if(!canvas)return;
+  setCanvasH(id,labels.length,opts.barH||16);
+  chartInst[id]=new Chart(canvas,{
+    type:'bar',
+    data:{labels,datasets:series.map((s,i)=>({
+      label:s.label,data:s.data,
+      backgroundColor:s.color||PAL[i],borderWidth:0,borderRadius:2
+    }))},
+    options:chartOpts(true,opts)
+  });
+}
+
+function mkStackedH(id,labels,series,opts={}){
+  killChart(id);
+  const canvas=document.getElementById(id);
+  if(!canvas)return;
+  setCanvasH(id,labels.length,opts.barH||20);
+  chartInst[id]=new Chart(canvas,{
+    type:'bar',
+    data:{labels,datasets:series.map((s,i)=>({
+      label:s.label,data:s.data,
+      backgroundColor:s.color||PAL[i],borderWidth:0
+    }))},
+    options:chartOpts(true,{...opts,stacked:true})
+  });
+}
+
+function mkLine(id,labels,series,opts={}){
+  killChart(id);
+  const canvas=document.getElementById(id);
+  if(!canvas)return;
+  canvas.parentElement.style.minHeight='280px';
+  canvas.style.height='280px';
+  chartInst[id]=new Chart(canvas,{
+    type:'line',
+    data:{labels,datasets:series.map((s,i)=>({
+      label:s.label,data:s.data,
+      borderColor:s.color||PAL[i],
+      backgroundColor:(s.color||PAL[i])+'22',
+      borderWidth:2,pointRadius:3,tension:0.3,fill:false
+    }))},
+    options:{
+      responsive:true,maintainAspectRatio:false,animation:{duration:350},
+      plugins:{
+        legend:{display:true,position:'top',labels:{boxWidth:10,padding:8,font:{size:10}}},
+        tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: ${ctx.parsed.y?.toFixed(1)}${opts.unit||''}`}}
+      },
+      scales:{
+        x:{grid:{color:'#EDEDED'},ticks:{font:{size:10},maxRotation:45}},
+        y:{grid:{color:'#EDEDED'},ticks:{font:{size:10}},
+           title:opts.yLabel?{display:true,text:opts.yLabel,font:{size:10}}:undefined}
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════════════════
+// UI HELPERS
+// ══════════════════════════════════════════════
+function ld(id,show){
+  const el=document.getElementById(id);
+  if(el) el.style.display=show?'flex':'none';
+}
+
+function errBox(loaderId,msg){
+  ld(loaderId,false);
+  const chId=loaderId.replace('ld-','ch-');
+  const ch=document.getElementById(chId);
+  if(ch){
+    // remove old err boxes
+    ch.parentElement.querySelectorAll('.err-box').forEach(e=>e.remove());
+    const div=document.createElement('div');
+    div.className='err-box';
+    div.innerHTML=`&#9888; Could not load: <b>${msg}</b>. Check the browser console for details.`;
+    ch.parentElement.appendChild(div);
+    ch.style.display='none';
+  }
+}
+
+function stat(id,v,dec=1,suffix=''){
+  const el=document.getElementById(id);
+  if(el&&v!==null&&v!==undefined){
+    const n=typeof v==='number'?v.toFixed(dec):v;
+    const span=el.querySelector('.sc-val');
+    if(span) span.innerHTML=n+(suffix?`<span class="sc-unit">${suffix}</span>`:'');
+  }
+}
+
+// ══════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════
+const loaded={};
+
+function goPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id)?.classList.add('active');
+  document.querySelectorAll('.ind-item').forEach(i=>i.classList.remove('active'));
+  document.getElementById('nav-'+id)?.classList.add('active');
+  document.querySelectorAll('.ch-hdr').forEach(h=>h.classList.remove('active'));
+  if(id==='overview'){
+    document.getElementById('hdr-overview')?.classList.add('active');
+  } else {
+    const ch=id[0];
+    document.getElementById('hdr-'+ch)?.classList.add('active');
+    const list=document.getElementById('list-'+ch);
+    const arr=document.getElementById('arr-'+ch);
+    if(list&&!list.classList.contains('open')){
+      list.classList.add('open');arr?.classList.add('open');
+    }
+  }
+  state.page=id;
+  document.getElementById('mainArea').scrollTo(0,0);
+  PAGE_LOADERS[id]?.();
+}
+
+function toggleCh(ch){
+  const list=document.getElementById('list-'+ch);
+  const arr=document.getElementById('arr-'+ch);
+  const hdr=document.getElementById('hdr-'+ch);
+  const open=list.classList.contains('open');
+  document.querySelectorAll('.ind-list').forEach(l=>l.classList.remove('open'));
+  document.querySelectorAll('.arrow').forEach(a=>a.classList.remove('open'));
+  if(!open){
+    list.classList.add('open');arr.classList.add('open');hdr.classList.add('active');
+  } else {
+    hdr.classList.remove('active');
+  }
+}
+
+function setPbtn(btn,key,val){
+  btn.closest('.pbtn-group').querySelectorAll('.pbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  state.params[key]=val;
+  PAGE_LOADERS[state.page]?.();
+}
+
+document.getElementById('selCountry').addEventListener('change',e=>{state.country=e.target.value;});
+document.getElementById('selYear').addEventListener('change',e=>{state.year=e.target.value;});
+
+// ══════════════════════════════════════════════
+// PAGE LOADERS
+// ══════════════════════════════════════════════
+
+// ── OVERVIEW ──────────────────────────────────
+async function loadOverview(){
+  ld('ld-ov',true);
+  try {
+    const rows = await getDf('lso_ea');
+    // Find attainment level col and tertiary code
+    const attCol = discover(rows, 'ATTAINMENT_LEV', [/TERT/i, /ED6_8/i, /L5_8/i, v=>v]) ||
+                   discover(rows, 'EDU_LEV', [/TERT/i, /ED6_8/i]) ||
+                   discover(rows, 'ISCED11', [/L5_8/i, /TERT/i]);
+    // Log all columns to help diagnose
+    if(rows.length>0) {
+      console.log('[OV] columns:', Object.keys(rows[0]));
+      const cols = Object.keys(rows[0]);
+      cols.forEach(c=>console.log('[OV] uniq', c, [...new Set(rows.map(r=>r[c]).filter(Boolean))].slice(0,10)));
+    }
+
+    // Try to find the right attainment column
+    const allCols = rows.length>0 ? Object.keys(rows[0]) : [];
+    const attainCols = allCols.filter(c => /ATTAIN|EDU_LEV|ISCED|EDUC/i.test(c));
+    const sexCol = allCols.find(c=>/^SEX$|^GENDER$/i.test(c));
+    const ageCol = allCols.find(c=>/^AGE$|AGE_GROUP/i.test(c));
+
+    console.log('[OV] attainCols:', attainCols, 'sexCol:', sexCol, 'ageCol:', ageCol);
+
+    let tertiaryCode = null, attainCol = null;
+    for(const col of attainCols){
+      const vals = uniqVals(rows, col);
+      const t = vals.find(v=>/TERT|L5_8|ED6|_5_8/i.test(v));
+      if(t){ tertiaryCode=t; attainCol=col; break; }
+    }
+    if(!attainCol && attainCols.length>0){ attainCol=attainCols[0]; }
+
+    console.log('[OV] attainCol:', attainCol, 'tertiaryCode:', tertiaryCode);
+
+    // Try age 25-64 total
+    const ageVal = ageCol ? discover(rows, ageCol, [/Y25T64|25_64|2564/i, /Y25/i]) : null;
+    const sexVal = sexCol ? discover(rows, sexCol, [v=>isTotal(v)]) : null;
+
+    const filterFn = r => {
+      if(sexCol && sexVal && r[sexCol]!==sexVal && !isTotal(r[sexCol])) return false;
+      if(ageCol && ageVal && r[ageCol]!==ageVal) return false;
+      if(attainCol && tertiaryCode && r[attainCol]!==tertiaryCode) return false;
+      return numVal(r)!==null;
+    };
+
+    const map = latestPer(rows, filterFn);
+    if(map.size===0){
+      // fallback: just get all rows, latest per country
+      const map2 = latestPer(rows, r=>numVal(r)!==null);
+      if(map2.size===0) throw new Error('No data rows found');
+      const bd = buildBar(map2);
+      mkBarH('ch-ov', bd.labels, bd.values, {label:'Value', colors:bd.colors, unit:'%'});
+    } else {
+      const bd = buildBar(map);
+      mkBarH('ch-ov', bd.labels, bd.values, {label:'Tertiary Attainment %', colors:bd.colors, unit:'%'});
+      // stat card
+      const oecdRow = map.get('OECD')||[...map.values()][0];
+      if(oecdRow){ const v=numVal(oecdRow); if(v) document.getElementById('s-tertiary').innerHTML=v.toFixed(1)+'<span class="sc-unit">%</span>'; }
+    }
+
+    // Try to set other stat cards from other datasets
+    loadOverviewStats();
+    ld('ld-ov',false);
+  } catch(e){
+    console.error('[OV]',e);
+    errBox('ld-ov', e.message);
+  }
+}
+
+async function loadOverviewStats(){
+  // exp per student tertiary
+  try {
+    const rows = await getDf('exp_st');
+    const lev = discover(rows,'ISCED11',[/5_8|TERT/i]) || discover(rows,'EDU_LEV',[/TERT|5_8/i]);
+    const meas = discover(rows,'MEASURE',[/USD_PPP|PPP/i]);
+    const m = latestPer(rows, r=>(lev?r.ISCED11===lev||r.EDU_LEV===lev:true)&&(meas?r.MEASURE===meas:true)&&numVal(r)!==null);
+    const ov = m.get('OECD'); if(ov){ const v=numVal(ov); document.getElementById('s-exp').innerHTML=Math.round(v).toLocaleString()+'<span class="sc-unit">USD</span>'; }
+  } catch(e){ console.warn('[OV stats exp]',e); }
+
+  // teacher salary
+  try {
+    const rows = await getDf('sal');
+    const lev = discover(rows,'ISCED11',[/^ISCED11_1$/,/L1$/,/PRIMARY/i]);
+    const career = discover(rows,'CAREER_STAGE',[/START|L1|STARTING/i]);
+    const meas = discover(rows,'MEASURE',[/USD_PPP|PPP/i]);
+    const m = latestPer(rows, r=>(lev?r.ISCED11===lev:true)&&(career?r.CAREER_STAGE===career:true)&&(meas?r.MEASURE===meas:true)&&numVal(r)!==null);
+    const ov = m.get('OECD'); if(ov){ const v=numVal(ov); document.getElementById('s-sal').innerHTML=Math.round(v).toLocaleString()+'<span class="sc-unit">USD</span>'; }
+  } catch(e){ console.warn('[OV stats sal]',e); }
+
+  // ECEC enrollment age 4
+  try {
+    const rows = await getDf('enrl');
+    const isced = discover(rows,'ISCED11',[/^ISCED11_02$|ISCED11_0/i]);
+    const age = discover(rows,'AGE',[/Y4$|^4$|_4$/]);
+    const m = latestPer(rows, r=>(isced?r.ISCED11===isced:true)&&(age?r.AGE===age:true)&&numVal(r)!==null);
+    const ov = m.get('OECD'); if(ov){ const v=numVal(ov); document.getElementById('s-ecec').innerHTML=v.toFixed(1)+'<span class="sc-unit">%</span>'; }
+  } catch(e){ console.warn('[OV stats ecec]',e); }
+}
+
+// ── A1: Attainment ─────────────────────────────
+async function loadA1(){
+  ['ld-A1','ld-A1b','ld-A1c'].forEach(id=>ld(id,true));
+  try {
+    const rows = await getDf('lso_ea');
+    const cols = rows.length>0?Object.keys(rows[0]):[];
+    const attainCol = cols.find(c=>/ATTAIN|EDU_LEV/i.test(c)) || cols.find(c=>/ISCED/i.test(c));
+    const sexCol    = cols.find(c=>/^SEX$/i.test(c));
+    const ageCol    = cols.find(c=>/^AGE$|AGE_GROUP/i.test(c));
+
+    const attVals = attainCol ? uniqVals(rows, attainCol) : [];
+    console.log('[A1] attainVals:', attVals);
+
+    // Find codes for below/upper/tertiary
+    const belowCode   = attVals.find(v=>/BELOW|L0_2|BEL|<|LESS/i.test(v)) || attVals[0];
+    const upperCode   = attVals.find(v=>/UPPER_SEC|L3_4|L34|UPPER|UPP/i.test(v)) || attVals[1];
+    const tertiaryCode= attVals.find(v=>/TERT|L5_8|L5T8/i.test(v)) || attVals[attVals.length-1];
+
+    const ageVal25_64 = ageCol ? discover(rows, ageCol, [/Y25T64|25_64/i]) : null;
+    const ageVal25_34 = ageCol ? discover(rows, ageCol, [/Y25T34|25_34/i]) : null;
+    const ageVal55_64 = ageCol ? discover(rows, ageCol, [/Y55T64|55_64/i]) : null;
+    const sexTotal    = sexCol ? discover(rows, sexCol, [v=>isTotal(v)]) : null;
+    const sexMale     = sexCol ? discover(rows, sexCol, [v=>isMale(v)]) : null;
+    const sexFemale   = sexCol ? discover(rows, sexCol, [v=>isFemale(v)]) : null;
+
+    const baseFilter = r => (ageCol&&ageVal25_64?r[ageCol]===ageVal25_64:true)
+                         && (sexCol&&sexTotal?r[sexCol]===sexTotal:true)
+                         && numVal(r)!==null;
+
+    // Chart A1: stacked/grouped by attainment
+    const viewMode = state.params['A1-view']||'stacked';
+
+    const mapBelow  = latestPer(rows, r=>baseFilter(r)&&(attainCol?r[attainCol]===belowCode:true));
+    const mapUpper  = latestPer(rows, r=>baseFilter(r)&&(attainCol?r[attainCol]===upperCode:true));
+    const mapTert   = latestPer(rows, r=>baseFilter(r)&&(attainCol?r[attainCol]===tertiaryCode:true));
+
+    // Get sorted labels by tertiary desc
+    const tertBar = buildBar(mapTert);
+    const labels  = tertBar.labels;
+    const codes   = tertBar.codes;
+
+    const getVals = (map)=> codes.map(k=>{ const r=map.get(k); return r?numVal(r):null; });
+
+    const series = [
+      {label:'Below Upper Secondary', data:getVals(mapBelow), color:'#C6002B'},
+      {label:'Upper Secondary',       data:getVals(mapUpper), color:'#E87722'},
+      {label:'Tertiary',              data:getVals(mapTert),  color:'#003865'},
+    ];
+
+    if(viewMode==='stacked') mkStackedH('ch-A1',labels,series,{unit:'%',barH:18});
+    else mkGroupedH('ch-A1',labels,series,{unit:'%',barH:14});
+    ld('ld-A1',false);
+
+    // A1b: gender tertiary
+    if(sexMale&&sexFemale){
+      const mapM = latestPer(rows, r=>(ageCol&&ageVal25_64?r[ageCol]===ageVal25_64:true)&&(sexCol?r[sexCol]===sexMale:true)&&(attainCol?r[attainCol]===tertiaryCode:true)&&numVal(r)!==null);
+      const mapF = latestPer(rows, r=>(ageCol&&ageVal25_64?r[ageCol]===ageVal25_64:true)&&(sexCol?r[sexCol]===sexFemale:true)&&(attainCol?r[attainCol]===tertiaryCode:true)&&numVal(r)!==null);
+      const bdM = buildBar(mapM); const lbM=bdM.labels; const cdM=bdM.codes;
+      const serGend=[
+        {label:'Male',   data:cdM.map(k=>{const r=mapM.get(k);return r?numVal(r):null;}), color:PAL[0]},
+        {label:'Female', data:cdM.map(k=>{const r=mapF.get(k);return r?numVal(r):null;}), color:PAL[4]},
+      ];
+      mkGroupedH('ch-A1b',lbM,serGend,{unit:'%',barH:14});
+    }
+    ld('ld-A1b',false);
+
+    // A1c: age 25-34 vs 55-64
+    if(ageVal25_34&&ageVal55_64){
+      const mapY = latestPer(rows, r=>(ageCol?r[ageCol]===ageVal25_34:true)&&(sexCol&&sexTotal?r[sexCol]===sexTotal:true)&&(attainCol?r[attainCol]===tertiaryCode:true)&&numVal(r)!==null);
+      const mapO = latestPer(rows, r=>(ageCol?r[ageCol]===ageVal55_64:true)&&(sexCol&&sexTotal?r[sexCol]===sexTotal:true)&&(attainCol?r[attainCol]===tertiaryCode:true)&&numVal(r)!==null);
+      const bdY=buildBar(mapY); const lbY=bdY.labels; const cdY=bdY.codes;
+      const serAge=[
+        {label:'25–34', data:cdY.map(k=>{const r=mapY.get(k);return r?numVal(r):null;}), color:PAL[0]},
+        {label:'55–64', data:cdY.map(k=>{const r=mapO.get(k);return r?numVal(r):null;}), color:PAL[2]},
+      ];
+      mkGroupedH('ch-A1c',lbY,serAge,{unit:'%',barH:14});
+    }
+    ld('ld-A1c',false);
+
+  } catch(e){ console.error('[A1]',e); ['ld-A1','ld-A1b','ld-A1c'].forEach(id=>errBox(id,e.message)); }
+}
+
+// ── A2: Youth Transitions ──────────────────────
+async function loadA2(){
+  ['ld-A2','ld-A2b','ld-A2c'].forEach(id=>ld(id,true));
+  try {
+    const rows = await getDf('trans');
+    const cols = rows.length>0?Object.keys(rows[0]):[];
+    console.log('[A2] cols:', cols);
+    cols.forEach(c=>console.log('[A2]',c,uniqVals(rows,c).slice(0,10)));
+
+    const lfsCol = cols.find(c=>/LABOUR_FORCE|LFS|STATUS|ACTIVITY/i.test(c));
+    const sexCol = cols.find(c=>/^SEX$/i.test(c));
+    const ageCol = cols.find(c=>/^AGE$|AGE_GROUP/i.test(c));
+    const attainCol = cols.find(c=>/ATTAIN|EDU_LEV/i.test(c));
+
+    const neetCode = lfsCol ? discover(rows, lfsCol, [/NEET/i, /NEITHER/i]) : null;
+    const ageVal   = ageCol ? discover(rows, ageCol, [/18_24|Y18T24|1824/i, /Y18/i]) : null;
+    const sexTotal = sexCol ? discover(rows, sexCol, [v=>isTotal(v)]) : null;
+    const sexMale  = sexCol ? discover(rows, sexCol, [v=>isMale(v)]) : null;
+    const sexFemale= sexCol ? discover(rows, sexCol, [v=>isFemale(v)]) : null;
+
+    console.log('[A2] lfsCol:', lfsCol, 'neetCode:', neetCode, 'ageVal:', ageVal);
+
+    if(neetCode){
+      const map = latestPer(rows, r=>(lfsCol?r[lfsCol]===neetCode:true)&&(ageCol&&ageVal?r[ageCol]===ageVal:true)&&(sexCol&&sexTotal?r[sexCol]===sexTotal:true)&&numVal(r)!==null);
+      const bd = buildBar(map);
+      mkBarH('ch-A2',bd.labels,bd.values,{label:'NEET Rate %',colors:bd.colors,unit:'%'});
+    } else {
+      // fallback: show first measure
+      const map = latestPer(rows, r=>numVal(r)!==null);
+      const bd = buildBar(map);
+      mkBarH('ch-A2',bd.labels,bd.values,{label:'Rate %',colors:bd.colors,unit:'%'});
+    }
+    ld('ld-A2',false);
+
+    // A2b: status by gender (OECD)
+    if(sexMale&&sexFemale&&lfsCol){
+      const statuses = uniqVals(rows, lfsCol).slice(0,4);
+      const oecdRows = rows.filter(r=>r.REF_AREA==='OECD'||r.COUNTRY==='OECD');
+      if(oecdRows.length>0){
+        const genders = [sexMale, sexFemale];
+        const gLabels = ['Male','Female'];
+        const serG = statuses.map((s,i)=>({
+          label:s, data:genders.map(g=>{
+            const r2 = oecdRows.filter(r=>r[lfsCol]===s&&r[sexCol]===g);
+            const latest = r2.sort((a,b)=>b.TIME_PERIOD.localeCompare(a.TIME_PERIOD))[0];
+            return latest?numVal(latest):null;
+          }), color:PAL[i]
+        }));
+        mkGroupedH('ch-A2b',gLabels,serG,{unit:'%',barH:40,legend:true});
+      } else { ld('ld-A2b',false); }
+    } else { ld('ld-A2b',false); }
+
+    // A2c: NEET by attainment level
+    if(attainCol&&neetCode){
+      const attVals = uniqVals(rows, attainCol);
+      const map2 = new Map();
+      attVals.forEach(a=>{
+        const oRow = latestPer(rows, r=>r[attainCol]===a&&(lfsCol?r[lfsCol]===neetCode:true)&&(sexCol&&sexTotal?r[sexCol]===sexTotal:true)&&numVal(r)!==null);
+        const ov = oRow.get('OECD')||[...oRow.values()][0];
+        if(ov) map2.set(a,ov);
+      });
+      const labs=[], vals=[];
+      map2.forEach((v,k)=>{labs.push(k);vals.push(numVal(v));});
+      mkBarH('ch-A2c',labs,vals,{label:'NEET %',color:PAL[4],unit:'%',barH:30});
+    }
+    ld('ld-A2c',false);
+
+  } catch(e){ console.error('[A2]',e); ['ld-A2','ld-A2b','ld-A2c'].forEach(id=>errBox(id,e.message)); }
+}
+
+// ── A3: Labour Market ──────────────────────────
+async function loadA3(){
+  ['ld-A3a','ld-A3b','ld-A3c'].forEach(id=>ld(id,true));
+  try {
+    const [empRows, unempRows] = await Promise.all([getDf('emp'), getDf('unemp')]);
+    const cols = empRows.length>0?Object.keys(empRows[0]):[];
+    const attainCol = cols.find(c=>/ATTAIN|EDU_LEV/i.test(c));
+    const sexCol    = cols.find(c=>/^SEX$/i.test(c));
+    const ageCol    = cols.find(c=>/^AGE$|AGE_GROUP/i.test(c));
+
+    const attVals = attainCol?uniqVals(empRows,attainCol):[];
+    const belowCode= attVals.find(v=>/BELOW|L0_2|BEL/i.test(v));
+    const upperCode= attVals.find(v=>/UPPER|L3_4/i.test(v));
+    const tertCode = attVals.find(v=>/TERT|L5_8/i.test(v));
+
+    const ageVal   = ageCol?discover(empRows,ageCol,[/Y25T64|25_64/i]):null;
+    const sexTotal = sexCol?discover(empRows,sexCol,[v=>isTotal(v)]):null;
+
+    const mkAttainChart = (id, srcRows, title) => {
+      if(!attainCol||!belowCode||!upperCode||!tertCode){ ld(id,false); return; }
+      const codes=[belowCode,upperCode,tertCode];
+      const label=['Below Upper Sec.','Upper Secondary','Tertiary'];
+      const maps = codes.map(code=>latestPer(srcRows, r=>
+        r[attainCol]===code&&
+        (ageCol&&ageVal?r[ageCol]===ageVal:true)&&
+        (sexCol&&sexTotal?r[sexCol]===sexTotal:true)&&
+        numVal(r)!==null
+      ));
+      const bd0=buildBar(maps[0]);
+      const lbs=bd0.labels; const cds=bd0.codes;
+      const ser=maps.map((m,i)=>({label:label[i],data:cds.map(k=>{const r=m.get(k);return r?numVal(r):null;}),color:[PAL[4],PAL[3],PAL[0]][i]}));
+      mkGroupedH(id,lbs,ser,{unit:'%',barH:12,legend:true});
+      ld(id,false);
+    };
+
+    mkAttainChart('ch-A3a', empRows, 'Employment Rate');
+    mkAttainChart('ch-A3b', unempRows, 'Unemployment Rate');
+
+    // A3c inactivity = can be derived from emp (100 - emp - unemp) or separate measure
+    // Use emp dataset, look for INAC or similar measure col
+    const measCol = cols.find(c=>/MEASURE|INDICATOR/i.test(c));
+    const inacCode = measCol?discover(empRows,measCol,[/INAC|INACT|INACTIVE/i]):null;
+    if(inacCode&&measCol){
+      const map=latestPer(empRows, r=>r[measCol]===inacCode&&(sexCol&&sexTotal?r[sexCol]===sexTotal:true)&&(ageCol&&ageVal?r[ageCol]===ageVal:true)&&numVal(r)!==null);
+      const bd=buildBar(map);
+      mkBarH('ch-A3c',bd.labels,bd.values,{label:'Inactivity %',colors:bd.colors,unit:'%'});
+    } else {
+      // fallback: just show tertiary employment
+      const map=latestPer(empRows, r=>(attainCol&&tertCode?r[attainCol]===tertCode:true)&&(sexCol&&sexTotal?r[sexCol]===sexTotal:true)&&(ageCol&&ageVal?r[ageCol]===ageVal:true)&&numVal(r)!==null);
+      const bd=buildBar(map);
+      mkBarH('ch-A3c',bd.labels,bd.values,{label:'Employment (tertiary) %',colors:bd.colors,unit:'%'});
+    }
+    ld('ld-A3c',false);
+
+  } catch(e){ console.error('[A3]',e); ['ld-A3a','ld-A3b','ld-A3c'].forEach(id=>errBox(id,e.message)); }
+}
+
+// ── A4: Earnings ───────────────────────────────
+async function loadA4(){
+  ['ld-A4','ld-A4b','ld-A4c'].forEach(id=>ld(id,true));
+  try {
+    const rows = await getDf('earn');
+    const cols = rows.length>0?Object.keys(rows[0]):[];
+    console.log('[A4] cols:', cols);
+    cols.forEach(c=>console.log('[A4]',c,uniqVals(rows,c).slice(0,10)));
+
+    const attainCol = cols.find(c=>/ATTAIN|EDU_LEV|ISCED/i.test(c));
+    const sexCol    = cols.find(c=>/^SEX$/i.test(c));
+    const attVals   = attainCol?uniqVals(rows,attainCol):[];
+    const tertCode  = attVals.find(v=>/TERT|L5_8|5_8/i.test(v))||attVals[attVals.length-1];
+    const sexTotal  = sexCol?discover(rows,sexCol,[v=>isTotal(v)]):null;
+    const sexMale   = sexCol?discover(rows,sexCol,[v=>isMale(v)]):null;
+    const sexFemale = sexCol?discover(rows,sexCol,[v=>isFemale(v)]):null;
+
+    // A4: tertiary relative earnings
+    const map=latestPer(rows, r=>(attainCol&&tertCode?r[attainCol]===tertCode:true)&&(sexCol&&sexTotal?r[sexCol]===sexTotal:true)&&numVal(r)!==null);
+    const bd=buildBar(map);
+    mkBarH('ch-A4',bd.labels,bd.values,{label:'Earnings Index (upper sec=100)',colors:bd.colors,unit:''});
+    ld('ld-A4',false);
+
+    // A4b: gender gap — female earnings as % of male by country
+    if(sexMale&&sexFemale){
+      const mapM=latestPer(rows, r=>(attainCol&&tertCode?r[attainCol]===tertCode:true)&&(sexCol?r[sexCol]===sexMale:true)&&numVal(r)!==null);
+      const mapF=latestPer(rows, r=>(attainCol&&tertCode?r[attainCol]===tertCode:true)&&(sexCol?r[sexCol]===sexFemale:true)&&numVal(r)!==null);
+      const countries=[...new Set([...mapM.keys(),...mapF.keys()])];
+      const gapMap=new Map();
+      countries.forEach(k=>{
+        const m=mapM.get(k),f=mapF.get(k);
+        if(m&&f&&numVal(m)){gapMap.set(k,{...f,OBS_VALUE:String((numVal(f)/numVal(m)*100).toFixed(1))});}
+      });
+      const bd2=buildBar(gapMap);
+      mkBarH('ch-A4b',bd2.labels,bd2.values,{label:'Female/Male earnings %',colors:bd2.colors,unit:'%'});
+    }
+    ld('ld-A4b',false);
+
+    // A4c: earnings by attainment level (OECD avg)
+    if(attVals.length>1){
+      const oecdMap=new Map();
+      attVals.forEach(a=>{
+        const ar=rows.filter(r=>(attainCol?r[attainCol]===a:true)&&(r.REF_AREA==='OECD'||r.COUNTRY==='OECD')&&(sexCol&&sexTotal?r[sexCol]===sexTotal:true)&&numVal(r)!==null);
+        ar.sort((a,b)=>b.TIME_PERIOD.localeCompare(a.TIME_PERIOD));
+        if(ar[0]) oecdMap.set(a,ar[0]);
+      });
+      const labs=[],vals=[];
+      oecdMap.forEach((v,k)=>{labs.push(k);vals.push(numVal(v));});
+      mkBarH('ch-A4c',labs,vals,{label:'Earnings Index',color:PAL[0],unit:'',barH:30});
+    }
+    ld('ld-A4c',false);
+
+  } catch(e){ console.error('[A4]',e); ['ld-A4','ld-A4b','ld-A4c'].forEach(id=>errBox(id,e.message)); }
+}
+
+// ── B1: ECEC ───────────────────────────────────
+async function loadB1(){
+  ld('ld-B1',true);
+  try {
+    const rows = await getDf('enrl');
+    const cols = rows.length>0?Object.keys(rows[0]):[];
+    console.log('[B1] cols:', cols);
+    cols.forEach(c=>console.log('[B1]',c,uniqVals(rows,c).slice(0,10)));
+
+    const iscedCol = cols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const ageCol   = cols.find(c=>/^AGE$/i.test(c));
+    const sexCol   = cols.find(c=>/^SEX$/i.test(c));
+
+    const iscedVal0 = iscedCol?discover(rows,iscedCol,[/ISCED11_02|ISCED11_0[12]|ISCED11_0$|^0$|^02$/i]):null;
+    const ageTarget = state.params['B1-age']||'Y4';
+    // find matching age code
+    const ageVals = ageCol?uniqVals(rows,ageCol):[];
+    const ageVal  = ageVals.find(v=>v===ageTarget||v.endsWith(ageTarget.replace('Y',''))||v===ageTarget.replace('Y',''))
+                  ||ageVals.find(v=>new RegExp(ageTarget,'i').test(v))
+                  ||ageVals[0];
+    const sexTotal = sexCol?discover(rows,sexCol,[v=>isTotal(v)]):null;
+
+    console.log('[B1] iscedVal0:', iscedVal0, 'ageTarget:', ageTarget, 'ageVal:', ageVal);
+
+    const map=latestPer(rows, r=>
+      (iscedCol&&iscedVal0?r[iscedCol]===iscedVal0:true)&&
+      (ageCol&&ageVal?r[ageCol]===ageVal:true)&&
+      (sexCol&&sexTotal?r[sexCol]===sexTotal:true)&&
+      numVal(r)!==null
+    );
+    if(map.size===0) throw new Error('No ECEC data found for selected filters');
+    const bd=buildBar(map);
+    mkBarH('ch-B1',bd.labels,bd.values,{label:`Enrollment Rate (${ageTarget}) %`,colors:bd.colors,unit:'%'});
+    ld('ld-B1',false);
+  } catch(e){ console.error('[B1]',e); errBox('ld-B1',e.message); }
+}
+
+// ── B2: Primary/Lower Secondary Enrollment ─────
+async function loadB2(){
+  ['ld-B2a','ld-B2b'].forEach(id=>ld(id,true));
+  try {
+    const rows = await getDf('enrl');
+    const cols = rows.length>0?Object.keys(rows[0]):[];
+    const iscedCol = cols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const sexCol   = cols.find(c=>/^SEX$/i.test(c));
+    const ageCol   = cols.find(c=>/^AGE$/i.test(c));
+    const iscedVals = iscedCol?uniqVals(rows,iscedCol):[];
+    const isced1 = iscedVals.find(v=>/ISCED11_1$|^1$|_1$/i.test(v));
+    const isced2 = iscedVals.find(v=>/ISCED11_2$|^2$|_2$/i.test(v));
+    const sexTotal = sexCol?discover(rows,sexCol,[v=>isTotal(v)]):null;
+    // Try to find a "all ages" or total age
+    const ageTotal = ageCol?discover(rows,ageCol,[v=>isTotal(v),/ALL|TOT/i]):null;
+
+    const mkEnrlChart = (id,iscedCode) => {
+      if(!iscedCode){ ld(id,false); return; }
+      const map=latestPer(rows, r=>
+        (iscedCol?r[iscedCol]===iscedCode:true)&&
+        (sexCol&&sexTotal?r[sexCol]===sexTotal:true)&&
+        (ageCol&&ageTotal?r[ageCol]===ageTotal:!ageCol||true)&&
+        numVal(r)!==null
+      );
+      if(map.size>0){ const bd=buildBar(map); mkBarH(id,bd.labels,bd.values,{label:'Enrollment %',colors:bd.colors,unit:'%'}); }
+      ld(id,false);
+    };
+    mkEnrlChart('ch-B2a',isced1);
+    mkEnrlChart('ch-B2b',isced2);
+  } catch(e){ console.error('[B2]',e); ['ld-B2a','ld-B2b'].forEach(id=>errBox(id,e.message)); }
+}
+
+// ── B3: VET ────────────────────────────────────
+async function loadB3(){
+  ['ld-B3a','ld-B3b'].forEach(id=>ld(id,true));
+  try {
+    const [vetS, vetD] = await Promise.all([getDf('vet_s'), getDf('vet_d')]);
+    const cols  = vetS.length>0?Object.keys(vetS[0]):[];
+    const sexCol = cols.find(c=>/^SEX$/i.test(c));
+    const sexTotal = sexCol?discover(vetS,sexCol,[v=>isTotal(v)]):null;
+
+    // B3a: VET share
+    const map=latestPer(vetS, r=>(sexCol&&sexTotal?r[sexCol]===sexTotal:true)&&numVal(r)!==null);
+    const bd=buildBar(map);
+    mkBarH('ch-B3a',bd.labels,bd.values,{label:'% in VET',colors:bd.colors,unit:'%'});
+    ld('ld-B3a',false);
+
+    // B3b: School vs work-based distribution
+    const dCols = vetD.length>0?Object.keys(vetD[0]):[];
+    console.log('[B3b] vetD cols:', dCols);
+    dCols.forEach(c=>console.log('[B3b]',c,uniqVals(vetD,c).slice(0,10)));
+    const progCol = dCols.find(c=>/PROG|TYPE|MODE|DELIVERY/i.test(c));
+    if(progCol){
+      const progVals = uniqVals(vetD,progCol);
+      const schoolCode = progVals.find(v=>/SCHOOL|SB|SCH/i.test(v));
+      const workCode   = progVals.find(v=>/WORK|WB|DUAL|APPR/i.test(v));
+      if(schoolCode&&workCode){
+        const dSexCol = dCols.find(c=>/^SEX$/i.test(c));
+        const dSexTotal = dSexCol?discover(vetD,dSexCol,[v=>isTotal(v)]):null;
+        const mapSch=latestPer(vetD, r=>r[progCol]===schoolCode&&(dSexCol&&dSexTotal?r[dSexCol]===dSexTotal:true)&&numVal(r)!==null);
+        const mapWrk=latestPer(vetD, r=>r[progCol]===workCode&&(dSexCol&&dSexTotal?r[dSexCol]===dSexTotal:true)&&numVal(r)!==null);
+        const bd2=buildBar(mapSch); const lbs=bd2.labels; const cds=bd2.codes;
+        const ser=[
+          {label:'School-based', data:cds.map(k=>{const r=mapSch.get(k);return r?numVal(r):null;}), color:PAL[0]},
+          {label:'Work-based',   data:cds.map(k=>{const r=mapWrk.get(k);return r?numVal(r):null;}), color:PAL[3]},
+        ];
+        mkStackedH('ch-B3b',lbs,ser,{unit:'%',barH:18,xMax:100});
+      }
+    } else {
+      const map2=latestPer(vetD, r=>numVal(r)!==null);
+      const bd2=buildBar(map2);
+      mkBarH('ch-B3b',bd2.labels,bd2.values,{label:'VET distribution %',colors:bd2.colors,unit:'%'});
+    }
+    ld('ld-B3b',false);
+  } catch(e){ console.error('[B3]',e); ['ld-B3a','ld-B3b'].forEach(id=>errBox(id,e.message)); }
+}
+
+// ── B4: Tertiary Access / Field ────────────────
+async function loadB4(){
+  ld('ld-B4',true);
+  try {
+    const rows = await getDf('field');
+    const cols = rows.length>0?Object.keys(rows[0]):[];
+    console.log('[B4] cols:', cols);
+    cols.forEach(c=>console.log('[B4]',c,uniqVals(rows,c).slice(0,10)));
+
+    const fieldCol  = cols.find(c=>/FIELD|ISCED_F|FOET/i.test(c));
+    const iscedCol  = cols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const sexCol    = cols.find(c=>/^SEX$/i.test(c));
+    const iscedVals = iscedCol?uniqVals(rows,iscedCol):[];
+    // tertiary: ISCED 5-8
+    const tertIsceds = iscedVals.filter(v=>/[5-8]|TERT|5_8/i.test(v));
+    const sexTotal  = sexCol?discover(rows,sexCol,[v=>isTotal(v)]):null;
+
+    const oecdCode = rows.find(r=>r.REF_AREA==='OECD'||r.COUNTRY==='OECD')?.REF_AREA||'OECD';
+
+    if(fieldCol){
+      const fieldVals = uniqVals(rows,fieldCol).filter(v=>!isTotal(v)).slice(0,10);
+      const oecdRows = rows.filter(r=>(r.REF_AREA===oecdCode||r.COUNTRY===oecdCode)&&
+        (iscedCol&&tertIsceds.length>0?tertIsceds.includes(r[iscedCol]):true)&&
+        (sexCol&&sexTotal?r[sexCol]===sexTotal:true)&&
+        numVal(r)!==null);
+      // Get latest per field
+      const fieldMap=new Map();
+      fieldVals.forEach(f=>{
+        const fr=oecdRows.filter(r=>r[fieldCol]===f).sort((a,b)=>b.TIME_PERIOD.localeCompare(a.TIME_PERIOD));
+        if(fr[0]) fieldMap.set(f,fr[0]);
+      });
+      const labs=[],vals=[];
+      fieldMap.forEach((v,k)=>{labs.push(k);vals.push(numVal(v));});
+      // Sort by value
+      const sorted=labs.map((l,i)=>({l,v:vals[i]})).sort((a,b)=>b.v-a.v);
+      mkBarH('ch-B4',sorted.map(x=>x.l),sorted.map(x=>x.v),{label:'OECD avg %',color:PAL[0],unit:'%',barH:24});
+    } else {
+      // No field col: show by country
+      const map=latestPer(rows, r=>(iscedCol&&tertIsceds.length>0?tertIsceds.includes(r[iscedCol]):true)&&(sexCol&&sexTotal?r[sexCol]===sexTotal:true)&&numVal(r)!==null);
+      const bd=buildBar(map);
+      mkBarH('ch-B4',bd.labels,bd.values,{label:'%',colors:bd.colors,unit:'%'});
+    }
+    ld('ld-B4',false);
+  } catch(e){ console.error('[B4]',e); errBox('ld-B4',e.message); }
+}
+
+// ── B5: Graduates ──────────────────────────────
+async function loadB5(){
+  ['ld-B5a','ld-B5b'].forEach(id=>ld(id,true));
+  try {
+    const [fieldRows, gendRows] = await Promise.all([getDf('field'), getDf('gend')]);
+    const fCols = fieldRows.length>0?Object.keys(fieldRows[0]):[];
+    const fieldCol = fCols.find(c=>/FIELD|ISCED_F|FOET/i.test(c));
+    const fSexCol  = fCols.find(c=>/^SEX$/i.test(c));
+    const fSexTotal= fSexCol?discover(fieldRows,fSexCol,[v=>isTotal(v)]):null;
+    const fIscedCol= fCols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const tertIsceds= fIscedCol?uniqVals(fieldRows,fIscedCol).filter(v=>/[5-8]|TERT|5_8/i.test(v)):[];
+    const oecdCode = fieldRows.find(r=>r.REF_AREA==='OECD'||r.COUNTRY==='OECD')?.REF_AREA||'OECD';
+
+    // B5a: field distribution (OECD avg, same as B4 essentially)
+    if(fieldCol){
+      const fieldVals=uniqVals(fieldRows,fieldCol).filter(v=>!isTotal(v)).slice(0,10);
+      const oRrows=fieldRows.filter(r=>(r.REF_AREA===oecdCode||r.COUNTRY===oecdCode)&&(fIscedCol&&tertIsceds.length>0?tertIsceds.includes(r[fIscedCol]):true)&&(fSexCol&&fSexTotal?r[fSexCol]===fSexTotal:true)&&numVal(r)!==null);
+      const fieldMap=new Map();
+      fieldVals.forEach(f=>{
+        const fr=oRrows.filter(r=>r[fieldCol]===f).sort((a,b)=>b.TIME_PERIOD.localeCompare(a.TIME_PERIOD));
+        if(fr[0]) fieldMap.set(f,fr[0]);
+      });
+      const labs=[],vals=[];
+      fieldMap.forEach((v,k)=>{labs.push(k);vals.push(numVal(v));});
+      const sorted=labs.map((l,i)=>({l,v:vals[i]})).sort((a,b)=>b.v-a.v);
+      mkBarH('ch-B5a',sorted.map(x=>x.l),sorted.map(x=>x.v),{label:'% of graduates',color:PAL[0],unit:'%',barH:24});
+    } else {
+      const map=latestPer(fieldRows,r=>numVal(r)!==null);
+      const bd=buildBar(map);
+      mkBarH('ch-B5a',bd.labels,bd.values,{label:'%',colors:bd.colors,unit:'%'});
+    }
+    ld('ld-B5a',false);
+
+    // B5b: share female graduates
+    const gCols=gendRows.length>0?Object.keys(gendRows[0]):[];
+    const gSexCol=gCols.find(c=>/^SEX$/i.test(c));
+    const femCode=gSexCol?discover(gendRows,gSexCol,[v=>isFemale(v)]):null;
+    const gIscedCol=gCols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const gTertIsceds=gIscedCol?uniqVals(gendRows,gIscedCol).filter(v=>/[5-8]|TERT|5_8/i.test(v)):[];
+    const map2=latestPer(gendRows, r=>
+      (gSexCol&&femCode?r[gSexCol]===femCode:true)&&
+      (gIscedCol&&gTertIsceds.length>0?gTertIsceds.includes(r[gIscedCol]):true)&&
+      numVal(r)!==null
+    );
+    const bd2=buildBar(map2);
+    mkBarH('ch-B5b',bd2.labels,bd2.values,{label:'% female graduates',colors:bd2.colors,unit:'%'});
+    ld('ld-B5b',false);
+  } catch(e){ console.error('[B5]',e); ['ld-B5a','ld-B5b'].forEach(id=>errBox(id,e.message)); }
+}
+
+// ── B6: Mobility ───────────────────────────────
+async function loadB6(){
+  ['ld-B6a','ld-B6b'].forEach(id=>ld(id,true));
+  try {
+    const [mobRows, natRows] = await Promise.all([getDf('mob'), getDf('natmob')]);
+
+    const mobCols=mobRows.length>0?Object.keys(mobRows[0]):[];
+    const mSexCol=mobCols.find(c=>/^SEX$/i.test(c));
+    const mSexTotal=mSexCol?discover(mobRows,mSexCol,[v=>isTotal(v)]):null;
+
+    const map1=latestPer(mobRows, r=>(mSexCol&&mSexTotal?r[mSexCol]===mSexTotal:true)&&numVal(r)!==null);
+    const bd1=buildBar(map1);
+    mkBarH('ch-B6a',bd1.labels,bd1.values,{label:'% international students',colors:bd1.colors,unit:'%'});
+    ld('ld-B6a',false);
+
+    const natCols=natRows.length>0?Object.keys(natRows[0]):[];
+    const nSexCol=natCols.find(c=>/^SEX$/i.test(c));
+    const nSexTotal=nSexCol?discover(natRows,nSexCol,[v=>isTotal(v)]):null;
+
+    const map2=latestPer(natRows, r=>(nSexCol&&nSexTotal?r[nSexCol]===nSexTotal:true)&&numVal(r)!==null);
+    const bd2=buildBar(map2);
+    mkBarH('ch-B6b',bd2.labels,bd2.values,{label:'% studying abroad',colors:bd2.colors,unit:'%'});
+    ld('ld-B6b',false);
+  } catch(e){ console.error('[B6]',e); ['ld-B6a','ld-B6b'].forEach(id=>errBox(id,e.message)); }
+}
+
+// ── C1: Expenditure per Student ────────────────
+async function loadC1(){
+  ld('ld-C1',true);
+  try {
+    const rows = await getDf('exp_st');
+    const cols = rows.length>0?Object.keys(rows[0]):[];
+    console.log('[C1] cols:', cols);
+    cols.forEach(c=>console.log('[C1]',c,uniqVals(rows,c).slice(0,8)));
+
+    const iscedCol = cols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const measCol  = cols.find(c=>/^MEASURE$|INDICATOR/i.test(c));
+    const levTarget= state.params['C1-lev']||'ISCED11_1';
+
+    const iscedVals= iscedCol?uniqVals(rows,iscedCol):[];
+    const iscedCode= iscedVals.find(v=>v===levTarget)||iscedVals.find(v=>new RegExp(levTarget.replace('ISCED11_','')+'$').test(v))||iscedVals[0];
+
+    const measCode = measCol?discover(rows,measCol,[/USD_PPP|PPP|CONST/i]):null;
+
+    console.log('[C1] iscedCode:', iscedCode, 'measCode:', measCode);
+
+    const map=latestPer(rows, r=>
+      (iscedCol&&iscedCode?r[iscedCol]===iscedCode:true)&&
+      (measCol&&measCode?r[measCol]===measCode:true)&&
+      numVal(r)!==null
+    );
+    if(map.size===0) throw new Error('No expenditure data found');
+    const bd=buildBar(map);
+    mkBarH('ch-C1',bd.labels,bd.values,{label:'USD PPP per student',colors:bd.colors,unit:' USD'});
+    ld('ld-C1',false);
+  } catch(e){ console.error('[C1]',e); errBox('ld-C1',e.message); }
+}
+
+// ── C2: Education % of GDP ─────────────────────
+async function loadC2(){
+  ld('ld-C2',true);
+  try {
+    const rows = await getDf('fund');
+    const cols = rows.length>0?Object.keys(rows[0]):[];
+    console.log('[C2] cols:', cols);
+    cols.forEach(c=>console.log('[C2]',c,uniqVals(rows,c).slice(0,10)));
+
+    const measCol  = cols.find(c=>/^MEASURE$|INDICATOR/i.test(c));
+    const iscedCol = cols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const srcCol   = cols.find(c=>/^SOURCE$|FUND_SRC|SECTOR/i.test(c));
+
+    const gdpCode  = measCol?discover(rows,measCol,[/GDP/i,/SHARE_GDP|PCT_GDP/i]):null;
+    const totalCode= iscedCol?discover(rows,iscedCol,[v=>isTotal(v),/ALL|TOT|02_8/i]):null;
+    const allSrc   = srcCol?discover(rows,srcCol,[v=>isTotal(v),/ALL|TOT|TOTAL/i]):null;
+
+    console.log('[C2] gdpCode:', gdpCode, 'totalCode:', totalCode);
+
+    const map=latestPer(rows, r=>
+      (measCol&&gdpCode?r[measCol]===gdpCode:true)&&
+      (iscedCol&&totalCode?r[iscedCol]===totalCode:true)&&
+      (srcCol&&allSrc?r[srcCol]===allSrc:true)&&
+      numVal(r)!==null
+    );
+    if(map.size===0){
+      // fallback: just get any data
+      const map2=latestPer(rows, r=>numVal(r)!==null);
+      const bd2=buildBar(map2); mkBarH('ch-C2',bd2.labels,bd2.values,{label:'Value',colors:bd2.colors});
+    } else {
+      const bd=buildBar(map); mkBarH('ch-C2',bd.labels,bd.values,{label:'% of GDP',colors:bd.colors,unit:'%'});
+    }
+    ld('ld-C2',false);
+  } catch(e){ console.error('[C2]',e); errBox('ld-C2',e.message); }
+}
+
+// ── C3: Public vs Private Funding ─────────────
+async function loadC3(){
+  ld('ld-C3',true);
+  try {
+    const rows = await getDf('fund');
+    const cols = rows.length>0?Object.keys(rows[0]):[];
+    const srcCol  = cols.find(c=>/^SOURCE$|FUND_SRC|SECTOR/i.test(c));
+    const iscedCol= cols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const measCol = cols.find(c=>/^MEASURE$|INDICATOR/i.test(c));
+    const levTarget= state.params['C3-lev']||'ISCED11_1_2_3';
+
+    const srcVals = srcCol?uniqVals(rows,srcCol):[];
+    const govCode = srcVals.find(v=>/^GOV|^PUB|GOVERN/i.test(v));
+    const privCode= srcVals.find(v=>/^PRIV|^HH|HOUSE/i.test(v));
+
+    const iscedVals=iscedCol?uniqVals(rows,iscedCol):[];
+    const iscedCode=iscedVals.find(v=>v===levTarget)||iscedVals.find(v=>v.includes('1_2_3')||v.includes('13'))||iscedVals[0];
+
+    // Use share measure
+    const shareMeas=measCol?discover(rows,measCol,[/SHARE|PCT|PERCENT/i]):null;
+
+    console.log('[C3] srcVals:', srcVals, 'govCode:', govCode, 'privCode:', privCode);
+
+    if(govCode&&privCode){
+      const mapGov =latestPer(rows, r=>r[srcCol]===govCode&&(iscedCol&&iscedCode?r[iscedCol]===iscedCode:true)&&(measCol&&shareMeas?r[measCol]===shareMeas:true)&&numVal(r)!==null);
+      const mapPriv=latestPer(rows, r=>r[srcCol]===privCode&&(iscedCol&&iscedCode?r[iscedCol]===iscedCode:true)&&(measCol&&shareMeas?r[measCol]===shareMeas:true)&&numVal(r)!==null);
+      const bd=buildBar(mapGov); const lbs=bd.labels; const cds=bd.codes;
+      const ser=[
+        {label:'Government',data:cds.map(k=>{const r=mapGov.get(k);return r?numVal(r):null;}),color:PAL[0]},
+        {label:'Private',   data:cds.map(k=>{const r=mapPriv.get(k);return r?numVal(r):null;}),color:PAL[3]},
+      ];
+      mkStackedH('ch-C3',lbs,ser,{unit:'%',barH:18,xMax:100});
+    } else {
+      // fallback
+      const map2=latestPer(rows,r=>numVal(r)!==null);
+      const bd2=buildBar(map2);
+      mkBarH('ch-C3',bd2.labels,bd2.values,{label:'Value',colors:bd2.colors});
+    }
+    ld('ld-C3',false);
+  } catch(e){ console.error('[C3]',e); errBox('ld-C3',e.message); }
+}
+
+// ── C4: Public Spending ────────────────────────
+async function loadC4(){
+  ld('ld-C4',true);
+  try {
+    const rows = await getDf('gov');
+    const cols = rows.length>0?Object.keys(rows[0]):[];
+    console.log('[C4] cols:', cols);
+    cols.forEach(c=>console.log('[C4]',c,uniqVals(rows,c).slice(0,10)));
+
+    const iscedCol= cols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const measCol = cols.find(c=>/^MEASURE$|INDICATOR/i.test(c));
+    const totIsced= iscedCol?discover(rows,iscedCol,[v=>isTotal(v),/ALL|02_8|0_8/i]):null;
+    const shareMeas=measCol?discover(rows,measCol,[/SHARE|PCT|GOV/i]):null;
+
+    const map=latestPer(rows, r=>
+      (iscedCol&&totIsced?r[iscedCol]===totIsced:true)&&
+      (measCol&&shareMeas?r[measCol]===shareMeas:true)&&
+      numVal(r)!==null
+    );
+    if(map.size===0){ const map2=latestPer(rows,r=>numVal(r)!==null); const bd2=buildBar(map2); mkBarH('ch-C4',bd2.labels,bd2.values,{label:'%',colors:bd2.colors}); }
+    else { const bd=buildBar(map); mkBarH('ch-C4',bd.labels,bd.values,{label:'% of govt expenditure',colors:bd.colors,unit:'%'}); }
+    ld('ld-C4',false);
+  } catch(e){ console.error('[C4]',e); errBox('ld-C4',e.message); }
+}
+
+// ── C6: How Funding is Spent ───────────────────
+async function loadC6(){
+  ['ld-C6a','ld-C6b'].forEach(id=>ld(id,true));
+  try {
+    const [staffRows, capRows] = await Promise.all([getDf('staff'), getDf('cap')]);
+
+    // C6a: staff compensation share
+    const sCols=staffRows.length>0?Object.keys(staffRows[0]):[];
+    const sIscedCol=sCols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const sMeasCol =sCols.find(c=>/^MEASURE$|INDICATOR/i.test(c));
+    const sTotIsced=sIscedCol?discover(staffRows,sIscedCol,[v=>isTotal(v),/1_3|02_8|ALL/i]):null;
+    const sShareMeas=sMeasCol?discover(staffRows,sMeasCol,[/SHARE|PCT/i]):null;
+    const smap=latestPer(staffRows, r=>(sIscedCol&&sTotIsced?r[sIscedCol]===sTotIsced:true)&&(sMeasCol&&sShareMeas?r[sMeasCol]===sShareMeas:true)&&numVal(r)!==null);
+    if(smap.size>0){ const bd=buildBar(smap); mkBarH('ch-C6a',bd.labels,bd.values,{label:'Staff compensation %',colors:bd.colors,unit:'%'}); }
+    ld('ld-C6a',false);
+
+    // C6b: capital vs current
+    const cCols=capRows.length>0?Object.keys(capRows[0]):[];
+    console.log('[C6b] cols:', cCols);
+    cCols.forEach(c=>console.log('[C6b]',c,uniqVals(capRows,c).slice(0,10)));
+    const typeCol=cCols.find(c=>/TYPE|NATURE|CAP/i.test(c));
+    const cIscedCol=cCols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const cMeasCol=cCols.find(c=>/^MEASURE$|INDICATOR/i.test(c));
+    const cTotIsced=cIscedCol?discover(capRows,cIscedCol,[v=>isTotal(v),/1_3|02_8|ALL/i]):null;
+    const cShareMeas=cMeasCol?discover(capRows,cMeasCol,[/SHARE|PCT/i]):null;
+    const typeVals=typeCol?uniqVals(capRows,typeCol):[];
+    const curCode=typeVals.find(v=>/CUR|CURRENT/i.test(v));
+    const capCode=typeVals.find(v=>/CAP|CAPITAL/i.test(v));
+    if(curCode&&capCode&&typeCol){
+      const mapCur=latestPer(capRows, r=>r[typeCol]===curCode&&(cIscedCol&&cTotIsced?r[cIscedCol]===cTotIsced:true)&&(cMeasCol&&cShareMeas?r[cMeasCol]===cShareMeas:true)&&numVal(r)!==null);
+      const mapCap=latestPer(capRows, r=>r[typeCol]===capCode&&(cIscedCol&&cTotIsced?r[cIscedCol]===cTotIsced:true)&&(cMeasCol&&cShareMeas?r[cMeasCol]===cShareMeas:true)&&numVal(r)!==null);
+      const bd=buildBar(mapCur); const lbs=bd.labels; const cds=bd.codes;
+      const ser=[
+        {label:'Current',data:cds.map(k=>{const r=mapCur.get(k);return r?numVal(r):null;}),color:PAL[0]},
+        {label:'Capital',data:cds.map(k=>{const r=mapCap.get(k);return r?numVal(r):null;}),color:PAL[3]},
+      ];
+      mkStackedH('ch-C6b',lbs,ser,{unit:'%',barH:18,xMax:100});
+    } else {
+      const map2=latestPer(capRows,r=>numVal(r)!==null);
+      const bd2=buildBar(map2);
+      mkBarH('ch-C6b',bd2.labels,bd2.values,{label:'%',colors:bd2.colors});
+    }
+    ld('ld-C6b',false);
+  } catch(e){ console.error('[C6]',e); ['ld-C6a','ld-C6b'].forEach(id=>errBox(id,e.message)); }
+}
+
+// ── C7: Teacher Salary / GDP ───────────────────
+async function loadC7(){
+  ld('ld-C7',true);
+  try {
+    const rows = await getDf('salrel');
+    const cols = rows.length>0?Object.keys(rows[0]):[];
+    console.log('[C7] cols:', cols);
+    cols.forEach(c=>console.log('[C7]',c,uniqVals(rows,c).slice(0,10)));
+
+    const iscedCol=cols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const careerCol=cols.find(c=>/CAREER|STAGE|SENIORITY/i.test(c));
+    const iscedVals=iscedCol?uniqVals(rows,iscedCol):[];
+    const isced1=iscedVals.find(v=>/ISCED11_1$|_1$|^1$/i.test(v));
+    const careerStart=careerCol?discover(rows,careerCol,[/START/i]):null;
+
+    const map=latestPer(rows, r=>
+      (iscedCol&&isced1?r[iscedCol]===isced1:true)&&
+      (careerCol&&careerStart?r[careerCol]===careerStart:true)&&
+      numVal(r)!==null
+    );
+    if(map.size===0){ const map2=latestPer(rows,r=>numVal(r)!==null); const bd2=buildBar(map2); mkBarH('ch-C7',bd2.labels,bd2.values,{label:'Ratio',colors:bd2.colors}); }
+    else { const bd=buildBar(map); mkBarH('ch-C7',bd.labels,bd.values,{label:'Salary/GDP ratio',colors:bd.colors}); }
+    ld('ld-C7',false);
+  } catch(e){ console.error('[C7]',e); errBox('ld-C7',e.message); }
+}
+
+// ── D1: Instruction Time ───────────────────────
+async function loadD1(){
+  ld('ld-D1',true);
+  try {
+    const rows = await getDf('instr');
+    const cols = rows.length>0?Object.keys(rows[0]):[];
+    console.log('[D1] cols:', cols);
+    cols.forEach(c=>console.log('[D1]',c,uniqVals(rows,c).slice(0,10)));
+
+    const iscedCol=cols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const measCol =cols.find(c=>/^MEASURE$|INDICATOR|TYPE/i.test(c));
+    const levTarget=state.params['D1-lev']||'ISCED11_1';
+    const iscedVals=iscedCol?uniqVals(rows,iscedCol):[];
+    const iscedCode=iscedVals.find(v=>v===levTarget)||iscedVals.find(v=>new RegExp(levTarget.replace('ISCED11_','')+'$').test(v))||iscedVals[0];
+    const totMeas=measCol?discover(rows,measCol,[/^TOT$|TOTAL|ALL_SUB/i,/COMP/i]):null;
+
+    const map=latestPer(rows, r=>
+      (iscedCol&&iscedCode?r[iscedCol]===iscedCode:true)&&
+      (measCol&&totMeas?r[measCol]===totMeas:true)&&
+      numVal(r)!==null
+    );
+    if(map.size===0){ const map2=latestPer(rows,r=>numVal(r)!==null); const bd2=buildBar(map2); mkBarH('ch-D1',bd2.labels,bd2.values,{label:'Hours',colors:bd2.colors}); }
+    else { const bd=buildBar(map); mkBarH('ch-D1',bd.labels,bd.values,{label:'Instruction hours/year',colors:bd.colors,unit:' hrs'}); }
+    ld('ld-D1',false);
+  } catch(e){ console.error('[D1]',e); errBox('ld-D1',e.message); }
+}
+
+// ── D2: Student-Teacher Ratio & Class Size ─────
+async function loadD2(){
+  ['ld-D2a','ld-D2b'].forEach(id=>ld(id,true));
+  try {
+    const [strRows, clsRows] = await Promise.all([getDf('str'), getDf('cls')]);
+
+    const mkLevChart=(id, rows, levKey, paramKey, label, unit)=>{
+      const cols=rows.length>0?Object.keys(rows[0]):[];
+      const iscedCol=cols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+      const measCol =cols.find(c=>/^MEASURE$|INDICATOR/i.test(c));
+      const levTarget=state.params[paramKey]||levKey;
+      const iscedVals=iscedCol?uniqVals(rows,iscedCol):[];
+      const iscedCode=iscedVals.find(v=>v===levTarget)||iscedVals.find(v=>new RegExp(levTarget.replace('ISCED11_','')+'$').test(v))||iscedVals[0];
+      const ratioMeas=measCol?discover(rows,measCol,[/RATIO|STR|NUM/i]):null;
+      const map=latestPer(rows, r=>
+        (iscedCol&&iscedCode?r[iscedCol]===iscedCode:true)&&
+        (measCol&&ratioMeas?r[measCol]===ratioMeas:true)&&
+        numVal(r)!==null
+      );
+      if(map.size>0){ const bd=buildBar(map,undefined,false); mkBarH(id,bd.labels,bd.values,{label,colors:bd.colors,unit}); }
+      ld(id,false);
+    };
+
+    mkLevChart('ch-D2a',strRows,'ISCED11_1','D2-lev','Students per teacher','');
+    mkLevChart('ch-D2b',clsRows,'ISCED11_1','D2cls-lev','Students per class','');
+  } catch(e){ console.error('[D2]',e); ['ld-D2a','ld-D2b'].forEach(id=>errBox(id,e.message)); }
+}
+
+// ── D3: Teacher Salaries ───────────────────────
+async function loadD3(){
+  ['ld-D3','ld-D3b','ld-D3c'].forEach(id=>ld(id,true));
+  try {
+    const [salRows, schRows, saltrRows] = await Promise.all([getDf('sal'), getDf('schhead'), getDf('saltr','2000','2023')]);
+
+    // D3: salary by career stage
+    const sCols=salRows.length>0?Object.keys(salRows[0]):[];
+    console.log('[D3] sal cols:', sCols);
+    sCols.forEach(c=>console.log('[D3]',c,uniqVals(salRows,c).slice(0,10)));
+
+    const iscedCol =sCols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const careerCol=sCols.find(c=>/CAREER|STAGE|SENIORITY/i.test(c));
+    const measCol  =sCols.find(c=>/^MEASURE$|INDICATOR|CURRENCY/i.test(c));
+    const levTarget=state.params['D3-lev']||'ISCED11_1';
+    const iscedVals=iscedCol?uniqVals(salRows,iscedCol):[];
+    const iscedCode=iscedVals.find(v=>v===levTarget)||iscedVals.find(v=>new RegExp(levTarget.replace('ISCED11_','')+'$').test(v))||iscedVals[0];
+    const measCode =measCol?discover(salRows,measCol,[/USD_PPP|PPP/i]):null;
+    const careerVals=careerCol?uniqVals(salRows,careerCol):[];
+    const startCode=careerVals.find(v=>/START/i.test(v));
+    const midCode  =careerVals.find(v=>/MID|15|D15/i.test(v));
+    const maxCode  =careerVals.find(v=>/MAX|TOP/i.test(v));
+
+    if(startCode&&midCode&&maxCode&&careerCol){
+      const mapS=latestPer(salRows, r=>r[careerCol]===startCode&&(iscedCol&&iscedCode?r[iscedCol]===iscedCode:true)&&(measCol&&measCode?r[measCol]===measCode:true)&&numVal(r)!==null);
+      const mapM=latestPer(salRows, r=>r[careerCol]===midCode&&(iscedCol&&iscedCode?r[iscedCol]===iscedCode:true)&&(measCol&&measCode?r[measCol]===measCode:true)&&numVal(r)!==null);
+      const mapX=latestPer(salRows, r=>r[careerCol]===maxCode&&(iscedCol&&iscedCode?r[iscedCol]===iscedCode:true)&&(measCol&&measCode?r[measCol]===measCode:true)&&numVal(r)!==null);
+      const bd=buildBar(mapS); const lbs=bd.labels; const cds=bd.codes;
+      const ser=[
+        {label:'Starting',   data:cds.map(k=>{const r=mapS.get(k);return r?numVal(r):null;}),color:PAL[5]},
+        {label:'Mid-career', data:cds.map(k=>{const r=mapM.get(k);return r?numVal(r):null;}),color:PAL[1]},
+        {label:'Maximum',    data:cds.map(k=>{const r=mapX.get(k);return r?numVal(r):null;}),color:PAL[0]},
+      ];
+      mkGroupedH('ch-D3',lbs,ser,{unit:' USD',barH:12,legend:true});
+    } else {
+      const map=latestPer(salRows, r=>(iscedCol&&iscedCode?r[iscedCol]===iscedCode:true)&&(measCol&&measCode?r[measCol]===measCode:true)&&numVal(r)!==null);
+      const bd=buildBar(map); mkBarH('ch-D3',bd.labels,bd.values,{label:'USD PPP',colors:bd.colors,unit:' USD'});
+    }
+    ld('ld-D3',false);
+
+    // D3b: school head salaries
+    const hCols=schRows.length>0?Object.keys(schRows[0]):[];
+    const hIscedCol=hCols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const hMeasCol =hCols.find(c=>/^MEASURE$|INDICATOR|CURRENCY/i.test(c));
+    const hMeasCode=hMeasCol?discover(schRows,hMeasCol,[/USD_PPP|PPP/i]):null;
+    const hIscedVals=hIscedCol?uniqVals(schRows,hIscedCol):[];
+    const hIsced1=hIscedVals.find(v=>/ISCED11_1$|_1$/i.test(v))||hIscedVals[0];
+    const hmap=latestPer(schRows, r=>(hIscedCol&&hIsced1?r[hIscedCol]===hIsced1:true)&&(hMeasCol&&hMeasCode?r[hMeasCol]===hMeasCode:true)&&numVal(r)!==null);
+    if(hmap.size>0){ const bd=buildBar(hmap); mkBarH('ch-D3b',bd.labels,bd.values,{label:'School head salary USD',colors:bd.colors,unit:' USD'}); }
+    ld('ld-D3b',false);
+
+    // D3c: salary trends - line chart
+    const tCols=saltrRows.length>0?Object.keys(saltrRows[0]):[];
+    const tIscedCol=tCols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const tIscedVals=tIscedCol?uniqVals(saltrRows,tIscedCol):[];
+    const tIsced1=tIscedVals.find(v=>/ISCED11_1$|_1$/i.test(v))||tIscedVals[0];
+    // Get OECD trend over years
+    const oecdTrendRows=saltrRows.filter(r=>(r.REF_AREA==='OECD'||r.COUNTRY==='OECD')&&(tIscedCol&&tIsced1?r[tIscedCol]===tIsced1:true)&&numVal(r)!==null).sort((a,b)=>a.TIME_PERIOD.localeCompare(b.TIME_PERIOD));
+    if(oecdTrendRows.length>2){
+      const yrs=[...new Set(oecdTrendRows.map(r=>r.TIME_PERIOD))];
+      mkLine('ch-D3c',yrs,[{label:'OECD avg',data:oecdTrendRows.map(r=>numVal(r)),color:PAL[0]}],{yLabel:'Index / USD PPP'});
+    } else {
+      // Fallback: show recent years for a few countries
+      const years=[...new Set(saltrRows.map(r=>r.TIME_PERIOD).filter(Boolean))].sort().slice(-6);
+      const topCountries=['OECD','DEU','FRA','GBR','USA','JPN'];
+      const series=topCountries.map((c,i)=>{
+        const crows=saltrRows.filter(r=>(r.REF_AREA===c||r.COUNTRY===c)&&(tIscedCol&&tIsced1?r[tIscedCol]===tIsced1:true)&&numVal(r)!==null).sort((a,b)=>a.TIME_PERIOD.localeCompare(b.TIME_PERIOD));
+        return {label:CN[c]||c, data:years.map(y=>{const rr=crows.find(r=>r.TIME_PERIOD===y);return rr?numVal(rr):null;}), color:PAL[i]};
+      }).filter(s=>s.data.some(v=>v!==null));
+      mkLine('ch-D3c',years,series,{yLabel:'Value'});
+    }
+    ld('ld-D3c',false);
+
+  } catch(e){ console.error('[D3]',e); ['ld-D3','ld-D3b','ld-D3c'].forEach(id=>errBox(id,e.message)); }
+}
+
+// ── D4: Teaching Hours ─────────────────────────
+async function loadD4(){
+  ld('ld-D4',true);
+  try {
+    const rows = await getDf('wt');
+    const cols = rows.length>0?Object.keys(rows[0]):[];
+    console.log('[D4] cols:', cols);
+    cols.forEach(c=>console.log('[D4]',c,uniqVals(rows,c).slice(0,10)));
+
+    const iscedCol =cols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const measCol  =cols.find(c=>/^MEASURE$|INDICATOR|TYPE/i.test(c));
+    const levTarget=state.params['D4-lev']||'ISCED11_1';
+    const iscedVals=iscedCol?uniqVals(rows,iscedCol):[];
+    const iscedCode=iscedVals.find(v=>v===levTarget)||iscedVals.find(v=>new RegExp(levTarget.replace('ISCED11_','')+'$').test(v))||iscedVals[0];
+    const teachMeas=measCol?discover(rows,measCol,[/TEACH|NET|INSTRUCT/i]):null;
+
+    const map=latestPer(rows, r=>
+      (iscedCol&&iscedCode?r[iscedCol]===iscedCode:true)&&
+      (measCol&&teachMeas?r[measCol]===teachMeas:true)&&
+      numVal(r)!==null
+    );
+    if(map.size===0){ const map2=latestPer(rows,r=>numVal(r)!==null); const bd2=buildBar(map2); mkBarH('ch-D4',bd2.labels,bd2.values,{label:'Hours',colors:bd2.colors}); }
+    else { const bd=buildBar(map,undefined,false); mkBarH('ch-D4',bd.labels,bd.values,{label:'Teaching hours/year',colors:bd.colors,unit:' hrs'}); }
+    ld('ld-D4',false);
+  } catch(e){ console.error('[D4]',e); errBox('ld-D4',e.message); }
+}
+
+// ── D5: Teacher Demographics ───────────────────
+async function loadD5(){
+  ['ld-D5a','ld-D5b'].forEach(id=>ld(id,true));
+  try {
+    const [tsexRows, tageRows] = await Promise.all([getDf('tsex'), getDf('tage')]);
+
+    // D5a: female share by country
+    const sCols=tsexRows.length>0?Object.keys(tsexRows[0]):[];
+    const sIscedCol=sCols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const sSexCol  =sCols.find(c=>/^SEX$/i.test(c));
+    const sMeasCol =sCols.find(c=>/^MEASURE$|INDICATOR/i.test(c));
+    const levTarget=state.params['D5-lev']||'ISCED11_1';
+    const iscedVals=sIscedCol?uniqVals(tsexRows,sIscedCol):[];
+    const iscedCode=iscedVals.find(v=>v===levTarget)||iscedVals.find(v=>new RegExp(levTarget.replace('ISCED11_','')+'$').test(v))||iscedVals[0];
+    const femCode  =sSexCol?discover(tsexRows,sSexCol,[v=>isFemale(v)]):null;
+    const sShareMeas=sMeasCol?discover(tsexRows,sMeasCol,[/SHARE|PCT|PERCENT/i]):null;
+
+    const map=latestPer(tsexRows, r=>
+      (sSexCol&&femCode?r[sSexCol]===femCode:true)&&
+      (sIscedCol&&iscedCode?r[sIscedCol]===iscedCode:true)&&
+      (sMeasCol&&sShareMeas?r[sMeasCol]===sShareMeas:true)&&
+      numVal(r)!==null
+    );
+    if(map.size>0){ const bd=buildBar(map); mkBarH('ch-D5a',bd.labels,bd.values,{label:'% female teachers',colors:bd.colors,unit:'%'}); }
+    ld('ld-D5a',false);
+
+    // D5b: age distribution (OECD avg stacked bar or chart by age group)
+    const aCols=tageRows.length>0?Object.keys(tageRows[0]):[];
+    const aAgeCol=aCols.find(c=>/^AGE$|AGE_GROUP/i.test(c));
+    const aIscedCol=aCols.find(c=>/^ISCED11$|^ISCED$|EDU_LEV/i.test(c));
+    const aMeasCol=aCols.find(c=>/^MEASURE$|INDICATOR/i.test(c));
+    const aShareMeas=aMeasCol?discover(tageRows,aMeasCol,[/SHARE|PCT/i]):null;
+    const aIsced1=aIscedCol?discover(tageRows,aIscedCol,[/ISCED11_1$|_1$/i]):null;
+
+    const oecdAgeRows=tageRows.filter(r=>(r.REF_AREA==='OECD'||r.COUNTRY==='OECD')&&(aIscedCol&&aIsced1?r[aIscedCol]===aIsced1:true)&&(aMeasCol&&aShareMeas?r[aMeasCol]===aShareMeas:true)&&numVal(r)!==null);
+    if(aAgeCol&&oecdAgeRows.length>0){
+      const ageGroups=[...new Set(oecdAgeRows.map(r=>r[aAgeCol]).filter(Boolean))];
+      const ageLabs=[], ageVals=[];
+      ageGroups.forEach(ag=>{
+        const ar=oecdAgeRows.filter(r=>r[aAgeCol]===ag).sort((a,b)=>b.TIME_PERIOD.localeCompare(a.TIME_PERIOD));
+        if(ar[0]){ ageLabs.push(ag); ageVals.push(numVal(ar[0])); }
+      });
+      mkBarH('ch-D5b',ageLabs,ageVals,{label:'% of teachers (OECD avg)',color:PAL[2],unit:'%',barH:28});
+    } else if(oecdAgeRows.length>0) {
+      // Fallback: show countries
+      const amap=latestPer(tageRows, r=>(aIscedCol&&aIsced1?r[aIscedCol]===aIsced1:true)&&(aMeasCol&&aShareMeas?r[aMeasCol]===aShareMeas:true)&&numVal(r)!==null);
+      const bd=buildBar(amap); mkBarH('ch-D5b',bd.labels,bd.values,{label:'%',colors:bd.colors,unit:'%'});
+    }
+    ld('ld-D5b',false);
+
+  } catch(e){ console.error('[D5]',e); ['ld-D5a','ld-D5b'].forEach(id=>errBox(id,e.message)); }
+}
+
+// ══════════════════════════════════════════════
+// PAGE LOADER REGISTRY
+// ══════════════════════════════════════════════
+const PAGE_LOADERS = {
+  overview: loadOverview,
+  A1: loadA1, A2: loadA2, A3: loadA3, A4: loadA4,
+  B1: loadB1, B2: loadB2, B3: loadB3, B4: loadB4, B5: loadB5, B6: loadB6,
+  C1: loadC1, C2: loadC2, C3: loadC3, C4: loadC4, C6: loadC6, C7: loadC7,
+  D1: loadD1, D2: loadD2, D3: loadD3, D4: loadD4, D5: loadD5,
+};
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  // Wrap all indicator page headers (not overview, already done in HTML)
+  document.querySelectorAll('.page[id^="page-A"], .page[id^="page-B"], .page[id^="page-C"], .page[id^="page-D"]').forEach(page => {
+    const crumb = page.querySelector('.ph-crumb');
+    const title = page.querySelector('.ph-title');
+    const sub   = page.querySelector('.ph-sub');
+    if(!crumb || crumb.closest('.page-hdr')) return; // already wrapped
+    const wrapper = document.createElement('div');
+    wrapper.className = 'page-hdr';
+    const bar = document.createElement('div');
+    bar.className = 'page-hdr-bar';
+    const text = document.createElement('div');
+    text.appendChild(crumb.cloneNode(true));
+    title && text.appendChild(title.cloneNode(true));
+    sub   && text.appendChild(sub.cloneNode(true));
+    wrapper.appendChild(bar);
+    wrapper.appendChild(text);
+    // Replace old elements with new wrapper
+    const parent = crumb.parentNode;
+    parent.insertBefore(wrapper, crumb);
+    [crumb, title, sub].forEach(el => el && parent.contains(el) && parent.removeChild(el));
+  });
+
+  // Add separator between country and year selectors in controls bar
+  const cbar = document.querySelector('.cbar');
+  if(cbar) {
+    const groups = cbar.querySelectorAll('.cg');
+    groups.forEach((g, i) => {
+      if(i < groups.length - 1) {
+        const sep = document.createElement('div');
+        sep.className = 'cbar-sep';
+        g.after(sep);
+      }
+    });
+  }
+
+  // Show overview loader, hide all others initially
+  document.querySelectorAll('.loading').forEach(el => {
+    el.style.display = el.id === 'ld-ov' ? 'flex' : 'none';
+  });
+  loadOverview();
+});
+</script>
+</body>
+</html>

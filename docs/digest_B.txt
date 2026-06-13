@@ -1,0 +1,234 @@
+
+## enrol_rate  (DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_ENRL_RATE v1.0)  — Enrolment rate by age
+dims: REF_AREA.EDUCATION_LEV.MEASURE.EDUCATION_TYPE.INTENSITY.EDUCATION_FIELD.GRADE.FREQ.ORIGIN.DESTINATION.INST_TYPE_EDU.MOBILITY.UNIT_MEASURE.SEX.AGE
+areas(46): AUS AUT BEL BGR BRA CAN CHE CHL ...
+  EDUCATION_LEV (21): _T=Total; ISCED11_0=Early childhood education; ISCED11_01=Early childhood educational development; ISCED11_02=Pre-primary education; ISCED11_1=Primary education; ISCED11_2=Lower secondary education; ISCED11_24=Lower secondary general education; ISCED11_25=Lower secondary vocational education; ISCED11_3=Upper secondary education; ISCED11_34=Upper secondary general education; ISCED11_35=Upper secondary vocational education; ISCED11_4=Post-secondary non-tertiary education; ISCED11_44=Post-secondary non-tertiary general education; ISCED11_45=Post-secondary non-tertiary vocational education; ISCED11_5=Short-cycle tertiary education; ISCED11_54=Short-cycle tertiary general education; ISCED11_55=Sh …(+21 total)
+  MEASURE: [pinned] ENRL = Students enrolled
+  EDUCATION_TYPE: [pinned] FE = Formal education, includes formal initial and formal adult education programmes
+  INTENSITY: [pinned] _T = Total
+  EDUCATION_FIELD: [pinned] _T = Total
+  GRADE: [pinned] _T = Total
+  FREQ: [pinned] A = Annual
+  ORIGIN: [pinned] _Z = Not applicable
+  DESTINATION: [pinned] _Z = Not applicable
+  INST_TYPE_EDU: [pinned] INST_EDU = All educational institutions
+  MOBILITY: [pinned] _T = Total
+  UNIT_MEASURE: [pinned] PT_POP_SUB = Percentage of population in the same subgroup
+  SEX (3): _T=Total; F=Female; M=Male
+  AGE (63): _T=Total; _U=Unknown; Y_GE65=65 years or over; Y_LT2=Less than 2 years; Y_LT3=Less than 3 years; Y10=10 years; Y11=11 years; Y12=12 years; Y13=13 years; Y14=14 years; Y15=15 years; Y15T19=From 15 to 19 years; Y16=16 years; Y17=17 years; Y18=18 years; Y19=19 years; Y2=2 years; Y20=20 years; Y20T24=From 20 to 24 years; Y21=21 years; Y22=22 years; Y23=23 years; Y24=24 years; Y25=25 years; Y25T29=From 25 to 29 years; Y26=26 years; Y27=27 years; Y28=28 years; Y29=29 years; Y3=3 years; Y30=30 years; Y30T34=From 30 to 34 years; Y31=31 years; Y32=32 years; Y33=33 years; Y34=34 years; Y35=35 years; Y35T39=From 35 to 39 years; Y36=36 years; Y37=37 years; Y38=38 years; Y39=39 years; Y3T5=From 3 to 5 ye …(+63 total)
+
+## vet_dist  (DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_DIST_VET v1.0)  — Distribution of students in vocational education and training programmes by level of education
+dims: REF_AREA.EDUCATION_LEV.MEASURE.EDUCATION_TYPE.INTENSITY.EDUCATION_FIELD.GRADE.FREQ.ORIGIN.DESTINATION.INST_TYPE_EDU.MOBILITY.UNIT_MEASURE.SEX.AGE
+areas(46): AUS AUT BEL BGR BRA CAN CHE CHL ...
+  EDUCATION_LEV (4): ISCED11_25=Lower secondary vocational education; ISCED11_35=Upper secondary vocational education; ISCED11_45=Post-secondary non-tertiary vocational education; ISCED11_55=Short-cycle tertiary vocational education
+  MEASURE: [pinned] ENRL = Students enrolled
+  EDUCATION_TYPE: [pinned] FE = Formal education, includes formal initial and formal adult education programmes
+  INTENSITY: [pinned] _T = Total
+  EDUCATION_FIELD: [pinned] _T = Total
+  GRADE: [pinned] _T = Total
+  FREQ: [pinned] A = Annual
+  ORIGIN: [pinned] _Z = Not applicable
+  DESTINATION: [pinned] _Z = Not applicable
+  INST_TYPE_EDU: [pinned] INST_EDU = All educational institutions
+  MOBILITY: [pinned] _T = Total
+  UNIT_MEASURE: [pinned] PT_ST_SUB = Percentage of students in the same subgroup
+  SEX (3): _T=Total; F=Female; M=Male
+  AGE: [pinned] _T = Total
+
+## vet_share  (DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_VET v1.0)  — Share of students enrolled in school and work-based programmes
+dims: REF_AREA.EDUCATION_LEV.MEASURE.EDUCATION_TYPE.INTENSITY.EDUCATION_FIELD.GRADE.FREQ.ORIGIN.DESTINATION.INST_TYPE_EDU.MOBILITY.UNIT_MEASURE.SEX.AGE
+areas(46): AUS AUT BEL BGR BRA CAN CHE CHL ...
+  EDUCATION_LEV (3): ISCED11_35SW=Upper secondary vocational education, school and work-based programmes; ISCED11_45SW=Post-secondary non-tertiary vocational education, school and work-based programmes; ISCED11_55SW=Short-cycle tertiary vocational education, school and work-based programmes
+  MEASURE: [pinned] ENRL = Students enrolled
+  EDUCATION_TYPE: [pinned] FE = Formal education, includes formal initial and formal adult education programmes
+  INTENSITY: [pinned] _T = Total
+  EDUCATION_FIELD: [pinned] _T = Total
+  GRADE: [pinned] _T = Total
+  FREQ: [pinned] A = Annual
+  ORIGIN: [pinned] _Z = Not applicable
+  DESTINATION: [pinned] _Z = Not applicable
+  INST_TYPE_EDU: [pinned] INST_EDU = All educational institutions
+  MOBILITY: [pinned] _T = Total
+  UNIT_MEASURE: [pinned] PT_ST_SUB = Percentage of students in the same subgroup
+  SEX (3): _T=Total; F=Female; M=Male
+  AGE: [pinned] _T = Total
+
+## first_time_tert  (DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_FIRST v1.0)  — Share of new entrants to and first-time graduates at tertiary education
+dims: REF_AREA.EDUCATION_LEV.MEASURE.EDUCATION_TYPE.INTENSITY.EDUCATION_FIELD.GRADE.FREQ.ORIGIN.DESTINATION.INST_TYPE_EDU.MOBILITY.UNIT_MEASURE.SEX.AGE
+areas(46): AUS AUT BEL BGR BRA CAN CHE CHL ...
+  EDUCATION_LEV (3): ISCED11_5=Short-cycle tertiary education; ISCED11_6=Bachelor’s or equivalent level; ISCED11_7=Master’s or equivalent level
+  MEASURE (2): GRAD=Graduates; NENT=New entrants
+  EDUCATION_TYPE: [pinned] FE = Formal education, includes formal initial and formal adult education programmes
+  INTENSITY: [pinned] _T = Total
+  EDUCATION_FIELD: [pinned] _T = Total
+  GRADE: [pinned] _T = Total
+  FREQ: [pinned] A = Annual
+  ORIGIN: [pinned] _Z = Not applicable
+  DESTINATION: [pinned] _Z = Not applicable
+  INST_TYPE_EDU: [pinned] INST_EDU = All educational institutions
+  MOBILITY (2): _T=Total; MOB=Mobile including homecoming nationals
+  UNIT_MEASURE: [pinned] PT_ST_SUB = Percentage of students in the same subgroup
+  SEX (3): _T=Total; F=Female; M=Male
+  AGE: [pinned] _T = Total
+
+## ptft_share  (DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_PT_FT v1.0)  — Share of enrolled part-time and full-time students
+dims: REF_AREA.EDUCATION_LEV.MEASURE.EDUCATION_TYPE.INTENSITY.EDUCATION_FIELD.GRADE.FREQ.ORIGIN.DESTINATION.INST_TYPE_EDU.MOBILITY.UNIT_MEASURE.SEX.AGE
+areas(43): AUS AUT BEL BGR BRA CAN CHE CHL ...
+  EDUCATION_LEV (12): ISCED11_3=Upper secondary education; ISCED11_34=Upper secondary general education; ISCED11_35=Upper secondary vocational education; ISCED11_4=Post-secondary non-tertiary education; ISCED11_44=Post-secondary non-tertiary general education; ISCED11_45=Post-secondary non-tertiary vocational education; ISCED11_5=Short-cycle tertiary education; ISCED11_54=Short-cycle tertiary general education; ISCED11_55=Short-cycle tertiary vocational education; ISCED11_6=Bachelor’s or equivalent level; ISCED11_7=Master’s or equivalent level; ISCED11_8=Doctoral or equivalent level
+  MEASURE: [pinned] ENRL = Students enrolled
+  EDUCATION_TYPE: [pinned] FE = Formal education, includes formal initial and formal adult education programmes
+  INTENSITY (2): FT=Full-time; PT=Part-time
+  EDUCATION_FIELD: [pinned] _T = Total
+  GRADE: [pinned] _T = Total
+  FREQ: [pinned] A = Annual
+  ORIGIN: [pinned] _Z = Not applicable
+  DESTINATION: [pinned] _Z = Not applicable
+  INST_TYPE_EDU: [pinned] INST_EDU = All educational institutions
+  MOBILITY: [pinned] _T = Total
+  UNIT_MEASURE: [pinned] PT_ST = Percentage of students
+  SEX (3): _T=Total; F=Female; M=Male
+  AGE: [pinned] _T = Total
+
+## inst_share  (DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_INST v1.0)  — Distribution of enrolled students and graduates by type of institution
+dims: REF_AREA.EDUCATION_LEV.MEASURE.EDUCATION_TYPE.INTENSITY.EDUCATION_FIELD.GRADE.FREQ.ORIGIN.DESTINATION.INST_TYPE_EDU.MOBILITY.UNIT_MEASURE.SEX.AGE
+areas(46): AUS AUT BEL BGR BRA CAN CHE CHL ...
+  EDUCATION_LEV (44): ISCED11_0=Early childhood education; ISCED11_01=Early childhood educational development; ISCED11_02=Pre-primary education; ISCED11_1=Primary education; ISCED11_2=Lower secondary education; ISCED11_24=Lower secondary general education; ISCED11_25=Lower secondary vocational education; ISCED11_3=Upper secondary education; ISCED11_34=Upper secondary general education; ISCED11_341=Upper secondary general education, insufficient for level completion or partial level completion, without direct access to tertiary education; ISCED11_342=Upper secondary general education, sufficient for partial level completion, without direct access to tertiary education; ISCED11_343=Upper secondary general education …(+44 total)
+  MEASURE (2): ENRL=Students enrolled; GRAD=Graduates
+  EDUCATION_TYPE: [pinned] FE = Formal education, includes formal initial and formal adult education programmes
+  INTENSITY: [pinned] _T = Total
+  EDUCATION_FIELD: [pinned] _T = Total
+  GRADE: [pinned] _T = Total
+  FREQ: [pinned] A = Annual
+  ORIGIN: [pinned] _Z = Not applicable
+  DESTINATION: [pinned] _Z = Not applicable
+  INST_TYPE_EDU (5): INST_EDU=All educational institutions; INST_EDU_PRIV=Private educational institutions; INST_EDU_PRIV_GOV=Government dependent private educational institutions; INST_EDU_PRIV_IND=Independent private educational institutions; INST_EDU_PUB=Public educational institutions
+  MOBILITY: [pinned] _T = Total
+  UNIT_MEASURE: [pinned] PT_ST = Percentage of students
+  SEX (3): _T=Total; F=Female; M=Male
+  AGE: [pinned] _T = Total
+
+## field_share  (DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_FIELD v1.0)  — Share of new entrants and graduates in each field of education by gender
+dims: REF_AREA.EDUCATION_LEV.MEASURE.EDUCATION_TYPE.INTENSITY.EDUCATION_FIELD.GRADE.FREQ.ORIGIN.DESTINATION.INST_TYPE_EDU.MOBILITY.UNIT_MEASURE.SEX.AGE
+areas(46): AUS AUT BEL BGR BRA CAN CHE CHL ...
+  EDUCATION_LEV (9): ISCED11_35=Upper secondary vocational education; ISCED11_45=Post-secondary non-tertiary vocational education; ISCED11_5=Short-cycle tertiary education; ISCED11_55=Short-cycle tertiary vocational education; ISCED11_5T8=Tertiary education; ISCED11_6=Bachelor’s or equivalent level; ISCED11_7=Master’s or equivalent level; ISCED11_746_756_766=Master’s or equivalent level, long first degree (at least 5 years); ISCED11_8=Doctoral or equivalent level
+  MEASURE (2): GRAD=Graduates; NENT=New entrants
+  EDUCATION_TYPE: [pinned] FE = Formal education, includes formal initial and formal adult education programmes
+  INTENSITY: [pinned] _T = Total
+  EDUCATION_FIELD (13): _T=Total; F00=Generic programmes and qualifications; F01=Education (broad field level); F02=Arts and humanities; F03=Social sciences, journalism and information; F04=Business, administration and law; F05=Natural sciences, mathematics and statistics; F05T07=Science, technology, engineering and mathematics; F06=Information and Communication Technologies (ICTs) (broad field level); F07=Engineering, manufacturing and construction; F08=Agriculture, forestry, fisheries and veterinary; F09=Health and welfare (broad field level); F10=Services (broad field level)
+  GRADE: [pinned] _T = Total
+  FREQ: [pinned] A = Annual
+  ORIGIN: [pinned] _Z = Not applicable
+  DESTINATION: [pinned] _Z = Not applicable
+  INST_TYPE_EDU: [pinned] INST_EDU = All educational institutions
+  MOBILITY (2): _T=Total; MOB=Mobile including homecoming nationals
+  UNIT_MEASURE: [pinned] PT_ST_SUB = Percentage of students in the same subgroup
+  SEX (2): F=Female; M=Male
+  AGE: [pinned] _T = Total
+
+## gender_share  (DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_GENDER v1.0)  — Share of enrolled students, new entrants and graduates by gender
+dims: REF_AREA.EDUCATION_LEV.MEASURE.EDUCATION_TYPE.INTENSITY.EDUCATION_FIELD.GRADE.FREQ.ORIGIN.DESTINATION.INST_TYPE_EDU.MOBILITY.UNIT_MEASURE.SEX.AGE
+areas(46): AUS AUT BEL BGR BRA CAN CHE CHL ...
+  EDUCATION_LEV (21): ISCED11_2=Lower secondary education; ISCED11_24=Lower secondary general education; ISCED11_25=Lower secondary vocational education; ISCED11_3=Upper secondary education; ISCED11_34=Upper secondary general education; ISCED11_35=Upper secondary vocational education; ISCED11_4=Post-secondary non-tertiary education; ISCED11_44=Post-secondary non-tertiary general education; ISCED11_45=Post-secondary non-tertiary vocational education; ISCED11_5=Short-cycle tertiary education; ISCED11_54=Short-cycle tertiary general education; ISCED11_55=Short-cycle tertiary vocational education; ISCED11_5T7=Short-cycle tertiary, Bachelor's, Master's or equivalent level; ISCED11_5T8=Tertiary education; ISCED11_6=Bac …(+21 total)
+  MEASURE (3): ENRL=Students enrolled; GRAD=Graduates; NENT=New entrants
+  EDUCATION_TYPE: [pinned] FE = Formal education, includes formal initial and formal adult education programmes
+  INTENSITY: [pinned] _T = Total
+  EDUCATION_FIELD: [pinned] _T = Total
+  GRADE: [pinned] _T = Total
+  FREQ: [pinned] A = Annual
+  ORIGIN: [pinned] _Z = Not applicable
+  DESTINATION: [pinned] _Z = Not applicable
+  INST_TYPE_EDU: [pinned] INST_EDU = All educational institutions
+  MOBILITY (2): _T=Total; MOB=Mobile including homecoming nationals
+  UNIT_MEASURE: [pinned] PT_ST = Percentage of students
+  SEX (2): F=Female; M=Male
+  AGE: [pinned] _T = Total
+
+## mobile_share  (DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_MOB v1.0)  — Share of mobile enrolments, new entrants and graduates
+dims: REF_AREA.EDUCATION_LEV.MEASURE.EDUCATION_TYPE.INTENSITY.EDUCATION_FIELD.GRADE.FREQ.ORIGIN.DESTINATION.INST_TYPE_EDU.MOBILITY.UNIT_MEASURE.SEX.AGE
+areas(46): AUS AUT BEL BGR BRA CAN CHE CHL ...
+  EDUCATION_LEV (6): ISCED11_5=Short-cycle tertiary education; ISCED11_5T7=Short-cycle tertiary, Bachelor's, Master's or equivalent level; ISCED11_6=Bachelor’s or equivalent level; ISCED11_7=Master’s or equivalent level; ISCED11_746_756_766=Master’s or equivalent level, long first degree (at least 5 years); ISCED11_8=Doctoral or equivalent level
+  MEASURE (3): ENRL=Students enrolled; GRAD=Graduates; NENT=New entrants
+  EDUCATION_TYPE: [pinned] FE = Formal education, includes formal initial and formal adult education programmes
+  INTENSITY: [pinned] _T = Total
+  EDUCATION_FIELD: [pinned] _T = Total
+  GRADE: [pinned] _T = Total
+  FREQ: [pinned] A = Annual
+  ORIGIN: [pinned] _Z = Not applicable
+  DESTINATION: [pinned] _Z = Not applicable
+  INST_TYPE_EDU: [pinned] INST_EDU = All educational institutions
+  MOBILITY: [pinned] MOB = Mobile including homecoming nationals
+  UNIT_MEASURE: [pinned] PT_ST = Percentage of students
+  SEX (3): _T=Total; F=Female; M=Male
+  AGE: [pinned] _T = Total
+
+## students_abroad  (DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_NAT_MOB v1.0)  — Share of national tertiary students enrolled abroad
+dims: REF_AREA.EDUCATION_LEV.MEASURE.EDUCATION_TYPE.INTENSITY.EDUCATION_FIELD.GRADE.FREQ.ORIGIN.DESTINATION.INST_TYPE_EDU.MOBILITY.UNIT_MEASURE.SEX.AGE
+areas(43): AUS AUT BEL BGR BRA CAN CHE CHL ...
+  EDUCATION_LEV: [pinned] ISCED11_5T8 = Tertiary education
+  MEASURE: [pinned] ENRL = Students enrolled
+  EDUCATION_TYPE: [pinned] FE = Formal education, includes formal initial and formal adult education programmes
+  INTENSITY: [pinned] _T = Total
+  EDUCATION_FIELD: [pinned] _T = Total
+  GRADE: [pinned] _T = Total
+  FREQ: [pinned] A = Annual
+  ORIGIN: [pinned] W = World
+  DESTINATION: [pinned] _Z = Not applicable
+  INST_TYPE_EDU: [pinned] INST_EDU = All educational institutions
+  MOBILITY: [pinned] NMOB = Non-mobile
+  UNIT_MEASURE: [pinned] PT_ST = Percentage of students
+  SEX: [pinned] _T = Total
+  AGE: [pinned] _T = Total
+
+## mobile_origin  (DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_MOB_ORG v1.0)  — Share of mobile students enrolled at tertiary level by country of origin
+dims: REF_AREA.EDUCATION_LEV.MEASURE.EDUCATION_TYPE.INTENSITY.EDUCATION_FIELD.GRADE.FREQ.ORIGIN.DESTINATION.INST_TYPE_EDU.MOBILITY.UNIT_MEASURE.SEX.AGE
+areas(45): AUS AUT BEL BGR BRA CAN CHE CHL ...
+  EDUCATION_LEV: [pinned] ISCED11_5T8 = Tertiary education
+  MEASURE: [pinned] ENRL = Students enrolled
+  EDUCATION_TYPE: [pinned] FE = Formal education, includes formal initial and formal adult education programmes
+  INTENSITY: [pinned] _T = Total
+  EDUCATION_FIELD: [pinned] _T = Total
+  GRADE: [pinned] _T = Total
+  FREQ: [pinned] A = Annual
+  ORIGIN (226): A2=Northern America; A2_X=Northern America unspecified; A9=Latin America and the Caribbean; A9_X=Latin America and the Caribbean unspecified; ABW=Aruba; AFG=Afghanistan; AGO=Angola; AIA=Anguilla; ALB=Albania; AND=Andorra; ARE=United Arab Emirates; ARG=Argentina; ARM=Armenia; ATG=Antigua and Barbuda; AUS=Australia; AUT=Austria; AZE=Azerbaijan; BDI=Burundi; BEL=Belgium; BEN=Benin; BFA=Burkina Faso; BGD=Bangladesh; BGR=Bulgaria; BHR=Bahrain; BHS=Bahamas; BIH=Bosnia and Herzegovina; BLR=Belarus; BLZ=Belize; BMU=Bermuda; BOL=Bolivia; BRA=Brazil; BRB=Barbados; BRN=Brunei Darussalam; BTN=Bhutan; BWA=Botswana; CAF=Central African Republic; CAN=Canada; CHE=Switzerland; CHL=Chile; CHN=China (People’s  …(+226 total)
+  DESTINATION: [pinned] _Z = Not applicable
+  INST_TYPE_EDU: [pinned] INST_EDU = All educational institutions
+  MOBILITY: [pinned] MOB = Mobile including homecoming nationals
+  UNIT_MEASURE: [pinned] PT_ST = Percentage of students
+  SEX: [pinned] _T = Total
+  AGE: [pinned] _T = Total
+
+## mean_age  (DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_MEAN_AGE v1.0)  — Mean age of enrolled students, new entrants and graduates
+dims: REF_AREA.EDUCATION_LEV.MEASURE.EDUCATION_TYPE.INTENSITY.EDUCATION_FIELD.GRADE.FREQ.ORIGIN.DESTINATION.INST_TYPE_EDU.MOBILITY.UNIT_MEASURE.SEX.AGE
+areas(46): AUS AUT BEL BGR BRA CAN CHE CHL ...
+  EDUCATION_LEV (15): ISCED11_2=Lower secondary education; ISCED11_24=Lower secondary general education; ISCED11_25=Lower secondary vocational education; ISCED11_3=Upper secondary education; ISCED11_34=Upper secondary general education; ISCED11_35=Upper secondary vocational education; ISCED11_4=Post-secondary non-tertiary education; ISCED11_44=Post-secondary non-tertiary general education; ISCED11_45=Post-secondary non-tertiary vocational education; ISCED11_5=Short-cycle tertiary education; ISCED11_5T7=Short-cycle tertiary, Bachelor's, Master's or equivalent level; ISCED11_6=Bachelor’s or equivalent level; ISCED11_7=Master’s or equivalent level; ISCED11_746_756_766=Master’s or equivalent level, long first degree  …(+15 total)
+  MEASURE (3): ENRL=Students enrolled; GRAD=Graduates; NENT=New entrants
+  EDUCATION_TYPE: [pinned] FE = Formal education, includes formal initial and formal adult education programmes
+  INTENSITY: [pinned] _T = Total
+  EDUCATION_FIELD: [pinned] _T = Total
+  GRADE: [pinned] _T = Total
+  FREQ: [pinned] A = Annual
+  ORIGIN: [pinned] _Z = Not applicable
+  DESTINATION: [pinned] _Z = Not applicable
+  INST_TYPE_EDU: [pinned] INST_EDU = All educational institutions
+  MOBILITY (2): _T=Total; MOB=Mobile including homecoming nationals
+  UNIT_MEASURE: [pinned] Y = Years
+  SEX (3): _T=Total; F=Female; M=Male
+  AGE: [pinned] _T = Total
+
+## repeaters  (DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_RPTR v1.0)  — Share of repeaters by gender and level of education
+dims: REF_AREA.EDUCATION_LEV.MEASURE.EDUCATION_TYPE.INTENSITY.EDUCATION_FIELD.GRADE.FREQ.ORIGIN.DESTINATION.INST_TYPE_EDU.MOBILITY.UNIT_MEASURE.SEX.AGE
+areas(46): AUS AUT BEL BGR BRA CAN CHE CHL ...
+  EDUCATION_LEV (3): ISCED11_1=Primary education; ISCED11_24=Lower secondary general education; ISCED11_34=Upper secondary general education
+  MEASURE: [pinned] RPTR = Repeaters
+  EDUCATION_TYPE: [pinned] FE = Formal education, includes formal initial and formal adult education programmes
+  INTENSITY: [pinned] _T = Total
+  EDUCATION_FIELD: [pinned] _T = Total
+  GRADE: [pinned] _T = Total
+  FREQ: [pinned] A = Annual
+  ORIGIN: [pinned] _Z = Not applicable
+  DESTINATION: [pinned] _Z = Not applicable
+  INST_TYPE_EDU: [pinned] INST_EDU = All educational institutions
+  MOBILITY: [pinned] _T = Total
+  UNIT_MEASURE: [pinned] PT_ST_SUB = Percentage of students in the same subgroup
+  SEX (2): F=Female; M=Male
+  AGE: [pinned] _T = Total
