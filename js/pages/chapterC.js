@@ -23,7 +23,7 @@ export const pages = {
           note: 'USD PPP, all educational institutions',
           source: SRC + ' — exp_per_student',
           controls: pbtnGroup('c1-usd-lev',
-            [['ISCED11_1', 'Primary'], ['ISCED11_2_3', 'Secondary'], ['ISCED11_5T8', 'Tertiary']],
+            [['ISCED11_0', 'Early childhood'], ['ISCED11_1', 'Primary'], ['ISCED11_2_3', 'Secondary'], ['ISCED11_5T8', 'Tertiary']],
             'ISCED11_1'),
         })}
         ${panel({
@@ -32,7 +32,7 @@ export const pages = {
           note: '% of GDP per capita, same education levels',
           source: SRC + ' — exp_per_student',
           controls: pbtnGroup('c1-gdp-lev',
-            [['ISCED11_1', 'Primary'], ['ISCED11_2_3', 'Secondary'], ['ISCED11_5T8', 'Tertiary']],
+            [['ISCED11_0', 'Early childhood'], ['ISCED11_1', 'Primary'], ['ISCED11_2_3', 'Secondary'], ['ISCED11_5T8', 'Tertiary']],
             'ISCED11_1'),
         })}
       </div>`;
@@ -100,7 +100,10 @@ export const pages = {
             ['ISCED11_2_3', 'Secondary'],
             ['ISCED11_5T8', 'Tertiary'],
           ],
-          'ISCED11_1T8'),
+          'ISCED11_1T8') +
+          pbtnGroup('c2-gdp-src',
+          [['_T', 'All sources'], ['S13', 'Public only']],
+          '_T'),
       })}
       ${panel({
         id: 'c2-trend', kicker: 'Trend',
@@ -117,9 +120,10 @@ export const pages = {
       loader(id, true);
       try {
         const lev = param('c2-gdp-lev', 'ISCED11_1T8');
+        const src = param('c2-gdp-src', '_T');
         const rows = await fetchData('exp_gdp', {
           EDUCATION_LEV: lev,
-          EXP_SOURCE: '_T',
+          EXP_SOURCE: src,
           EXP_DESTINATION: 'INST_EDU',
         }, { start: '2015' });
         const latest = latestByArea(rows);

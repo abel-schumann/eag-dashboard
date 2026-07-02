@@ -169,7 +169,7 @@ export const pages = {
     title: 'Teachers’ Salaries',
     subtitle: 'What do teachers earn? ' +
       'Compare statutory salaries at career stages, actual earnings, ' +
-      'pay relative to other graduates, and long-run salary trends.',
+      'pay relative to other graduates, salary trajectories, and long-run trends.',
     render() {
       return `
       <div class="panel-grid">
@@ -190,7 +190,10 @@ export const pages = {
               ['ISCED11_24', 'Lower secondary'],
               ['ISCED11_34', 'Upper secondary'],
             ],
-            'ISCED11_24'),
+            'ISCED11_24') +
+            pbtnGroup('d3-act-sex',
+              [['_T', 'Total'], ['F', 'Women'], ['M', 'Men']],
+              '_T'),
         })}
       </div>
       <div class="panel-grid">
@@ -202,15 +205,46 @@ export const pages = {
         })}
         ${panel({
           id: 'd3-trend', kicker: 'Salary Trend',
-          title: 'Statutory salary trend since 2000',
-          note: 'Index (2015 = 100), lower secondary, after 15 years — highlight country vs OECD',
-          source: SRC + ' — sal_trend_sta',
+          title: 'Teacher salary trend since 2000',
+          note: 'Index (2015 = 100), lower secondary — highlight country vs OECD average',
+          source: SRC + ' — sal_trend_sta / sal_trend_act',
+          controls: pbtnGroup('d3-trend-type',
+            [['sta', 'Statutory'], ['act', 'Actual']],
+            'sta'),
+        })}
+      </div>
+      <div class="panel-grid">
+        ${panel({
+          id: 'd3-staRel', kicker: 'Statutory vs Graduates',
+          title: 'Statutory teacher pay relative to tertiary-educated workers',
+          note: 'Ratio vs full-time, full-year tertiary graduates; most prevalent qualification at career stage',
+          source: SRC + ' — sal_sta_rel',
+          controls: pbtnGroup('d3-staRel-lev',
+            [
+              ['ISCED11_1',  'Primary'],
+              ['ISCED11_24', 'Lower secondary'],
+              ['ISCED11_34', 'Upper secondary'],
+            ],
+            'ISCED11_24') +
+            pbtnGroup('d3-staRel-exp',
+              [['EXP0', 'Starting'], ['EXP15', 'After 15 years'], ['EXPMAX', 'Top of scale']],
+              'EXP15'),
+        })}
+        ${panel({
+          id: 'd3-chg', kicker: 'Career Trajectory',
+          title: 'How statutory salaries change over a teaching career',
+          note: 'Most prevalent qualification, lower secondary, public institutions',
+          source: SRC + ' — sal_sta_change',
+          controls: pbtnGroup('d3-chg-view',
+            [['range', 'Salary range'], ['years', 'Years to reach top']],
+            'range'),
         })}
       </div>`;
     },
     async load() {
       await Promise.allSettled([
         this._sta(), this._act(), this._rel(), this._trend(),
+        this._staRel(), this._chg(),
       ]);
     },
     async _sta() {
@@ -254,13 +288,14 @@ export const pages = {
       const id = 'd3-act';
       loader(id, true);
       try {
-        // sal_actual: UNIT_MEASURE (2) — pin USD_PPP; AGE (5) — pin Y25T64; SEX (3) — pin _T
+        // sal_actual: UNIT_MEASURE (2) — pin USD_PPP; AGE (5) — pin Y25T64; SEX (3) — toggle
         const lev = param('d3-act-lev', 'ISCED11_24');
+        const sex = param('d3-act-sex', '_T');
         const rows = await fetchData('sal_actual', {
           UNIT_MEASURE: 'USD_PPP',
           EDUCATION_LEV: lev,
           AGE: 'Y25T64',
-          SEX: '_T',
+          SEX: sex,
         }, { start: '2015' });
         const latest = latestByArea(rows);
         const items  = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
@@ -291,18 +326,30 @@ export const pages = {
       const id = 'd3-trend';
       loader(id, true);
       try {
-        // sal_trend_sta: UNIT_MEASURE (2) — pin IX; PERS_QUAL_LEV (2) — pin TYP_EXP
-        // PERS_EXP_LEV (2) — pin EXP15; PRICE_BASE (2) — pin _Z (index is currency-neutral)
-        // areas includes OECD and EU25; use state.country + OECD (+ EU25 if in flow areas)
+        const type  = param('d3-trend-type', 'sta');
         const areas = [state.country, 'OECD'];
-        const rows = await fetchData('sal_trend_sta', {
-          REF_AREA: areas,
-          UNIT_MEASURE: 'IX',
-          EDUCATION_LEV: 'ISCED11_24',
-          PERS_QUAL_LEV: 'TYP_EXP',
-          PERS_EXP_LEV: 'EXP15',
-          PRICE_BASE: '_Z',
-        }, { start: '2000' });
+        let rows;
+        if (type === 'sta') {
+          // sal_trend_sta: UNIT_MEASURE (2) — pin IX; PERS_QUAL_LEV (2) — pin TYP_EXP
+          // PERS_EXP_LEV (2) — pin EXP15; PRICE_BASE (2) — pin _Z
+          rows = await fetchData('sal_trend_sta', {
+            REF_AREA: areas,
+            UNIT_MEASURE: 'IX',
+            EDUCATION_LEV: 'ISCED11_24',
+            PERS_QUAL_LEV: 'TYP_EXP',
+            PERS_EXP_LEV: 'EXP15',
+            PRICE_BASE: '_Z',
+          }, { start: '2000' });
+        } else {
+          // sal_trend_act: UNIT_MEASURE (2) — pin IX; PRICE_BASE (2) — pin _Z
+          // AGE/SEX/PERS_TYPE/PERS_QUAL_LEV/PERS_EXP_LEV all single-code (auto-pinned)
+          rows = await fetchData('sal_trend_act', {
+            REF_AREA: areas,
+            UNIT_MEASURE: 'IX',
+            EDUCATION_LEV: 'ISCED11_24',
+            PRICE_BASE: '_Z',
+          }, { start: '2000' });
+        }
         const mine = byYear(rows, state.country);
         const oecd = byYear(rows, 'OECD');
         const years = [...new Set([...mine.years, ...oecd.years])].sort();
@@ -314,6 +361,50 @@ export const pages = {
           { label: areaLabel(state.country), data: pick(mine), color: '#E87722' },
           { label: 'OECD average',           data: pick(oecd), color: '#003865' },
         ], { unit: '(index)' });
+        loader(id, false);
+      } catch (e) { error(id, e.message); }
+    },
+    async _staRel() {
+      const id = 'd3-staRel';
+      loader(id, true);
+      try {
+        const lev = param('d3-staRel-lev', 'ISCED11_24');
+        const exp = param('d3-staRel-exp', 'EXP15');
+        // sal_sta_rel: PERS_QUAL_LEV (2: TYP/TYP_EXP) — TYP_EXP has data; TYP returns no records
+        // MEASURE (2) — pin SAL_STA_REL_TER; UNIT_MEASURE (2) — pin FCTR_EARN_FT_TER
+        // STATISTICAL_OPERATION: [pinned] OBS; INST_TYPE_EDU: [pinned]; PERS_TYPE: [pinned]
+        const rows = await fetchData('sal_sta_rel', {
+          MEASURE: 'SAL_STA_REL_TER',
+          UNIT_MEASURE: 'FCTR_EARN_FT_TER',
+          EDUCATION_LEV: lev,
+          PERS_QUAL_LEV: 'TYP_EXP',
+          PERS_EXP_LEV: exp,
+        }, { start: '2015' });
+        const latest = latestByArea(rows);
+        const items  = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        barH('ch-' + id, items, { unit: 'ratio', decimals: 2 });
+        loader(id, false);
+      } catch (e) { error(id, e.message); }
+    },
+    async _chg() {
+      const id = 'd3-chg';
+      loader(id, true);
+      try {
+        const view = param('d3-chg-view', 'range');
+        // sal_sta_change: MEASURE (2), UNIT_MEASURE (2), STATISTICAL_OPERATION (2: OBS/MEAN)
+        // RANGE uses OBS; YRTOP uses MEAN (verified live — YRTOP returns no data with OBS)
+        // PERS_QUAL_LEV (2: TYP/MIN) — pin TYP; PERS_EXP_LEV: [pinned] EXPMAX
+        const rows = await fetchData('sal_sta_change', {
+          MEASURE: view === 'range' ? 'SAL_STA_COM_RANGE' : 'SAL_STA_COM_YRTOP',
+          UNIT_MEASURE: view === 'range' ? 'FCTR_SAL_EXP0' : 'Y',
+          STATISTICAL_OPERATION: view === 'range' ? 'OBS' : 'MEAN',
+          EDUCATION_LEV: 'ISCED11_24',
+          PERS_QUAL_LEV: 'TYP',
+        }, { start: '2015' });
+        const latest = latestByArea(rows);
+        const items  = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const unit = view === 'range' ? 'ratio' : 'years';
+        barH('ch-' + id, items, { unit, decimals: view === 'range' ? 2 : 0 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
     },
@@ -421,7 +512,7 @@ export const pages = {
     title: 'Teaching & Instruction Time',
     subtitle: 'How many hours do teachers teach and students learn? ' +
       'Explore statutory and actual teaching hours, total instruction time, ' +
-      'and how time is split across subjects.',
+      'how time is split across subjects, and long-run trends in statutory teaching hours.',
     render() {
       return `
       <div class="panel-grid">
@@ -463,11 +554,24 @@ export const pages = {
         title: 'Instruction time by subject — highlight country, primary level',
         note: '% of compulsory instruction time, public institutions',
         source: SRC + ' — instr_time_subj',
+      })}
+      ${panel({
+        id: 'd5-ttrend', kicker: 'Teaching Time Trend',
+        title: 'Statutory teaching hours since 2000',
+        note: 'Hours per year, public institutions — highlight country vs OECD average',
+        source: SRC + ' — teach_time_trend',
+        controls: pbtnGroup('d5-ttrend-lev',
+          [
+            ['ISCED11_1',  'Primary'],
+            ['ISCED11_24', 'Lower secondary'],
+            ['ISCED11_34', 'Upper secondary'],
+          ],
+          'ISCED11_1'),
       })}`;
     },
     async load() {
       await Promise.allSettled([
-        this._sta(), this._act(), this._instr(), this._subj(),
+        this._sta(), this._act(), this._instr(), this._subj(), this._ttrend(),
       ]);
     },
     async _sta() {
@@ -574,6 +678,133 @@ export const pages = {
         }
 
         barH('ch-' + id, items, { unit: '%', decimals: 1, max: 50 });
+        loader(id, false);
+      } catch (e) { error(id, e.message); }
+    },
+    async _ttrend() {
+      const id = 'd5-ttrend';
+      loader(id, true);
+      try {
+        const lev   = param('d5-ttrend-lev', 'ISCED11_1');
+        const areas = [state.country, 'OECD'];
+        // teach_time_trend: all dims single-code except EDUCATION_LEV (4: incl. ISCED11_02)
+        // MEASURE: [pinned] WKT_STA_TCH; UNIT_MEASURE: [pinned] H_Y
+        // INST_TYPE_EDU: [pinned] INST_EDU_PUB; PERS_TYPE: [pinned] TE
+        const rows = await fetchData('teach_time_trend', {
+          REF_AREA: areas,
+          EDUCATION_LEV: lev,
+        }, { start: '2000' });
+        const mine = byYear(rows, state.country);
+        const oecd = byYear(rows, 'OECD');
+        const years = [...new Set([...mine.years, ...oecd.years])].sort();
+        const pick  = s => years.map(y => {
+          const i = s.years.indexOf(y);
+          return i < 0 ? null : s.values[i];
+        });
+        line('ch-' + id, years, [
+          { label: areaLabel(state.country), data: pick(mine), color: '#E87722' },
+          { label: 'OECD average',           data: pick(oecd), color: '#003865' },
+        ], { unit: 'hrs/yr' });
+        loader(id, false);
+      } catch (e) { error(id, e.message); }
+    },
+  },
+
+  // ── D6: The School Year ────────────────────────────────────────────────────
+
+  D6: {
+    title: 'The School Year',
+    subtitle: 'How is the school year structured across OECD countries? ' +
+      'Explore the theoretical starting age of compulsory education, the number of grades, ' +
+      'and the number of instruction days per year, from primary through upper secondary.',
+    render() {
+      return `
+      ${panel({
+        id: 'd6-age', kicker: 'Starting Age',
+        title: 'Theoretical starting age of compulsory education',
+        note: 'Years of age; public institutions; national systems only (Belgian communities included)',
+        source: SRC + ' — school_org',
+        controls: pbtnGroup('d6-lev',
+          [
+            ['ISCED11_1',  'Primary'],
+            ['ISCED11_24', 'Lower secondary'],
+            ['ISCED11_34', 'Upper secondary'],
+          ],
+          'ISCED11_1'),
+      })}
+      <div class="panel-grid">
+        ${panel({
+          id: 'd6-gra', kicker: 'Number of Grades',
+          title: 'Number of grades in compulsory education',
+          note: 'Grades; public institutions; national systems only',
+          source: SRC + ' — school_org',
+        })}
+        ${panel({
+          id: 'd6-days', kicker: 'Instruction Days',
+          title: 'Instruction days per year',
+          note: 'Days per year; compulsory curriculum; public institutions; national systems only',
+          source: SRC + ' — school_org',
+        })}
+      </div>`;
+    },
+    async load() {
+      await Promise.allSettled([this._age(), this._gra(), this._days()]);
+    },
+    async _age() {
+      const id = 'd6-age';
+      loader(id, true);
+      try {
+        const lev = param('d6-lev', 'ISCED11_1');
+        // school_org: MEASURE (3) — pin INT_AGE; UNIT_MEASURE (3) — pin Y; EDUCATION_LEV (3) — toggle
+        // INST_TYPE_EDU: [pinned] INST_EDU_PUB; AGE: [pinned] _Z; SUBJ_TYPE: [pinned] COMPUL
+        // ⚠ 137 areas include ~90 subnational regions (CA10, ES11, GB-ENG…)
+        // Filter to /^[A-Z]{3}$/ — keeps national codes and Belgian communities (BFL/BFR)
+        const rows = await fetchData('school_org', {
+          MEASURE: 'INT_AGE',
+          UNIT_MEASURE: 'Y',
+          EDUCATION_LEV: lev,
+        }, { start: '2015' });
+        const latest = latestByArea(rows);
+        const items  = [...latest.entries()]
+          .filter(([code]) => /^[A-Z]{3}$/.test(code))
+          .map(([code, r]) => ({ code, value: val(r) }));
+        barH('ch-' + id, items, { unit: 'years of age', decimals: 0 });
+        loader(id, false);
+      } catch (e) { error(id, e.message); }
+    },
+    async _gra() {
+      const id = 'd6-gra';
+      loader(id, true);
+      try {
+        const lev = param('d6-lev', 'ISCED11_1');
+        const rows = await fetchData('school_org', {
+          MEASURE: 'INT_GRA',
+          UNIT_MEASURE: 'GRDS',
+          EDUCATION_LEV: lev,
+        }, { start: '2015' });
+        const latest = latestByArea(rows);
+        const items  = [...latest.entries()]
+          .filter(([code]) => /^[A-Z]{3}$/.test(code))
+          .map(([code, r]) => ({ code, value: val(r) }));
+        barH('ch-' + id, items, { unit: 'grades', decimals: 0 });
+        loader(id, false);
+      } catch (e) { error(id, e.message); }
+    },
+    async _days() {
+      const id = 'd6-days';
+      loader(id, true);
+      try {
+        const lev = param('d6-lev', 'ISCED11_1');
+        const rows = await fetchData('school_org', {
+          MEASURE: 'INT_TIME',
+          UNIT_MEASURE: 'D_Y',
+          EDUCATION_LEV: lev,
+        }, { start: '2015' });
+        const latest = latestByArea(rows);
+        const items  = [...latest.entries()]
+          .filter(([code]) => /^[A-Z]{3}$/.test(code))
+          .map(([code, r]) => ({ code, value: val(r) }));
+        barH('ch-' + id, items, { unit: 'days/yr', decimals: 0 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
     },

@@ -6,7 +6,7 @@ import { state, panel, loader, error, pbtnGroup, param } from '../ui.js';
 const SRC = 'OECD Education at a Glance, OECD Data Explorer (live SDMX query)';
 
 // Broad ISCED fields to show in A5 (broad level codes, non-aggregate).
-// These are the standard broad ISCED-F 2013 fields available in attainment_field / emp_rate_field / earn_field.
+// These are the standard broad ISCED-F 2013 fields available in attainment_field / emp_rate_field / earn_field / unemp_field.
 const BROAD_FIELDS = ['F01', 'F02', 'F03', 'F04', 'F05', 'F06', 'F07', 'F08', 'F09', 'F10'];
 
 // Trim verbose suffixes from field labels for display
@@ -15,6 +15,26 @@ function trimFieldLabel(label) {
     .replace(/\s*\(broad field level\)/gi, '')
     .replace(/\s*\(narrow field level\)/gi, '')
     .trim();
+}
+
+// Shared helper: build a field-by-field latest-per-area map for country vs OECD panels
+function buildFieldMap(rows, countryCode) {
+  const byField = new Map();
+  for (const r of rows) {
+    if (val(r) === null) continue;
+    const field = r.EDUCATION_FIELD;
+    if (!BROAD_FIELDS.includes(field)) continue;
+    if (!byField.has(field)) {
+      byField.set(field, { country: null, oecd: null, label: r.EDUCATION_FIELD_LABEL || field });
+    }
+    const entry = byField.get(field);
+    if (r.REF_AREA === countryCode) {
+      if (!entry.country || r.TIME_PERIOD > entry.country.TIME_PERIOD) entry.country = r;
+    } else if (r.REF_AREA === 'OECD') {
+      if (!entry.oecd || r.TIME_PERIOD > entry.oecd.TIME_PERIOD) entry.oecd = r;
+    }
+  }
+  return byField;
 }
 
 // ── A1: Educational Attainment ───────────────────────────────────────────────
@@ -33,9 +53,13 @@ export const pages = {
         title: 'Educational attainment distribution by country',
         note: '% of population — below upper secondary / upper secondary / tertiary',
         source: SRC + ' — attainment',
-        controls: pbtnGroup('a1-age',
-          [['Y25T64', '25–64 years'], ['Y25T34', '25–34 years']],
-          'Y25T64'),
+        controls:
+          pbtnGroup('a1-age',
+            [['Y25T64', '25–64 years'], ['Y25T34', '25–34 years']],
+            'Y25T64') +
+          pbtnGroup('a1-sex',
+            [['_T', 'Total'], ['F', 'Women'], ['M', 'Men']],
+            '_T'),
       })}
       <div class="panel-grid">
         ${panel({
@@ -59,13 +83,13 @@ export const pages = {
       const id = 'a1-stack';
       loader(id, true);
       try {
-        // attainment: AGE (5 codes) — toggle; SEX (3) — pin _T; ATTAINMENT_LEV (30) — fetch 3 bands.
-        // All other dims are single-code (auto-pinned by buildKey).
+        // attainment: AGE (5 codes) — age toggle; SEX (3) — sex toggle; ATTAINMENT_LEV (30) — fetch 3 bands.
         const age = param('a1-age', 'Y25T64');
+        const sex = param('a1-sex', '_T');
         const [rLow, rMid, rTert] = await Promise.all([
-          fetchData('attainment', { SEX: '_T', AGE: age, ATTAINMENT_LEV: 'ISCED11A_0T2' }, { start: '2015' }),
-          fetchData('attainment', { SEX: '_T', AGE: age, ATTAINMENT_LEV: 'ISCED11A_3_4' }, { start: '2015' }),
-          fetchData('attainment', { SEX: '_T', AGE: age, ATTAINMENT_LEV: 'ISCED11A_5T8' }, { start: '2015' }),
+          fetchData('attainment', { SEX: sex, AGE: age, ATTAINMENT_LEV: 'ISCED11A_0T2' }, { start: '2015' }),
+          fetchData('attainment', { SEX: sex, AGE: age, ATTAINMENT_LEV: 'ISCED11A_3_4' }, { start: '2015' }),
+          fetchData('attainment', { SEX: sex, AGE: age, ATTAINMENT_LEV: 'ISCED11A_5T8' }, { start: '2015' }),
         ]);
         const mLow  = latestByArea(rLow);
         const mMid  = latestByArea(rMid);
@@ -144,14 +168,17 @@ export const pages = {
       return `
       ${panel({
         id: 'a2-rate', kicker: 'NEET rate',
-        title: 'NEET rate by country (18–24 year-olds)',
-        note: '% of 18–24 year-olds not in employment, education or training — all attainment levels',
+        title: 'NEET rate by country',
+        note: '% of young adults not in employment, education or training — all attainment levels',
         source: SRC + ' — neet',
+        controls: pbtnGroup('a2-age',
+          [['Y18T24', '18–24'], ['Y15T19', '15–19'], ['Y20T24', '20–24'], ['Y15T29', '15–29']],
+          'Y18T24'),
       })}
       <div class="panel-grid">
         ${panel({
           id: 'a2-comp', kicker: 'Composition',
-          title: 'NEET composition: unemployed vs inactive',
+          title: 'NEET composition: unemployed vs inactive (18–24)',
           note: '% of 18–24 year-olds — unemployed NEETs vs inactive NEETs',
           source: SRC + ' — neet',
         })}
@@ -170,10 +197,11 @@ export const pages = {
       const id = 'a2-rate';
       loader(id, true);
       try {
-        // neet: SEX (3) — pin _T; AGE (6) — pin Y18T24; ATTAINMENT_LEV (6) — pin _T;
+        // neet: SEX (3) — pin _T; AGE (6) — toggle; ATTAINMENT_LEV (6) — pin _T;
         // EDU_STATUS (5) — pin NED; LABOUR_FORCE_STATUS (5) — pin NE.
+        const age = param('a2-age', 'Y18T24');
         const rows = await fetchData('neet', {
-          SEX: '_T', AGE: 'Y18T24', ATTAINMENT_LEV: '_T',
+          SEX: '_T', AGE: age, ATTAINMENT_LEV: '_T',
           EDU_STATUS: 'NED', LABOUR_FORCE_STATUS: 'NE',
         }, { start: '2015' });
         const latest = latestByArea(rows);
@@ -241,8 +269,8 @@ export const pages = {
   A3: {
     title: 'Employment & Unemployment',
     subtitle: 'Does education pay off in the labour market? ' +
-      'Compare employment and unemployment rates for adults at each level of qualification, ' +
-      'and filter by gender.',
+      'Compare employment, unemployment, participation and inactivity rates for adults ' +
+      'at each level of qualification, and filter by gender.',
     render() {
       return `
       <div class="panel-grid">
@@ -256,15 +284,27 @@ export const pages = {
             '_T'),
         })}
         ${panel({
-          id: 'a3-unemp', kicker: 'Unemployment',
-          title: 'Unemployment rate by attainment level',
-          note: '% of labour force (25–64) unemployed, by educational qualification',
-          source: SRC + ' — unemp_rate',
+          id: 'a3-lm', kicker: 'Labour market',
+          title: 'Labour market rates by attainment level',
+          note: '% of adults (25–64), by educational qualification — sex filter applies',
+          source: SRC + ' — unemp_rate / lf_rate / inactivity',
+          controls: pbtnGroup('a3-measure',
+            [['unemp_rate', 'Unemployment'], ['lf_rate', 'Participation'], ['inactivity', 'Inactivity']],
+            'unemp_rate'),
         })}
-      </div>`;
+      </div>
+      ${panel({
+        id: 'a3-duration', kicker: 'Long-term unemployment',
+        title: 'Long-term unemployment: share unemployed for 12 months or more',
+        note: '% of unemployed adults (25–64) unemployed for 12+ months — triennial data',
+        source: SRC + ' — unemp_duration',
+        controls: pbtnGroup('a3-dur-att',
+          [['_T', 'All levels'], ['ISCED11A_0T2', 'Below upper secondary'], ['ISCED11A_3_4', 'Upper secondary'], ['ISCED11A_5T8', 'Tertiary']],
+          '_T'),
+      })}`;
     },
     async load() {
-      await Promise.allSettled([this._emp(), this._unemp()]);
+      await Promise.allSettled([this._emp(), this._lm(), this._duration()]);
     },
     async _emp() {
       const id = 'a3-emp';
@@ -294,24 +334,30 @@ export const pages = {
         loader(id, false);
       } catch (e) { error(id, e.message); }
     },
-    async _unemp() {
-      const id = 'a3-unemp';
+    async _lm() {
+      const id = 'a3-lm';
       loader(id, true);
       try {
-        // unemp_rate: SEX (3) — sync with toggle; AGE (5) — pin Y25T64; ATTAINMENT_LEV — 3 levels.
-        const sex = param('a3-sex', '_T');
+        // measure switcher: unemp_rate / lf_rate / inactivity — all share the same dim layout.
+        // Sex toggle (a3-sex) applies to this panel too.
+        const sex     = param('a3-sex', '_T');
+        const measure = param('a3-measure', 'unemp_rate');
         const [rLow, rMid, rTert] = await Promise.all([
-          fetchData('unemp_rate', { SEX: sex, AGE: 'Y25T64', ATTAINMENT_LEV: 'ISCED11A_0T2' }, { start: '2015' }),
-          fetchData('unemp_rate', { SEX: sex, AGE: 'Y25T64', ATTAINMENT_LEV: 'ISCED11A_3_4' }, { start: '2015' }),
-          fetchData('unemp_rate', { SEX: sex, AGE: 'Y25T64', ATTAINMENT_LEV: 'ISCED11A_5T8' }, { start: '2015' }),
+          fetchData(measure, { SEX: sex, AGE: 'Y25T64', ATTAINMENT_LEV: 'ISCED11A_0T2' }, { start: '2015' }),
+          fetchData(measure, { SEX: sex, AGE: 'Y25T64', ATTAINMENT_LEV: 'ISCED11A_3_4' }, { start: '2015' }),
+          fetchData(measure, { SEX: sex, AGE: 'Y25T64', ATTAINMENT_LEV: 'ISCED11A_5T8' }, { start: '2015' }),
         ]);
         const mLow  = latestByArea(rLow);
         const mMid  = latestByArea(rMid);
         const mTert = latestByArea(rTert);
 
         const allCodes = [...new Set([...mLow.keys(), ...mMid.keys(), ...mTert.keys()])];
-        // Sort by below-upper-secondary desc (highest unemployment first)
-        const sorted = sortItems(allCodes.map(code => ({ code, value: val(mLow.get(code)) })));
+        // For lf_rate sort by tertiary desc (highest participation = best educated first);
+        // for unemp/inactivity sort by below-upper-secondary desc (most impactful dim first).
+        const sortSrc = measure === 'lf_rate'
+          ? allCodes.map(code => ({ code, value: val(mTert.get(code)) }))
+          : allCodes.map(code => ({ code, value: val(mLow.get(code)) }));
+        const sorted = sortItems(sortSrc);
         const labels = sorted.map(i => areaLabel(i.code));
         const codes  = sorted.map(i => i.code);
 
@@ -320,6 +366,26 @@ export const pages = {
           { label: 'Upper secondary',       data: codes.map(c => val(mMid.get(c))),  color: PALETTE[2] },
           { label: 'Tertiary',              data: codes.map(c => val(mTert.get(c))), color: PALETTE[0] },
         ], { unit: '%' });
+        loader(id, false);
+      } catch (e) { error(id, e.message); }
+    },
+    async _duration() {
+      const id = 'a3-duration';
+      loader(id, true);
+      try {
+        // unemp_duration: MEASURE:POP, DURATION_UNEMP:M_GE12 (12+ months), UNIT_MEASURE:PT_UNEMPT_SUB (% of unemployed).
+        // SEX: _T; AGE: Y25T64; ATTAINMENT_LEV: toggle (4 codes in this flow).
+        // MEASURE and UNIT_MEASURE each have 2 codes — must pin both. Triennial data.
+        const att = param('a3-dur-att', '_T');
+        const rows = await fetchData('unemp_duration', {
+          SEX: '_T', AGE: 'Y25T64', ATTAINMENT_LEV: att,
+          MEASURE: 'POP',
+          DURATION_UNEMP: 'M_GE12',
+          UNIT_MEASURE: 'PT_UNEMPT_SUB',
+        }, { start: '2010' });
+        const latest = latestByArea(rows);
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        barH('ch-' + id, items, { unit: '% of unemployed', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
     },
@@ -386,7 +452,6 @@ export const pages = {
       try {
         // earn_distr: SEX (3) — pin _T; AGE (4, no Y25T34) — pin Y25T64;
         // ATTAINMENT_LEV (12) — toggle; INCOME (7) — pin MIGT_150_LE200 + MIGT_200 for >150%.
-        // Two income bands sum to ">150% of median": MIGT_150_LE200 and MIGT_200.
         const att = param('a4-distr-att', 'ISCED11A_5T8');
         const [rBand1, rBand2] = await Promise.all([
           fetchData('earn_distr', { SEX: '_T', AGE: 'Y25T64', ATTAINMENT_LEV: att, INCOME: 'MIGT_150_LE200' }, { start: '2015' }),
@@ -412,7 +477,7 @@ export const pages = {
   A5: {
     title: 'Outcomes by Field of Study',
     subtitle: 'Which fields of study lead to the best job prospects and earnings? ' +
-      'Compare employment rates and relative earnings across disciplines ' +
+      'Compare employment rates, unemployment rates, and relative earnings across disciplines ' +
       'for tertiary graduates in the highlight country and OECD average.',
     render() {
       return `
@@ -422,6 +487,20 @@ export const pages = {
         note: '% employed (25–64, all tertiary), highlight country and OECD average',
         source: SRC + ' — emp_rate_field',
       })}
+      <div class="panel-grid">
+        ${panel({
+          id: 'a5-unemp', kicker: 'Unemployment by field',
+          title: 'Unemployment rate of tertiary graduates by field of study',
+          note: '% unemployed (25–64, all tertiary), highlight country and OECD average — triennial data',
+          source: SRC + ' — unemp_field',
+        })}
+        ${panel({
+          id: 'a5-field-att', kicker: 'Field distribution',
+          title: 'What tertiary-educated adults studied',
+          note: '% of tertiary-educated adults (25–64) by field of study, highlight country and OECD — triennial data',
+          source: SRC + ' — attainment_field',
+        })}
+      </div>
       ${panel({
         id: 'a5-earn', kicker: 'Earnings by field',
         title: 'Relative earnings by field of study (highlight country)',
@@ -430,7 +509,7 @@ export const pages = {
       })}`;
     },
     async load() {
-      await Promise.allSettled([this._emp(), this._earn()]);
+      await Promise.allSettled([this._emp(), this._earn(), this._unempField(), this._attField()]);
     },
     async _emp() {
       const id = 'a5-emp';
@@ -438,8 +517,6 @@ export const pages = {
       try {
         // emp_rate_field: SEX (3) — pin _T; AGE (5) — pin Y25T64;
         // ATTAINMENT_LEV (4) — pin ISCED11A_5T8; EDUCATION_FIELD (22) — fetch broad fields.
-        // Restrict REF_AREA to highlight country + OECD, but only if the flow covers them
-        // (flow areas come from the generated catalog, so this survives catalog refreshes).
         const areas = [state.country, 'OECD'].filter(c => flowMeta('emp_rate_field').areas.includes(c));
         const rows = await fetchData('emp_rate_field', {
           REF_AREA: areas,
@@ -447,24 +524,7 @@ export const pages = {
           EDUCATION_FIELD: BROAD_FIELDS,
         }, { start: '2010' });
 
-        // Group by field for highlight country, then OECD
-        const byField = new Map();
-        for (const r of rows) {
-          if (val(r) === null) continue;
-          const field = r.EDUCATION_FIELD;
-          if (!BROAD_FIELDS.includes(field)) continue;
-          if (!byField.has(field)) byField.set(field, { country: null, oecd: null, label: r.EDUCATION_FIELD_LABEL || field });
-          const entry = byField.get(field);
-          const prev_c = entry.country;
-          const prev_o = entry.oecd;
-          if (r.REF_AREA === state.country) {
-            if (!prev_c || r.TIME_PERIOD > prev_c.TIME_PERIOD) entry.country = r;
-          } else if (r.REF_AREA === 'OECD') {
-            if (!prev_o || r.TIME_PERIOD > prev_o.TIME_PERIOD) entry.oecd = r;
-          }
-        }
-
-        // Build items sorted by country employment rate desc
+        const byField = buildFieldMap(rows, state.country);
         const items = [...byField.entries()]
           .map(([field, e]) => ({
             code: field,
@@ -480,10 +540,7 @@ export const pages = {
           return;
         }
 
-        const labels = items.map(i => i.label);
-        const codes  = items.map(i => i.code);
-
-        groupedH('ch-' + id, labels, [
+        groupedH('ch-' + id, items.map(i => i.label), [
           { label: areaLabel(state.country), data: items.map(i => i.value), color: '#E87722' },
           { label: 'OECD average',           data: items.map(i => i.oecd),  color: '#003865' },
         ], { unit: '%', max: 100, decimals: 1 });
@@ -497,7 +554,6 @@ export const pages = {
         // earn_field: SEX (3) — pin _T; AGE (3) — pin Y25T64;
         // ATTAINMENT_LEV (4) — pin ISCED11A_5T8; EDUCATION_FIELD (22) — broad fields;
         // WORK_TIME_ARNGMNT (3) — pin _T; unit is PT_EARN_WR_ISCED11A_5T8 (vs all tertiary).
-        // earn_field covers few countries. Use state.country if available; else fall back to OECD.
         const targetArea = flowMeta('earn_field').areas.includes(state.country) ? state.country : 'OECD';
 
         const rows = await fetchData('earn_field', {
@@ -535,23 +591,114 @@ export const pages = {
         loader(id, false);
       } catch (e) { error(id, e.message); }
     },
+    async _unempField() {
+      const id = 'a5-unemp';
+      loader(id, true);
+      try {
+        // unemp_field: SEX (3) — pin _T; AGE (5) — pin Y25T64;
+        // ATTAINMENT_LEV (4) — pin ISCED11A_5T8; EDUCATION_FIELD (22) — fetch broad fields.
+        // Triennial flow.
+        const areas = [state.country, 'OECD'].filter(c => flowMeta('unemp_field').areas.includes(c));
+        const rows = await fetchData('unemp_field', {
+          REF_AREA: areas,
+          SEX: '_T', AGE: 'Y25T64', ATTAINMENT_LEV: 'ISCED11A_5T8',
+          EDUCATION_FIELD: BROAD_FIELDS,
+        }, { start: '2010' });
+
+        const byField = buildFieldMap(rows, state.country);
+        const items = [...byField.entries()]
+          .map(([field, e]) => ({
+            code: field,
+            label: trimFieldLabel(e.label),
+            value: val(e.country),
+            oecd: val(e.oecd),
+          }))
+          .filter(i => i.value != null)
+          .sort((a, b) => b.value - a.value);
+
+        if (!items.length) {
+          error(id, 'No unemployment-by-field data for ' + areaLabel(state.country));
+          return;
+        }
+
+        groupedH('ch-' + id, items.map(i => i.label), [
+          { label: areaLabel(state.country), data: items.map(i => i.value), color: '#E87722' },
+          { label: 'OECD average',           data: items.map(i => i.oecd),  color: '#003865' },
+        ], { unit: '%', decimals: 1 });
+        loader(id, false);
+      } catch (e) { error(id, e.message); }
+    },
+    async _attField() {
+      const id = 'a5-field-att';
+      loader(id, true);
+      try {
+        // attainment_field: SEX (3) — pin _T; AGE (5) — pin Y25T64;
+        // ATTAINMENT_LEV (4) — pin ISCED11A_5T8; EDUCATION_FIELD (22) — fetch broad fields.
+        // Triennial flow; unit: % of population in same subgroup.
+        const areas = [state.country, 'OECD'].filter(c => flowMeta('attainment_field').areas.includes(c));
+        const rows = await fetchData('attainment_field', {
+          REF_AREA: areas,
+          SEX: '_T', AGE: 'Y25T64', ATTAINMENT_LEV: 'ISCED11A_5T8',
+          EDUCATION_FIELD: BROAD_FIELDS,
+        }, { start: '2010' });
+
+        const byField = buildFieldMap(rows, state.country);
+        const items = [...byField.entries()]
+          .map(([field, e]) => ({
+            code: field,
+            label: trimFieldLabel(e.label),
+            value: val(e.country),
+            oecd: val(e.oecd),
+          }))
+          .filter(i => i.value != null)
+          .sort((a, b) => b.value - a.value);
+
+        if (!items.length) {
+          error(id, 'No field distribution data for ' + areaLabel(state.country));
+          return;
+        }
+
+        groupedH('ch-' + id, items.map(i => i.label), [
+          { label: areaLabel(state.country), data: items.map(i => i.value), color: '#E87722' },
+          { label: 'OECD average',           data: items.map(i => i.oecd),  color: '#003865' },
+        ], { unit: '%', decimals: 1 });
+        loader(id, false);
+      } catch (e) { error(id, e.message); }
+    },
   },
 
   // ── A6: Equity in Outcomes ────────────────────────────────────────────────
 
   A6: {
     title: 'Equity in Outcomes',
-    subtitle: 'How equal are educational outcomes across groups? ' +
-      'Explore differences in tertiary attainment between native- and foreign-born adults, ' +
-      'and the gender pay gap by qualification level.',
+    subtitle: 'How equal are educational outcomes and labour market outcomes across groups? ' +
+      'Explore attainment and NEET gaps between native- and foreign-born adults, ' +
+      'their earnings differences, and the gender pay gap by qualification level.',
     render() {
       return `
       ${panel({
         id: 'a6-migr', kicker: 'Migration gap',
         title: 'Tertiary attainment: native- vs foreign-born',
-        note: '% of 25–64 year-olds with tertiary education, by country of birth',
+        note: '% with tertiary education, by country of birth — triennial data',
         source: SRC + ' — attainment_migr',
+        controls: pbtnGroup('a6-migr-age',
+          [['Y25T64', '25–64 years'], ['Y25T34', '25–34 years']],
+          'Y25T64'),
       })}
+      <div class="panel-grid">
+        ${panel({
+          id: 'a6-neet-migr', kicker: 'NEET by birth',
+          title: 'NEET rate: native- vs foreign-born (18–24)',
+          note: '% of 18–24 year-olds not in employment or education, by country of birth — triennial data',
+          source: SRC + ' — neet_migr',
+        })}
+        ${panel({
+          id: 'a6-earn-native', kicker: 'Earnings gap by birth',
+          title: 'Foreign-born earnings relative to native-born',
+          note: '% of native-born earnings, all qualifications combined, adults 25–64 — triennial data',
+          source: SRC + ' — earn_native',
+        })}
+      </div>
       <div class="panel-grid">
         ${panel({
           id: 'a6-egap', kicker: 'Gender pay gap',
@@ -576,19 +723,23 @@ export const pages = {
       </div>`;
     },
     async load() {
-      await Promise.allSettled([this._migr(), this._egap(), this._egapAtt()]);
+      await Promise.allSettled([
+        this._migr(), this._neetMigr(), this._earnNative(),
+        this._egap(), this._egapAtt(),
+      ]);
     },
     async _migr() {
       const id = 'a6-migr';
       loader(id, true);
       try {
-        // attainment_migr: SEX (3) — pin _T; AGE (5) — pin Y25T64;
+        // attainment_migr: SEX (3) — pin _T; AGE (5) — toggle Y25T64/Y25T34;
         // ATTAINMENT_LEV (4) — pin ISCED11A_5T8; BIRTH_PLACE (4) — fetch NB and FB;
-        // MIGRATION_AGE (4) — pin _T (total, all migration ages).
+        // MIGRATION_AGE (4) — pin _T (total, all migration ages) for FB, _Z for NB.
+        const age = param('a6-migr-age', 'Y25T64');
         const [rNB, rFB] = await Promise.all([
           // Native-born have no migration age, so their data sits under MIGRATION_AGE=_Z, not _T.
-          fetchData('attainment_migr', { SEX: '_T', AGE: 'Y25T64', ATTAINMENT_LEV: 'ISCED11A_5T8', BIRTH_PLACE: 'NB', MIGRATION_AGE: '_Z' }, { start: '2010' }),
-          fetchData('attainment_migr', { SEX: '_T', AGE: 'Y25T64', ATTAINMENT_LEV: 'ISCED11A_5T8', BIRTH_PLACE: 'FB', MIGRATION_AGE: '_T' }, { start: '2010' }),
+          fetchData('attainment_migr', { SEX: '_T', AGE: age, ATTAINMENT_LEV: 'ISCED11A_5T8', BIRTH_PLACE: 'NB', MIGRATION_AGE: '_Z' }, { start: '2010' }),
+          fetchData('attainment_migr', { SEX: '_T', AGE: age, ATTAINMENT_LEV: 'ISCED11A_5T8', BIRTH_PLACE: 'FB', MIGRATION_AGE: '_T' }, { start: '2010' }),
         ]);
         const mNB = latestByArea(rNB);
         const mFB = latestByArea(rFB);
@@ -602,6 +753,61 @@ export const pages = {
           { label: 'Native-born',  data: codes.map(c => val(mNB.get(c))), color: PALETTE[0] },
           { label: 'Foreign-born', data: codes.map(c => val(mFB.get(c))), color: PALETTE[2] },
         ], { unit: '%', max: 100 });
+        loader(id, false);
+      } catch (e) { error(id, e.message); }
+    },
+    async _neetMigr() {
+      const id = 'a6-neet-migr';
+      loader(id, true);
+      try {
+        // neet_migr: BIRTH_PLACE:NB uses MIGRATION_AGE:_Z (not applicable for native-born),
+        // BIRTH_PLACE:FB uses MIGRATION_AGE:_T (all migration ages) — same pattern as attainment_migr.
+        // EDU_STATUS:NED + LABOUR_FORCE_STATUS:NE = not in education and not employed.
+        // AGE has only Y15T29 and Y18T24; pin Y18T24. SEX:_T. Triennial.
+        const [rNB, rFB] = await Promise.all([
+          fetchData('neet_migr', {
+            SEX: '_T', AGE: 'Y18T24',
+            BIRTH_PLACE: 'NB', MIGRATION_AGE: '_Z',
+            EDU_STATUS: 'NED', LABOUR_FORCE_STATUS: 'NE',
+          }, { start: '2010' }),
+          fetchData('neet_migr', {
+            SEX: '_T', AGE: 'Y18T24',
+            BIRTH_PLACE: 'FB', MIGRATION_AGE: '_T',
+            EDU_STATUS: 'NED', LABOUR_FORCE_STATUS: 'NE',
+          }, { start: '2010' }),
+        ]);
+        const mNB = latestByArea(rNB);
+        const mFB = latestByArea(rFB);
+
+        const allCodes = [...new Set([...mNB.keys(), ...mFB.keys()])];
+        // Sort by foreign-born NEET desc — highlights countries with large disparities first
+        const sorted = sortItems(allCodes.map(code => ({ code, value: val(mFB.get(code)) })));
+        const labels = sorted.map(i => areaLabel(i.code));
+        const codes  = sorted.map(i => i.code);
+
+        groupedH('ch-' + id, labels, [
+          { label: 'Native-born',  data: codes.map(c => val(mNB.get(c))), color: PALETTE[0] },
+          { label: 'Foreign-born', data: codes.map(c => val(mFB.get(c))), color: PALETTE[2] },
+        ], { unit: '%' });
+        loader(id, false);
+      } catch (e) { error(id, e.message); }
+    },
+    async _earnNative() {
+      const id = 'a6-earn-native';
+      loader(id, true);
+      try {
+        // earn_native: BIRTH_PLACE:FB (only FB available for relative earnings vs native-born),
+        // MIGRATION_AGE:_T (total, all migration ages), ATTAINMENT_LEV:_T (all levels combined),
+        // AGE:Y25T64, SEX:_T, WORK_TIME_ARNGMNT:_T (all hours arrangements).
+        // Unit: PT_EARN_WR_NB (% of native-born earnings). Triennial.
+        const rows = await fetchData('earn_native', {
+          SEX: '_T', AGE: 'Y25T64', ATTAINMENT_LEV: '_T',
+          BIRTH_PLACE: 'FB', MIGRATION_AGE: '_T',
+          WORK_TIME_ARNGMNT: '_T',
+        }, { start: '2010' });
+        const latest = latestByArea(rows);
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        barH('ch-' + id, items, { unit: '% of native-born earnings', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
     },

@@ -35,6 +35,7 @@ const NAV = [
     { id: 'D3', title: 'Teachers’ Salaries' },
     { id: 'D4', title: 'School Heads' },
     { id: 'D5', title: 'Teaching & Instruction Time' },
+    { id: 'D6', title: 'The School Year' },
   ]},
 ];
 
