@@ -33,6 +33,10 @@ FLOWS = {
     "earn_gender":       ("DSD_EAG_LSO_EA@DF_LSO_EARN_REL_MALE", "1.0"),
     "earn_distr":        ("DSD_EAG_LSO_EA@DF_LSO_EARN_DISTR_MEDIAN", "1.0"),
     "earn_field":        ("DSD_EAG_LSO_EA@DF_LSO_EARN_FIELD", "1.0"),
+    "earn_native":       ("DSD_EAG_LSO_EA@DF_LSO_EARN_REL_NATIVE", "1.0"),
+    "neet_migr":         ("DSD_EAG_LSO_EA@DF_LSO_TRANS_MIGR", "1.0"),
+    "unemp_duration":    ("DSD_EAG_LSO_EA@DF_LSO_NEAC_DISTR_DURUNEMP", "1.0"),
+    "unemp_field":       ("DSD_EAG_LSO_EA@DF_LSO_NEAC_UNEMP_FIELD", "1.0"),
     # Students / participation (UOE non-fin)
     "enrol_rate":        ("DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_ENRL_RATE", "1.0"),
     "vet_dist":          ("DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_DIST_VET", "1.0"),
@@ -41,6 +45,8 @@ FLOWS = {
     "gender_share":      ("DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_GENDER", "1.0"),
     "mobile_share":      ("DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_MOB", "1.0"),
     "mobile_origin":     ("DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_MOB_ORG", "1.0"),
+    "mobile_dest":       ("DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_MOB_DEST", "1.0"),
+    "grad_field":        ("DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_DIST_FIELD", "1.0"),
     "students_abroad":   ("DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_NAT_MOB", "1.0"),
     "first_time_tert":   ("DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_FIRST", "1.0"),
     "ptft_share":        ("DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_PT_FT", "1.0"),
@@ -72,6 +78,7 @@ FLOWS = {
     # Working & instruction time
     "teach_time_sta":    ("DSD_EAG_WT@DF_STA_TCH", "2.0"),
     "teach_time_act":    ("DSD_EAG_WT@DF_ACT_TCH", "2.0"),
+    "teach_time_trend":  ("DSD_EAG_WT_TREND@DF_ALL", "2.0"),
     "instr_time":        ("DSD_EAG_IT@DF_EAG_IT_ISCED", "1.1"),
     "instr_time_subj":   ("DSD_EAG_IT@DF_EAG_IT_SUBJ_ISCED", "1.1"),
     "school_org":        ("DSD_EAG_IT@DF_EAG_IT_ORG", "1.1"),
