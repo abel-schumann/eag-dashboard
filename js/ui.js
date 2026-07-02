@@ -17,13 +17,23 @@ export function boot(nav, pages) {
   route();
 }
 
+// Hash format: #/PAGE or #/PAGE/COUNTRY (e.g. #/A1/DEU) — country makes links shareable.
 function route() {
-  const id = (location.hash.replace(/^#\/?/, '') || 'overview');
+  const parts = location.hash.replace(/^#\/?/, '').split('/');
+  const id = parts[0] || 'overview';
+  const country = parts[1];
+  if (country && AREA_NAMES[country] && country !== state.country) {
+    state.country = country;
+    const sel = document.getElementById('selCountry');
+    if (sel) sel.value = country;
+  }
   goPage(PAGES[id] ? id : 'overview', false);
 }
 
+const pageHash = id => '#/' + id + '/' + state.country;
+
 export function goPage(id, push = true) {
-  if (push && location.hash !== '#/' + id) { location.hash = '#/' + id; return; }
+  if (push && location.hash !== pageHash(id)) { location.hash = pageHash(id); return; }
   state.page = id;
   const main = document.getElementById('main');
 
@@ -37,7 +47,7 @@ export function goPage(id, push = true) {
   }
   if (!rendered.has(id)) {
     const p = PAGES[id];
-    el.innerHTML = pageHeader(id, p) + p.render();
+    el.innerHTML = pageHeader(id, p) + p.render() + footNav(id);
     rendered.add(id);
   }
   document.querySelectorAll('.page').forEach(s => s.classList.toggle('active', s === el));
@@ -56,13 +66,39 @@ function pageHeader(id, p) {
   </div>`;
 }
 
+// Ordered flat page list (overview first, then chapters) for prev/next footer links.
+function flatPages() {
+  return [{ id: 'overview', title: 'Overview' },
+          ...NAV.flatMap(ch => ch.pages)];
+}
+
+function footNav(id) {
+  const flat = flatPages();
+  const i = flat.findIndex(p => p.id === id);
+  if (i < 0) return '';
+  const prev = flat[i - 1];
+  const next = flat[i + 1];
+  const link = (p, cls) => p
+    ? `<div class="fn-link ${cls}" data-page="${p.id}" onclick="_goPage('${p.id}')">
+         <span class="fn-dir">${cls === 'fn-prev' ? '← Previous' : 'Next →'}</span>
+         <span class="fn-title">${p.id !== 'overview' ? p.id + ' · ' : ''}${p.title}</span>
+       </div>`
+    : '<div class="fn-link fn-empty"></div>';
+  return `<div class="page-footnav">${link(prev, 'fn-prev')}${link(next, 'fn-next')}</div>`;
+}
+window._goPage = id => goPage(id);
+
 // ── sidebar ──
 function buildSidebar() {
   const nav = document.getElementById('nav');
-  nav.innerHTML = `<div class="nav-item nav-overview" data-page="overview">
+  nav.innerHTML = `
+    <div class="nav-search">
+      <input id="navFilter" type="search" placeholder="Find an indicator…" autocomplete="off">
+    </div>
+    <div class="nav-item nav-overview" data-page="overview">
       <span class="nav-badge" style="--ch-color:#003865">⌂</span>Overview</div>` +
     NAV.map(ch => `
-    <div class="nav-group" id="grp-${ch.id}">
+    <div class="nav-group open" id="grp-${ch.id}">
       <div class="nav-chapter" data-ch="${ch.id}">
         <span class="nav-badge" style="--ch-color:${ch.color}">${ch.id}</span>
         <span class="nav-chlabel">${ch.label}</span>
@@ -78,6 +114,25 @@ function buildSidebar() {
     if (item) { goPage(item.dataset.page); return; }
     const ch = e.target.closest('.nav-chapter');
     if (ch) ch.parentElement.classList.toggle('open');
+  });
+
+  // Type-to-filter: hide non-matching page items; hide chapters with no match.
+  // Matches against page title, page id, and chapter label.
+  document.getElementById('navFilter').addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('.nav-group').forEach(grp => {
+      const chLabel = grp.querySelector('.nav-chlabel').textContent.toLowerCase();
+      let anyVisible = false;
+      grp.querySelectorAll('.nav-item').forEach(item => {
+        const hit = !q || item.textContent.toLowerCase().includes(q) || chLabel.includes(q);
+        item.style.display = hit ? '' : 'none';
+        if (hit) anyVisible = true;
+      });
+      grp.style.display = anyVisible ? '' : 'none';
+      if (q && anyVisible) grp.classList.add('open');
+    });
+    const ov = document.querySelector('.nav-overview');
+    ov.style.display = !q || 'overview'.includes(q) ? '' : 'none';
   });
 }
 
@@ -98,7 +153,12 @@ function buildCountrySelect() {
     `<option value="${c}"${c === state.country ? ' selected' : ''}>${n}</option>`).join('');
   sel.addEventListener('change', () => {
     state.country = sel.value;
-    PAGES[state.page].load().catch(console.error);
+    // Reflect the country in the hash (shareable link); hashchange triggers reload.
+    if (location.hash !== pageHash(state.page)) {
+      location.hash = pageHash(state.page);
+    } else {
+      PAGES[state.page].load().catch(console.error);
+    }
   });
 }
 

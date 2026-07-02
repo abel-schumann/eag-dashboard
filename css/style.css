@@ -182,6 +182,30 @@ body {
    SIDEBAR NAVIGATION
    ================================================================ */
 
+/* Search / filter box at the top of the sidebar */
+.nav-search {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: #FAFBFC;
+}
+
+.nav-search input {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  color: #1A2733;
+  background: #fff;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.nav-search input:focus { border-color: var(--bright); }
+
+.nav-search input::placeholder { color: #8493A0; }
+
 /* Overview item (styled like a chapter row) */
 .nav-overview {
   display: flex;
@@ -536,6 +560,51 @@ body {
   font-size: 12px;
   color: var(--grey);
   line-height: 1.3;
+}
+
+/* ================================================================
+   PAGE FOOTER NAVIGATION  (.page-footnav)
+   ================================================================ */
+.page-footnav {
+  display: flex;
+  gap: 16px;
+  margin: 4px 0 28px;
+}
+
+.fn-link {
+  flex: 1;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fn-link:hover:not(.fn-empty) {
+  border-color: var(--bright);
+  box-shadow: 0 1px 4px rgba(0, 112, 204, 0.12);
+}
+
+.fn-empty { visibility: hidden; }
+
+.fn-next { text-align: right; align-items: flex-end; }
+
+.fn-dir {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--grey);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.fn-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--oecd-blue);
 }
 
 /* ================================================================
