@@ -4,6 +4,10 @@
 # Local Claude Code settings
 .claude/
 
+# Audit tool transient outputs
+tools/.live_cache.json
+tools/live_audit_result.txt
+
 # OS / editor cruft
 Thumbs.db
 .DS_Store

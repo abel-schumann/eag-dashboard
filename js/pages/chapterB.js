@@ -580,12 +580,14 @@ export const pages = {
           REF_AREA: state.country,
         }, { start: '2015' });
 
-        // mobile_origin: each row has REF_AREA = highlight country, ORIGIN = source country
-        // Group by ORIGIN, pick latest year, sort by value desc, take top 10
+        // mobile_origin: each row has REF_AREA = highlight country, ORIGIN = source country.
+        // ORIGIN mixes countries (ISO-3) with aggregates — W=World (=100%), one-letter
+        // continents (S=Asia, E=Europe…), A9=Latin America, W_O_X=unspecified. Keep only
+        // real countries or the aggregates bury them.
         const byOrigin = new Map();
         for (const r of rows) {
           const orig = r.ORIGIN;
-          if (!orig) continue;
+          if (!orig || !/^[A-Z]{3}$/.test(orig)) continue;
           const prev = byOrigin.get(orig);
           if (!prev || r.TIME_PERIOD > prev.TIME_PERIOD) byOrigin.set(orig, r);
         }
