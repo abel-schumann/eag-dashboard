@@ -1,5 +1,5 @@
 // Chapter A — Educational Outcomes of Adults
-import { fetchData, val, latestByArea, byYear } from '../sdmx.js';
+import { fetchData, flowMeta, val, latestByArea, byYear } from '../sdmx.js';
 import { barH, groupedH, stackedH, line, areaLabel, sortItems, PALETTE } from '../charts.js';
 import { state, panel, loader, error, pbtnGroup, param } from '../ui.js';
 
@@ -438,12 +438,9 @@ export const pages = {
       try {
         // emp_rate_field: SEX (3) — pin _T; AGE (5) — pin Y25T64;
         // ATTAINMENT_LEV (4) — pin ISCED11A_5T8; EDUCATION_FIELD (22) — fetch broad fields.
-        // Restrict REF_AREA to highlight country + OECD (both are in flow areas).
-        const areas = [state.country, 'OECD'].filter(c =>
-          ['AUS','AUT','BEL','BGR','CAN','CHE','CHL','CRI','CZE','DEU','DNK','ESP','EST','EU25',
-           'FIN','FRA','G20','GBR','GRC','HRV','HUN','IRL','ISL','ITA','LTU','LUX','LVA','MEX',
-           'NLD','NOR','OECD','PER','POL','PRT','ROU','RUS','SVK','SVN','SWE','TUR','USA'].includes(c)
-        );
+        // Restrict REF_AREA to highlight country + OECD, but only if the flow covers them
+        // (flow areas come from the generated catalog, so this survives catalog refreshes).
+        const areas = [state.country, 'OECD'].filter(c => flowMeta('emp_rate_field').areas.includes(c));
         const rows = await fetchData('emp_rate_field', {
           REF_AREA: areas,
           SEX: '_T', AGE: 'Y25T64', ATTAINMENT_LEV: 'ISCED11A_5T8',
@@ -500,10 +497,8 @@ export const pages = {
         // earn_field: SEX (3) — pin _T; AGE (3) — pin Y25T64;
         // ATTAINMENT_LEV (4) — pin ISCED11A_5T8; EDUCATION_FIELD (22) — broad fields;
         // WORK_TIME_ARNGMNT (3) — pin _T; unit is PT_EARN_WR_ISCED11A_5T8 (vs all tertiary).
-        // earn_field areas are limited (24 countries). Use state.country if available; else fallback OECD.
-        const earnAreas = ['AUS','AUT','CAN','CHE','CHL','CRI','DEU','DNK','EST','EU25',
-          'FIN','G20','GBR','KOR','LUX','LVA','MEX','NOR','OECD','PRT','ROU','SVN','SWE','USA'];
-        const targetArea = earnAreas.includes(state.country) ? state.country : 'OECD';
+        // earn_field covers few countries. Use state.country if available; else fall back to OECD.
+        const targetArea = flowMeta('earn_field').areas.includes(state.country) ? state.country : 'OECD';
 
         const rows = await fetchData('earn_field', {
           REF_AREA: targetArea,
