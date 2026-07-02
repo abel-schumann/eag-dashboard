@@ -324,10 +324,10 @@ export const pages = {
       ${panel({
         id: 'b4-gender', kicker: 'Gender & Field',
         title: 'Share of women among new tertiary entrants by field',
-        note: 'Female new entrants as a share of all new entrants in each field (%), highlight country',
+        note: 'Female share of new entrants (%) — by tertiary level for the highlight country, or bachelor\'s level across countries',
         source: SRC + ' — gender_share',
         controls: pbtnGroup('b4-gender-view',
-          [['country', 'Highlight country'], ['oecd', 'OECD average']],
+          [['country', 'Highlight country'], ['oecd', 'All countries']],
           'country'),
       })}`;
     },
@@ -491,9 +491,10 @@ export const pages = {
           }
           barH('ch-' + id, items, { unit: '%', max: 100, decimals: 1 });
         } else {
-          // OECD view: grouped bars across levels for all countries — use ISCED11_5T8 for simplicity
+          // Cross-country view: the ISCED11_5T8 aggregate has NO data in gender_share —
+          // use bachelor's level (ISCED11_6), the broadest single level with full coverage.
           const rowsTot = await fetchData('gender_share', {
-            EDUCATION_LEV: 'ISCED11_5T8',
+            EDUCATION_LEV: 'ISCED11_6',
             MEASURE: 'NENT',
             MOBILITY: '_T',
             SEX: 'F',
@@ -520,9 +521,17 @@ export const pages = {
       <div class="panel-grid">
         ${panel({
           id: 'b5-inbound', kicker: 'Inbound Mobility',
-          title: 'Mobile students as a share of tertiary enrolment by country',
-          note: 'International/mobile students as % of all tertiary students enrolled',
+          title: 'Mobile students as a share of enrolment by country',
+          note: 'International/mobile students as % of all students enrolled at that level',
           source: SRC + ' — mobile_share',
+          controls: pbtnGroup('b5-inbound-lev',
+            [
+              ['ISCED11_6', "Bachelor's"],
+              ['ISCED11_7', "Master's"],
+              ['ISCED11_8', 'Doctoral'],
+              ['ISCED11_5', 'Short-cycle'],
+            ],
+            'ISCED11_6'),
         })}
         ${panel({
           id: 'b5-abroad', kicker: 'Outbound Mobility',
@@ -545,10 +554,12 @@ export const pages = {
       const id = 'b5-inbound';
       loader(id, true);
       try {
-        // mobile_share: EDUCATION_LEV (6) — pin ISCED11_5T7 (broadest tertiary aggregate)
-        // MEASURE (3) — pin ENRL; MOBILITY pinned MOB; SEX (3) — pin _T; AGE pinned _T
+        // mobile_share: the ISCED11_5T7 tertiary aggregate has NO data — only single
+        // levels do. EDUCATION_LEV toggled (bachelor's default); MEASURE (3) — pin ENRL;
+        // MOBILITY pinned MOB; SEX (3) — pin _T; AGE pinned _T
+        const lev = param('b5-inbound-lev', 'ISCED11_6');
         const rows = await fetchData('mobile_share', {
-          EDUCATION_LEV: 'ISCED11_5T7',
+          EDUCATION_LEV: lev,
           MEASURE: 'ENRL',
           SEX: '_T',
         }, { start: '2015' });
