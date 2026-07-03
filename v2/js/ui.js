@@ -242,8 +242,22 @@ export function loader(id, on) {
 
 export function error(id, msg) {
   const el = document.getElementById('ld-' + id);
-  if (el) { el.style.display = 'flex'; el.innerHTML = `<div class="err">⚠ ${msg}</div>`; }
+  if (el) {
+    el.style.display = 'flex';
+    el.innerHTML = `<div class="err">⚠ ${msg}</div>
+      <button class="pbtn err-retry" onclick="_retryPage(this)">Retry</button>`;
+  }
 }
+
+// Re-run the current page's load() (e.g. after an API rate-limit error).
+window._retryPage = btn => {
+  const panel = btn.closest('.panel-body');
+  if (panel) {
+    const ld = panel.querySelector('.loading');
+    if (ld) ld.innerHTML = '<div class="spinner"></div>Loading OECD data…';
+  }
+  PAGES[state.page].load().catch(console.error);
+};
 
 export function statCard(id, value, suffix = '') {
   const el = document.getElementById(id);

@@ -729,3 +729,6 @@ body {
   .panel, .page-hdr, .stat-card { box-shadow: none; break-inside: avoid; }
   .panel-grid { grid-template-columns: 1fr; }
 }
+
+/* retry button inside panel error state */
+.err-retry { border: 1px solid var(--border); border-radius: 4px; }

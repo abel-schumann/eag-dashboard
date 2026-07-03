@@ -892,3 +892,6 @@ body {
   .pf-print, .panel-tools { display: none !important; }
   .pf-grid { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* retry button inside panel error state */
+.err-retry { border: 1px solid var(--border); border-radius: 4px; }
