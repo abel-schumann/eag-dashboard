@@ -23,11 +23,11 @@ const NAV = [
     { id: 'B5', title: 'International Student Mobility' },
   ]},
   { id: 'C', label: 'Financial Resources', color: '#E87722', pages: [
-    { id: 'C1', title: 'Spending per Student' },
-    { id: 'C2', title: 'Spending as a Share of GDP' },
-    { id: 'C3', title: 'Public & Private Funding' },
-    { id: 'C4', title: 'Education in Government Budgets' },
-    { id: 'C5', title: 'What the Money Buys' },
+    { id: 'C1', title: 'Key Finance Indicators' },
+    { id: 'C2', title: 'Financing Early Childhood' },
+    { id: 'C3', title: 'Financing Primary & Lower Secondary' },
+    { id: 'C4', title: 'Financing Upper Secondary & Vocational' },
+    { id: 'C5', title: 'Financing Tertiary Education' },
   ]},
   { id: 'D', label: 'Teachers & the Learning Environment', color: '#C6002B', pages: [
     { id: 'D1', title: 'Class Size & Student–Teacher Ratios' },
