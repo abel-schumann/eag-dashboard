@@ -895,3 +895,27 @@ body {
 
 /* retry button inside panel error state */
 .err-retry { border: 1px solid var(--border); border-radius: 4px; }
+
+/* profile card: side-by-side country duel (compare mode) */
+.pf-duel { display: flex; flex-direction: column; gap: 2px; }
+
+.pf-duelrow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.pf-duelname {
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 72px;
+  color: #45525E;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pf-duel .pf-val { font-size: 19px; }
+
+.pf-val-a { color: #E87722; }
+.pf-val-b { color: var(--teal); }

@@ -116,63 +116,93 @@ function analyse(rows, ind) {
   const mean = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
   const sd = values.length > 1
     ? Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / (values.length - 1)) : null;
+  const sortedVals = dist.map(([, r]) => val(r)).filter(x => x != null)
+    .sort((a, b) => ind.dir === 'low' ? a - b : b - a);
+  const rankOf = v => v == null ? null : sortedVals.findIndex(x => x === v) + 1;
+
   const mine = latest.get(state.country);
   const v = val(mine);
-  let rank = null;
-  if (v != null) {
-    const sortedVals = dist.map(([, r]) => val(r)).filter(x => x != null)
-      .sort((a, b) => ind.dir === 'low' ? a - b : b - a);
-    rank = sortedVals.findIndex(x => x === v) + 1;
-  }
+  const mine2 = state.country2 ? latest.get(state.country2) : null;
+  const v2 = val(mine2);
   return {
     v, year: mine ? mine.TIME_PERIOD : null,
+    v2, year2: mine2 ? mine2.TIME_PERIOD : null,
     oecd: val(latest.get('OECD')),
-    cmp: state.country2 ? val(latest.get(state.country2)) : null,
-    n: values.length, rank, mean, sd,
+    n: values.length, rank: rankOf(v), rank2: rankOf(v2), mean, sd,
     z: (v != null && sd) ? (v - mean) / sd : null,
     zByCountry: new Map(dist.map(([c, r]) => [c, sd ? (val(r) - mean) / sd : null])),
     spark: byYear(rows.filter(r => r.REF_AREA === state.country), state.country),
+    spark2: state.country2
+      ? byYear(rows.filter(r => r.REF_AREA === state.country2), state.country2)
+      : null,
   };
 }
 
-function sparkSvg(spark) {
-  const vs = spark.values;
+function sparkSvg(spark, spark2) {
+  const vs = spark && spark.values;
   if (!vs || vs.length < 3) return '<span class="pf-nospark">—</span>';
-  const min = Math.min(...vs), max = Math.max(...vs);
+  const vs2 = (spark2 && spark2.values && spark2.values.length >= 3) ? spark2.values : null;
+  const all = vs2 ? [...vs, ...vs2] : vs;
+  const min = Math.min(...all), max = Math.max(...all);
   const range = max - min || 1;
   const W = 110, H = 30;
-  const pts = vs.map((v, i) =>
-    `${(i / (vs.length - 1)) * W},${H - 3 - ((v - min) / range) * (H - 6)}`).join(' ');
+  const line = (values, years) => values.map((v, i) =>
+    `${(i / (values.length - 1)) * W},${H - 3 - ((v - min) / range) * (H - 6)}`).join(' ');
+  const pts = line(vs, spark.years);
   const [lx, ly] = pts.split(' ').pop().split(',');
+  const second = vs2
+    ? `<polyline points="${line(vs2, spark2.years)}" fill="none" stroke="#00877A" stroke-width="1.5" opacity="0.85"/>`
+    : '';
   return `<svg class="pf-spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-    <polyline points="${pts}" fill="none" stroke="#0070CC" stroke-width="1.5"/>
+    ${second}
+    <polyline points="${pts}" fill="none" stroke="#E87722" stroke-width="1.5"/>
     <circle cx="${lx}" cy="${ly}" r="2.4" fill="#E87722"/>
   </svg>`;
 }
 
-function rankChip(a, ind) {
-  if (a.rank == null) return '';
+function rankChip(rank, n, ind) {
+  if (rank == null) return '';
   const word = ind.dir === 'low' ? 'lowest' : 'highest';
-  const cls = a.rank <= Math.ceil(a.n / 4) ? 'top'
-    : a.rank > a.n - Math.ceil(a.n / 4) ? 'bottom' : 'mid';
-  return `<span class="pf-rank pf-rank-${cls}">${ord(a.rank)} ${word} of ${a.n}</span>`;
+  const cls = rank <= Math.ceil(n / 4) ? 'top'
+    : rank > n - Math.ceil(n / 4) ? 'bottom' : 'mid';
+  return `<span class="pf-rank pf-rank-${cls}">${ord(rank)} ${word} of ${n}</span>`;
 }
 
 function card(ind, a) {
   const unit = ind.unit === 'USD' ? '' : ind.unit;
-  const value = a.v == null ? '—'
-    : (ind.unit === 'USD' ? nf(a.v, ind.dec) : nf(a.v, ind.dec) + (unit ? ' ' + unit : ''));
+  const fmtVal = v => v == null ? '—'
+    : (ind.unit === 'USD' ? nf(v, ind.dec) : nf(v, ind.dec) + (unit ? ' ' + unit : ''));
+
+  // With a compare country: two labelled value rows with equal billing, both ranked.
+  const valueBlock = state.country2
+    ? `<div class="pf-duel">
+        <div class="pf-duelrow pf-duel-a">
+          <span class="pf-duelname">${areaLabel(state.country)}</span>
+          <span class="pf-val pf-val-a">${fmtVal(a.v)}</span>
+          ${rankChip(a.rank, a.n, ind)}
+        </div>
+        <div class="pf-duelrow pf-duel-b">
+          <span class="pf-duelname">${areaLabel(state.country2)}</span>
+          <span class="pf-val pf-val-b">${fmtVal(a.v2)}</span>
+          ${rankChip(a.rank2, a.n, ind)}
+        </div>
+      </div>`
+    : `<div class="pf-valrow">
+        <span class="pf-val">${fmtVal(a.v)}</span>
+        ${a.year ? `<span class="pf-year">${a.year}</span>` : ''}
+      </div>`;
+
   return `<div class="pf-card" data-page="${ind.page}" onclick="_goPage('${ind.page}')" title="Open ${ind.page}">
     <div class="pf-label">${ind.label}</div>
-    <div class="pf-valrow">
-      <span class="pf-val">${value}</span>
-      ${a.year ? `<span class="pf-year">${a.year}</span>` : ''}
-    </div>
+    ${valueBlock}
     <div class="pf-comparow">
       ${a.oecd != null ? `<span class="pf-oecd">OECD ${nf(a.oecd, ind.dec)}</span>` : ''}
-      ${a.cmp != null ? `<span class="pf-cmp">${areaLabel(state.country2)} ${nf(a.cmp, ind.dec)}</span>` : ''}
+      ${state.country2 && a.year ? `<span class="pf-year">${a.year}</span>` : ''}
     </div>
-    <div class="pf-bottomrow">${rankChip(a, ind)}${sparkSvg(a.spark)}</div>
+    <div class="pf-bottomrow">
+      ${state.country2 ? '' : rankChip(a.rank, a.n, ind)}
+      ${sparkSvg(a.spark, a.spark2)}
+    </div>
     ${ind.noteUnit ? `<div class="pf-unitnote">${ind.noteUnit}</div>` : ''}
   </div>`;
 }
