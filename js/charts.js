@@ -8,9 +8,14 @@ import { AREA_NAMES } from './catalog.js';
 Chart.defaults.font.family = "'Source Sans 3', sans-serif";
 
 // ── Palette & constants ──────────────────────────────────────────
+// Harmonised palette. Blue-anchored: 0 bright (primary), 1 navy (second series),
+// 2 mid blue, 3 pale blue — indices 3->2->0 form the ordinal ramp used by level stacks.
+// 4 muted purple (women in gender pairs), 5 grey, 6 ochre, 7 slate.
+// Reserved OUTSIDE this palette: #E87722 highlight country, #00877A compare country,
+// #C6002B errors only.
 export const PALETTE = [
-  '#0070CC', '#E87722', '#00877A', '#C6002B',
-  '#9DC3E6', '#6D6E71', '#92B7D6', '#F4B183',
+  '#0070CC', '#003865', '#5E9FD4', '#B9D6EE',
+  '#8C6BB1', '#6D6E71', '#C8A227', '#94A8BB',
 ];
 
 export const AVG_CODES = ['OECD', 'EU25', 'EU22', 'G20'];
@@ -112,7 +117,7 @@ export function barH(canvasId, items, opts = {}) {
   const bgColors = codes.map(c => {
     if (AVG_CODES.includes(c)) return '#003865';
     if (c === state.country)   return '#E87722';
-    return opts.color ?? '#9DC3E6';
+    return opts.color ?? '#B9D6EE';
   });
 
   // Canvas sizing

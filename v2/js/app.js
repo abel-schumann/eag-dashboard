@@ -23,14 +23,14 @@ const NAV = [
     { id: 'B4', title: 'What Students Study' },
     { id: 'B5', title: 'International Student Mobility' },
   ]},
-  { id: 'C', label: 'Financial Resources', color: '#E87722', pages: [
+  { id: 'C', label: 'Financial Resources', color: '#C8A227', pages: [
     { id: 'C1', title: 'Key Finance Indicators' },
     { id: 'C2', title: 'Financing Early Childhood' },
     { id: 'C3', title: 'Financing Primary & Lower Secondary' },
     { id: 'C4', title: 'Financing Upper Secondary & Vocational' },
     { id: 'C5', title: 'Financing Tertiary Education' },
   ]},
-  { id: 'D', label: 'Teachers & the Learning Environment', color: '#C6002B', pages: [
+  { id: 'D', label: 'Teachers & the Learning Environment', color: '#8C6BB1', pages: [
     { id: 'D1', title: 'Class Size & Student–Teacher Ratios' },
     { id: 'D2', title: 'The Teaching Workforce' },
     { id: 'D3', title: 'Teachers’ Salaries' },

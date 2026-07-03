@@ -39,8 +39,8 @@ export const pages = {
       <div class="stat-row">
         ${statCardHtml('st-tert', 'Tertiary attainment', 'of 25-34 year-olds, highlight country', '#0070CC')}
         ${statCardHtml('st-neet', 'NEET rate', '18-24 year-olds not in employment, education or training', '#00877A')}
-        ${statCardHtml('st-exp', 'Spending per student', 'USD PPP, primary to tertiary', '#E87722')}
-        ${statCardHtml('st-sal', 'Teacher salary', 'actual, lower secondary, USD PPP', '#C6002B')}
+        ${statCardHtml('st-exp', 'Spending per student', 'USD PPP, primary to tertiary', '#C8A227')}
+        ${statCardHtml('st-sal', 'Teacher salary', 'actual, lower secondary, USD PPP', '#8C6BB1')}
       </div>
       <div class="panel-grid">
         ${panel({ id: 'ov-tert', kicker: 'Outcomes', title: 'Tertiary attainment of young adults',
