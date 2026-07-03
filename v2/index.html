@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Education at a Glance — OECD Interactive Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<header class="hdr">
+  <button class="hdr-menu" id="btnMenu" aria-label="Toggle navigation">☰</button>
+  <span class="hdr-logo">OECD</span>
+  <div class="hdr-sep"></div>
+  <div class="hdr-brand">
+    <div class="hdr-pub">Education at a Glance</div>
+    <div class="hdr-tag">Interactive Dashboard — Companion Edition</div>
+  </div>
+  <div class="hdr-right">
+    <span class="hdr-badge">Live data</span>
+    <span class="hdr-src">OECD Data Explorer · SDMX API</span>
+  </div>
+</header>
+
+<div class="cbar">
+  <label class="cbar-label" for="selCountry">Highlight country</label>
+  <select id="selCountry" class="cbar-select"></select>
+  <label class="cbar-label cbar-label2" for="selCompare">Compare with</label>
+  <select id="selCompare" class="cbar-select"></select>
+  <div class="cbar-hint">Both highlighted in every chart · see them side by side on the Country Profile</div>
+</div>
+
+<div class="shell">
+  <nav class="sidebar" id="nav"></nav>
+  <main class="main" id="main">
+    <footer class="main-ftr" id="main-ftr">
+      <div class="mf-brand">OECD · Education at a Glance — Interactive Dashboard</div>
+      <div class="mf-note">All figures are queried live from the
+        <a href="https://data-explorer.oecd.org" target="_blank" rel="noopener">OECD Data Explorer</a>
+        (SDMX API, agency OECD.EDU.IMEP). Unofficial companion to the annual
+        <em>Education at a Glance</em> publication; values may differ from the printed edition
+        where data have been revised.</div>
+    </footer>
+  </main>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
