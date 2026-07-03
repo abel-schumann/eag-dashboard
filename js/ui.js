@@ -1,9 +1,15 @@
 // UI core: state, hash router, sidebar nav, page lifecycle, small DOM helpers.
 import { AREA_NAMES } from './catalog.js';
 
-export const state = { page: 'overview', country: 'DEU', params: {} };
+export const state = { page: 'overview', country: 'DEU', country2: null, params: {} };
 
 const AVG_CODES = ['OECD', 'EU25', 'EU22', 'G20'];
+// A selectable "country" is a plain ISO-3 code — this excludes averages and the many
+// subnational entities (Canadian provinces, Spanish regions, US states, …).
+const isCountry = c => /^[A-Z]{3}$/.test(c) && !AVG_CODES.includes(c);
+
+// Set once a country is fixed by the URL or the user, so IP geolocation won't override it.
+let countryPinned = false;
 
 let NAV = null;      // chapters: [{id, label, color, pages: [{id, title}]}]
 let PAGES = null;    // id -> {title, subtitle, render(), load()}
@@ -13,11 +19,13 @@ export function boot(nav, pages) {
   NAV = nav; PAGES = pages;
   buildSidebar();
   buildCountrySelect();
+  buildCompareSelect();
   // mobile: hamburger slides the sidebar in/out; navigating closes it
   const btn = document.getElementById('btnMenu');
   if (btn) btn.addEventListener('click', () => document.body.classList.toggle('nav-open'));
   window.addEventListener('hashchange', route);
   route();
+  geolocateDefault();
 }
 
 // Hash format: #/PAGE or #/PAGE/COUNTRY (e.g. #/A1/DEU) — country makes links shareable.
@@ -25,10 +33,13 @@ function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   const id = parts[0] || 'overview';
   const country = parts[1];
-  if (country && AREA_NAMES[country] && country !== state.country) {
-    state.country = country;
-    const sel = document.getElementById('selCountry');
-    if (sel) sel.value = country;
+  if (country && AREA_NAMES[country]) {
+    countryPinned = true;                       // explicit choice in the URL wins over geo-IP
+    if (country !== state.country) {
+      state.country = country;
+      const sel = document.getElementById('selCountry');
+      if (sel) sel.value = country;
+    }
   }
   goPage(PAGES[id] ? id : 'overview', false);
 }
@@ -103,9 +114,11 @@ function buildSidebar() {
       <input id="navFilter" type="search" placeholder="Find an indicator…" autocomplete="off">
     </div>
     <div class="nav-item nav-overview" data-page="overview">
-      <span class="nav-badge" style="--ch-color:#003865">⌂</span>Overview</div>` +
+      <span class="nav-badge" style="--ch-color:#003865">⌂</span>Overview</div>
+    <div class="nav-item nav-overview" data-page="profile">
+      <span class="nav-badge" style="--ch-color:#E87722">★</span>Country Profile</div>` +
     NAV.map(ch => `
-    <div class="nav-group open" id="grp-${ch.id}">
+    <div class="nav-group" id="grp-${ch.id}">
       <div class="nav-chapter" data-ch="${ch.id}">
         <span class="nav-badge" style="--ch-color:${ch.color}">${ch.id}</span>
         <span class="nav-chlabel">${ch.label}</span>
@@ -142,8 +155,9 @@ function buildSidebar() {
       grp.style.display = anyVisible ? '' : 'none';
       if (q && anyVisible) grp.classList.add('open');
     });
-    const ov = document.querySelector('.nav-overview');
-    ov.style.display = !q || 'overview'.includes(q) ? '' : 'none';
+    document.querySelectorAll('.nav-overview').forEach(ov => {
+      ov.style.display = !q || ov.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
   });
 }
 
@@ -158,18 +172,50 @@ function syncSidebar(id) {
 function buildCountrySelect() {
   const sel = document.getElementById('selCountry');
   const entries = Object.entries(AREA_NAMES)
-    .filter(([c]) => !AVG_CODES.includes(c))
+    .filter(([c]) => isCountry(c))
     .sort((a, b) => a[1].localeCompare(b[1]));
   sel.innerHTML = entries.map(([c, n]) =>
     `<option value="${c}"${c === state.country ? ' selected' : ''}>${n}</option>`).join('');
   sel.addEventListener('change', () => {
     state.country = sel.value;
+    countryPinned = true;                        // user's choice wins over geo-IP
     // Reflect the country in the hash (shareable link); hashchange triggers reload.
     if (location.hash !== pageHash(state.page)) {
       location.hash = pageHash(state.page);
     } else {
       PAGES[state.page].load().catch(console.error);
     }
+  });
+}
+
+// Default the highlight country to the visitor's own country, once, unless the URL or
+// the user has already chosen one. Uses a free IP-geolocation API returning an ISO-3
+// country code; any failure (offline, blocked, rate-limited) silently keeps the default.
+async function geolocateDefault() {
+  if (countryPinned) return;
+  try {
+    const res = await fetch('https://ipapi.co/json/');
+    if (!res.ok) return;
+    const code = (await res.json()).country_code_iso3;
+    if (countryPinned || !code || !isCountry(code) || !AREA_NAMES[code] || code === state.country) return;
+    state.country = code;
+    const sel = document.getElementById('selCountry');
+    if (sel) sel.value = code;
+    PAGES[state.page].load().catch(console.error);
+  } catch { /* keep the built-in default country */ }
+}
+
+function buildCompareSelect() {
+  const sel = document.getElementById('selCompare');
+  if (!sel) return;
+  const entries = Object.entries(AREA_NAMES)
+    .filter(([c]) => isCountry(c))
+    .sort((a, b) => a[1].localeCompare(b[1]));
+  sel.innerHTML = '<option value="">— none —</option>' + entries.map(([c, n]) =>
+    `<option value="${c}">${n}</option>`).join('');
+  sel.addEventListener('change', () => {
+    state.country2 = sel.value || null;
+    PAGES[state.page].load().catch(console.error);
   });
 }
 
@@ -204,7 +250,14 @@ export function panel({ id, kicker, title, note, source, controls = '', tall = f
       <div class="chart-wrap"><canvas id="ch-${id}"></canvas></div>
       <div class="loading" id="ld-${id}"><div class="spinner"></div>Loading OECD data…</div>
     </div>
-    ${source ? `<div class="panel-src">Source: ${source}</div>` : ''}
+    <div class="panel-foot">
+      ${source ? `<div class="panel-src">Source: ${source}</div>` : '<div class="panel-src"></div>'}
+      <div class="panel-tools">
+        <button class="ptool" data-act="png" data-canvas="ch-${id}" title="Download chart as PNG">PNG</button>
+        <button class="ptool" data-act="csv" data-canvas="ch-${id}" title="Download plotted data as CSV">CSV</button>
+        <button class="ptool" data-act="link" data-canvas="ch-${id}" title="Copy link to this view">Link</button>
+      </div>
+    </div>
   </div>`;
 }
 

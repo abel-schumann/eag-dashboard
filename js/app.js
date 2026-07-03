@@ -1,6 +1,7 @@
 // Entry point: navigation map + page registry + boot.
 import { boot } from './ui.js';
 import { pages as overview } from './pages/overview.js';
+import { pages as profile } from './pages/profile.js';
 import { pages as chapterA } from './pages/chapterA.js';
 import { pages as chapterB } from './pages/chapterB.js';
 import { pages as chapterC } from './pages/chapterC.js';
@@ -39,6 +40,6 @@ const NAV = [
   ]},
 ];
 
-const PAGES = { ...overview, ...chapterA, ...chapterB, ...chapterC, ...chapterD };
+const PAGES = { ...overview, ...profile, ...chapterA, ...chapterB, ...chapterC, ...chapterD };
 
 boot(NAV, PAGES);

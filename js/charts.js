@@ -30,6 +30,11 @@ export function areaLabel(code) {
   return AREA_NAMES[code] || code;
 }
 
+/** Get the live Chart instance for a canvas (toolbar export). */
+export function getChart(canvasId) {
+  return _registry[canvasId] || null;
+}
+
 /** Destroy an existing Chart instance on a canvas (if any). */
 export function killChart(canvasId) {
   if (_registry[canvasId]) {
@@ -117,6 +122,7 @@ export function barH(canvasId, items, opts = {}) {
   const bgColors = codes.map(c => {
     if (AVG_CODES.includes(c)) return '#003865';
     if (c === state.country)   return '#E87722';
+    if (c === state.country2)  return '#00877A';
     return opts.color ?? '#B9D6EE';
   });
 
@@ -172,7 +178,8 @@ export function barH(canvasId, items, opts = {}) {
           grid: { display: false },
           ticks: {
             font(ctx) {
-              return codes[ctx.index] === state.country
+              const c = codes[ctx.index];
+              return c === state.country || c === state.country2
                 ? { size: 11.5, weight: '700' }
                 : { size: 11.5, weight: '400' };
             },
@@ -350,6 +357,38 @@ export function stackedH(canvasId, labels, series, opts = {}) {
   return chart;
 }
 
+// Event markers drawn on time-series charts (year -> label).
+const EVENT_YEARS = { '2008': 'Financial crisis', '2020': 'COVID-19' };
+
+const eventMarkers = {
+  id: 'eventMarkers',
+  afterDatasetsDraw(chart) {
+    const xs = chart.scales.x;
+    const ys = chart.scales.y;
+    if (!xs || !ys) return;
+    const ctx = chart.ctx;
+    chart.data.labels.forEach((lab, i) => {
+      const name = EVENT_YEARS[lab];
+      if (!name) return;
+      const x = xs.getPixelForValue(i);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(109,110,113,0.45)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, ys.top);
+      ctx.lineTo(x, ys.bottom);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#6D6E71';
+      ctx.font = "10px 'Source Sans 3', sans-serif";
+      ctx.textAlign = 'left';
+      ctx.fillText(name, x + 4, ys.top + 10);
+      ctx.restore();
+    });
+  },
+};
+
 // ── line ─────────────────────────────────────────────────────────
 /**
  * Line / time-series chart.
@@ -388,6 +427,7 @@ export function line(canvasId, labels, series, opts = {}) {
 
   const chart = new Chart(canvas, {
     type: 'line',
+    plugins: [eventMarkers],
     data: { labels, datasets },
     options: baseOptions({
       plugins: {
@@ -435,3 +475,57 @@ export function line(canvasId, labels, series, opts = {}) {
   _registry[canvasId] = chart;
   return chart;
 }
+
+
+// ── Panel toolbar (PNG / CSV / copy-link) ───────────────────────
+// Delegated here because this module owns the chart registry.
+function downloadBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.ptool');
+  if (!btn) return;
+  const canvasId = btn.dataset.canvas;
+  const chart = _registry[canvasId];
+  const act = btn.dataset.act;
+
+  if (act === 'link') {
+    navigator.clipboard.writeText(location.href).then(() => {
+      const old = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = old; }, 1200);
+    });
+    return;
+  }
+  if (!chart) return;
+
+  if (act === 'png') {
+    // draw on a white background (chart canvas is transparent)
+    const src = chart.canvas;
+    const c = document.createElement('canvas');
+    c.width = src.width; c.height = src.height;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(src, 0, 0);
+    c.toBlob(b => downloadBlob(b, `oecd-eag-${canvasId.replace(/^ch-/, '')}.png`));
+    return;
+  }
+  if (act === 'csv') {
+    const labels = chart.data.labels || [];
+    const ds = chart.data.datasets || [];
+    const head = ['label', ...ds.map(d => `"${(d.label || 'value').replace(/"/g, '""')}"`)];
+    const lines = [head.join(',')];
+    labels.forEach((lab, i) => {
+      lines.push([`"${String(lab).replace(/"/g, '""')}"`,
+        ...ds.map(d => d.data[i] ?? '')].join(','));
+    });
+    downloadBlob(new Blob([lines.join('\n')], { type: 'text/csv' }),
+      `oecd-eag-${canvasId.replace(/^ch-/, '')}.csv`);
+  }
+});

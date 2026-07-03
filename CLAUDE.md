@@ -7,10 +7,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 A zero-build, static web dashboard for the OECD's *Education at a Glance* (EAG), fetching all
 data live from the OECD SDMX API (agency `OECD.EDU.IMEP`). ES modules, Chart.js 4 from CDN, no
 package.json, no bundler, no tests. `eag_dashboard.html` is an older single-file prototype kept
-for reference — the real app is `index.html` + `js/` + `css/`. `v2/` is the **Companion
-Edition**: a full copy with extra features (country profile page, compare-with country,
-PNG/CSV export, trend event markers) kept separate so both versions can be compared
-(`/` vs `/v2/`). Fixes to shared code must be applied to both copies.
+for reference — the real app is `index.html` + `js/` + `css/`.
+
+There is a single edition (there used to be a `v2/` "Companion Edition"; it was promoted to
+the root and is now the only version). It includes: a **Country Profile** page (`js/pages/
+profile.js`, automated country note with ranks/sparklines/narrative/nearest-neighbours), a
+**compare-with** second country (`state.country2`, teal in every bar chart), a per-panel
+**PNG/CSV/copy-link toolbar** (`.ptool` buttons in `ui.js` panel(), handled in `charts.js`),
+**event markers** (2008/COVID) on time-series charts, and IP-based default country
+(`geolocateDefault()` in `ui.js`, `ipapi.co`, guarded by `countryPinned`).
 
 ## Running it
 

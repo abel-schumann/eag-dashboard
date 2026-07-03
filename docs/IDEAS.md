@@ -31,7 +31,8 @@ into my briefing/article?"
 | 19 | Indicator watchlist with change-since-last-visit | ★ | M | no — localStorage niche |
 | 20 | Presentation mode (full-screen chart) | ★ | M | no |
 
-## What gets built (the "Companion Edition", saved separately in `v2/`)
+## What was built (originally a separate `v2/` "Companion Edition", now promoted to the
+## root as the single edition — the user preferred it and dropped the original)
 
 1. **Country Profile** (new top nav entry): ~12 headline indicators per country —
    latest value + year, OECD average, rank chip ("7th of 38"), 10-year sparkline, and a
@@ -56,5 +57,4 @@ automated country note); 17 and 6 are small in code but multiply the value of ev
 existing chart; 10 and 18 are cheap delight. Everything else stays on the list above
 for future rounds.
 
-Both editions share the same data layer; the enhanced edition lives in `v2/` so the two
-can be compared side by side: `http://localhost:8000/` vs `http://localhost:8000/v2/`.
+These features now ship in the single edition served at `http://localhost:8000/`.

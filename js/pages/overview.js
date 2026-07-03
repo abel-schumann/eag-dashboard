@@ -21,6 +21,21 @@ export const pages = {
       'browse indicators by chapter in the sidebar.',
     render() {
       return `
+      <div class="qchips">
+        <span class="qc-lead">I want to know…</span>
+        ${[
+          ['How educated are adults?', 'A1'],
+          ['Do graduates earn more?', 'A4'],
+          ['How many young people are NEET?', 'A2'],
+          ['What does a student cost?', 'C1'],
+          ['Who pays for education?', 'C3'],
+          ['How much do teachers earn?', 'D3'],
+          ['How big are classes?', 'D1'],
+          ['What do students study?', 'B4'],
+          ['How international are universities?', 'B5'],
+          ['How long is the school year?', 'D6'],
+        ].map(([q, pg]) => `<button class="qchip" onclick="_goPage('${pg}')">${q}</button>`).join('')}
+      </div>
       <div class="stat-row">
         ${statCardHtml('st-tert', 'Tertiary attainment', 'of 25-34 year-olds, highlight country', '#0070CC')}
         ${statCardHtml('st-neet', 'NEET rate', '18-24 year-olds not in employment, education or training', '#00877A')}
