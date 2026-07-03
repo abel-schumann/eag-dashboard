@@ -7,7 +7,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 A zero-build, static web dashboard for the OECD's *Education at a Glance* (EAG), fetching all
 data live from the OECD SDMX API (agency `OECD.EDU.IMEP`). ES modules, Chart.js 4 from CDN, no
 package.json, no bundler, no tests. `eag_dashboard.html` is an older single-file prototype kept
-for reference — the real app is `index.html` + `js/` + `css/`.
+for reference — the real app is `index.html` + `js/` + `css/`. `v2/` is the **Companion
+Edition**: a full copy with extra features (country profile page, compare-with country,
+PNG/CSV export, trend event markers) kept separate so both versions can be compared
+(`/` vs `/v2/`). Fixes to shared code must be applied to both copies.
 
 ## Running it
 
@@ -19,6 +22,17 @@ python -m http.server 8000   # then open http://localhost:8000/
 
 Debugging surface: browser devtools console — every SDMX fetch is logged with the `[sdmx]`
 prefix (flow key, full URL, row count).
+
+Query audit: `python tools/audit_pages.py [--live]` statically validates every `fetchData`
+call against the catalog (unknown flows/dims/codes, unpinned multi-code dims) and with
+`--live` fetches each resolved query (incl. every toggle option) flagging zero-row results.
+The OECD API rate-limits hard: ~50 quick requests then long 429 blocks — pace ≥2 s/query,
+back off ≥90 s, and expect a burst (audit run, agent spot-checks, browser session) to poison
+the limiter for many minutes. Positives cache in `tools/.live_cache.json`.
+
+Headless visual checks: `.verify/` has a Chrome rig — see `.verify/drive.html` (same-origin
+iframe harness driven via `chrome --headless=new --dump-dom`; use `--timeout=NNNNN` for real
+waits, NOT `--virtual-time-budget`, which outruns real network fetches).
 
 ## Architecture
 
@@ -66,5 +80,6 @@ Read `docs/PLAN.md` first — it is the authoritative architecture and page map.
 
 ## Repo layout note
 
-The git repository root is the parent directory (`claude_projects`) and contains unrelated
-projects. This dashboard is the `EAG-dashboard/` subdirectory. Scope commits to it.
+The git repository root is this directory (`EAG-dashboard`). `.claude/` is gitignored.
+PowerShell 5.1 mangles multi-line `git commit -m` with embedded quotes — commit via the
+Bash tool with a heredoc.
