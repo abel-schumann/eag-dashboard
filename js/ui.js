@@ -219,6 +219,14 @@ function buildCompareSelect() {
   });
 }
 
+// Clear the compare country (used by the profile page's compare banner).
+window._clearCompare = () => {
+  state.country2 = null;
+  const sel = document.getElementById('selCompare');
+  if (sel) sel.value = '';
+  PAGES[state.page].load().catch(console.error);
+};
+
 // Toggle-button group helper: pbtn('A1-view','stacked',this)
 window._pbtn = (key, value, btn) => {
   btn.closest('.pbtn-group').querySelectorAll('.pbtn')

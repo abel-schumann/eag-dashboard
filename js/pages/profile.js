@@ -294,6 +294,18 @@ export const pages = {
       loader(id, true);
       document.getElementById('pf-title').textContent =
         areaLabel(state.country) + (state.country2 ? ` — compared with ${areaLabel(state.country2)}` : '');
+      // Compare banner: an active status when comparing, otherwise a visible prompt so the
+      // "Compare with" control (top bar) is easy to discover from this page.
+      const head = document.getElementById('pf-head');
+      if (head) {
+        head.className = 'pf-head pf-compare-banner' + (state.country2 ? ' is-on' : '');
+        head.innerHTML = state.country2
+          ? `<span class="pf-cmp-dot"></span>Comparing <strong>${areaLabel(state.country)}</strong>
+             with <strong>${areaLabel(state.country2)}</strong> — every card shows both.
+             <button class="pf-cmp-clear" onclick="_clearCompare()">Clear</button>`
+          : `<span class="pf-cmp-dot"></span>Add a second country with
+             <strong>“Compare with”</strong> in the bar above to see the two side by side on every indicator.`;
+      }
       try {
         const settled = await Promise.allSettled(
           INDICATORS.map(ind => fetchData(ind.flow, ind.filters, { start: '2005' })));

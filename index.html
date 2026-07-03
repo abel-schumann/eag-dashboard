@@ -27,10 +27,14 @@
 </header>
 
 <div class="cbar">
-  <label class="cbar-label" for="selCountry">Highlight country</label>
-  <select id="selCountry" class="cbar-select"></select>
-  <label class="cbar-label cbar-label2" for="selCompare">Compare with</label>
-  <select id="selCompare" class="cbar-select"></select>
+  <div class="cbar-ctl cbar-highlight">
+    <label class="cbar-label" for="selCountry"><span class="cbar-dot cbar-dot-hl"></span>Highlight country</label>
+    <select id="selCountry" class="cbar-select"></select>
+  </div>
+  <div class="cbar-ctl cbar-compare">
+    <label class="cbar-label" for="selCompare"><span class="cbar-dot cbar-dot-cmp"></span>Compare with</label>
+    <select id="selCompare" class="cbar-select"></select>
+  </div>
   <div class="cbar-hint">Both highlighted in every chart · see them side by side on the Country Profile</div>
 </div>
 

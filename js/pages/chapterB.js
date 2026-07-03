@@ -396,18 +396,18 @@ export const pages = {
   B4: {
     title: 'What Students Study',
     subtitle: 'What do students study at tertiary level, and how does gender shape those choices? ' +
-      'See the distribution of new entrants and graduates by broad field, and compare the share of women ' +
-      'entering each field across countries.',
+      'See the distribution of enrolled students, new entrants and graduates by broad field, ' +
+      'and compare the share of women entering each field across countries.',
     render() {
       return `
       ${panel({
         id: 'b4-field', kicker: 'Field Distribution',
         title: 'Tertiary students by field of study — highlight country vs OECD',
-        note: 'Share of new entrants or graduates in each broad field, all tertiary levels (%)',
-        source: SRC + ' — field_share / grad_field',
+        note: 'Share of enrolled students, new entrants or graduates in each broad field, all tertiary levels (%)',
+        source: SRC + ' — grad_field',
         controls: pbtnGroup('b4-field-measure',
-          [['NENT', 'New entrants'], ['GRAD', 'Graduates']],
-          'NENT'),
+          [['ENRL', 'Enrolled'], ['NENT', 'New entrants'], ['GRAD', 'Graduates']],
+          'ENRL'),
       })}
       ${panel({
         id: 'b4-gender', kicker: 'Gender & Field',
@@ -426,153 +426,58 @@ export const pages = {
       const id = 'b4-field';
       loader(id, true);
       try {
-        const measure = param('b4-field-measure', 'NENT');
+        // grad_field ("Distribution of enrolled students, new entrants and graduates by
+        // field") carries a real SEX total (_T), so we read the total distribution
+        // directly. MEASURE toggles between enrolled students / new entrants / graduates.
+        // (The earlier version averaged the female and male share from field_share, which
+        // has no total — that only equals the true total when the sexes are equal in size,
+        // so it produced wrong field shares. grad_field fixes this.)
+        const measure = param('b4-field-measure', 'ENRL');
+        const rows = await fetchData('grad_field', {
+          REF_AREA: [state.country, 'OECD'],
+          EDUCATION_LEV: 'ISCED11_5T8',
+          MEASURE: measure,
+          MOBILITY: '_T',
+          SEX: '_T',
+        }, { start: '2015' });
 
-        if (measure === 'GRAD') {
-          // grad_field: MEASURE:GRAD, EDUCATION_LEV:ISCED11_5T8, MOBILITY:_T, SEX:_T
-          // EDUCATION_FIELD (13) — wildcard to get all fields; exclude _TX_U, F05T07, F00
-          // Fetch for highlight country and OECD together
-          const rows = await fetchData('grad_field', {
-            REF_AREA: [state.country, 'OECD'],
-            EDUCATION_LEV: 'ISCED11_5T8',
-            MEASURE: 'GRAD',
-            MOBILITY: '_T',
-            SEX: '_T',
-          }, { start: '2015' });
-
-          // Build per-area, per-field latest row maps
-          // Exclude _TX_U (total=100%), F05T07 (STEM aggregate), F00 (generic/catch-all)
-          const byFieldCty  = new Map();
-          const byFieldOecd = new Map();
-          for (const r of rows) {
-            const fld = r.EDUCATION_FIELD;
-            if (!fld || fld === '_TX_U' || fld === 'F05T07' || fld === 'F00') continue;
-            if (r.REF_AREA === state.country) {
-              const prev = byFieldCty.get(fld);
-              if (!prev || r.TIME_PERIOD > prev.TIME_PERIOD) byFieldCty.set(fld, r);
-            } else if (r.REF_AREA === 'OECD') {
-              const prev = byFieldOecd.get(fld);
-              if (!prev || r.TIME_PERIOD > prev.TIME_PERIOD) byFieldOecd.set(fld, r);
-            }
-          }
-
-          const allFields = [...new Set([...byFieldCty.keys(), ...byFieldOecd.keys()])];
-          if (!allFields.length) {
-            error(id, 'No graduate field-of-study data for ' + areaLabel(state.country));
-            return;
-          }
-
-          const fieldLabel = fld => {
-            const r = byFieldCty.get(fld) || byFieldOecd.get(fld);
-            return r ? (r.EDUCATION_FIELD_LABEL || fld) : fld;
-          };
-
-          const filteredFields = allFields
-            .sort((a, b) => (val(byFieldCty.get(b)) || 0) - (val(byFieldCty.get(a)) || 0));
-
-          const labels      = filteredFields.map(fieldLabel);
-          const countryData = filteredFields.map(fld => val(byFieldCty.get(fld)));
-          const oecdData    = filteredFields.map(fld => val(byFieldOecd.get(fld)));
-          const hasOecd     = oecdData.some(v => v != null);
-
-          const series = [{ label: areaLabel(state.country), data: countryData, color: '#E87722' }];
-          if (hasOecd) series.push({ label: 'OECD average', data: oecdData, color: '#003865' });
-
-          groupedH('ch-' + id, labels, series, { unit: '%', decimals: 1 });
-
-        } else {
-          // NENT view — field_share: SEX only has F and M (no _T total)
-          // EDUCATION_LEV:ISCED11_5T8, MEASURE:NENT, MOBILITY:_T
-          // Fetch both sexes and compute (F+M)/2 average as a proxy for total distribution
-          const [rF, rM] = await Promise.all([
-            fetchData('field_share', {
-              REF_AREA: [state.country, 'OECD'],
-              EDUCATION_LEV: 'ISCED11_5T8',
-              MEASURE: 'NENT',
-              MOBILITY: '_T',
-              SEX: 'F',
-            }, { start: '2015' }),
-            fetchData('field_share', {
-              REF_AREA: [state.country, 'OECD'],
-              EDUCATION_LEV: 'ISCED11_5T8',
-              MEASURE: 'NENT',
-              MOBILITY: '_T',
-              SEX: 'M',
-            }, { start: '2015' }),
-          ]);
-
-          // Build per-field latest values for highlight country
-          const byFieldF = new Map();
-          for (const r of rF) {
-            if (r.REF_AREA !== state.country) continue;
-            const fld = r.EDUCATION_FIELD;
-            if (!fld || fld === '_T') continue;
-            const prev = byFieldF.get(fld);
-            if (!prev || r.TIME_PERIOD > prev.TIME_PERIOD) byFieldF.set(fld, r);
-          }
-          const byFieldM = new Map();
-          for (const r of rM) {
-            if (r.REF_AREA !== state.country) continue;
-            const fld = r.EDUCATION_FIELD;
-            if (!fld || fld === '_T') continue;
-            const prev = byFieldM.get(fld);
-            if (!prev || r.TIME_PERIOD > prev.TIME_PERIOD) byFieldM.set(fld, r);
-          }
-
-          // OECD comparison
-          const byFieldF_oecd = new Map();
-          for (const r of rF) {
-            if (r.REF_AREA !== 'OECD') continue;
-            const fld = r.EDUCATION_FIELD;
-            if (!fld || fld === '_T') continue;
-            const prev = byFieldF_oecd.get(fld);
-            if (!prev || r.TIME_PERIOD > prev.TIME_PERIOD) byFieldF_oecd.set(fld, r);
-          }
-          const byFieldM_oecd = new Map();
-          for (const r of rM) {
-            if (r.REF_AREA !== 'OECD') continue;
-            const fld = r.EDUCATION_FIELD;
-            if (!fld || fld === '_T') continue;
-            const prev = byFieldM_oecd.get(fld);
-            if (!prev || r.TIME_PERIOD > prev.TIME_PERIOD) byFieldM_oecd.set(fld, r);
-          }
-
-          const allFields = [...new Set([...byFieldF.keys(), ...byFieldM.keys()])];
-          if (!allFields.length) {
-            error(id, 'No field-of-study data for ' + areaLabel(state.country));
-            return;
-          }
-
-          // Average (F+M)/2 share per field — each sex sums to 100 within the sex subgroup
-          const avg = (fMap, mMap, fld) => {
-            const f = val(fMap.get(fld));
-            const m = val(mMap.get(fld));
-            if (f == null && m == null) return null;
-            if (f == null) return m;
-            if (m == null) return f;
-            return (f + m) / 2;
-          };
-
-          const fieldLabel = fld => {
-            const r = byFieldF.get(fld) || byFieldM.get(fld);
-            return r ? (r.EDUCATION_FIELD_LABEL || fld) : fld;
-          };
-
-          const filteredFields = allFields
-            .filter(fld => fld !== 'F05T07')
-            .sort((a, b) => (avg(byFieldF, byFieldM, b) || 0) - (avg(byFieldF, byFieldM, a) || 0));
-
-          const labels      = filteredFields.map(fieldLabel);
-          const countryData = filteredFields.map(fld => avg(byFieldF, byFieldM, fld));
-          const oecdData    = filteredFields.map(fld => avg(byFieldF_oecd, byFieldM_oecd, fld));
-          const hasOecd     = oecdData.some(v => v != null);
-
-          const series = [{ label: areaLabel(state.country), data: countryData, color: '#E87722' }];
-          if (hasOecd) series.push({ label: 'OECD average', data: oecdData, color: '#003865' });
-
-          groupedH('ch-' + id, labels, series, { unit: '%', decimals: 1 });
+        // Keep broad fields only; drop _TX_U (=100% total), F05T07 (STEM aggregate) and
+        // F00 (generic/undefined), which would double-count within the distribution.
+        const byFieldCty  = new Map();
+        const byFieldOecd = new Map();
+        for (const r of rows) {
+          const fld = r.EDUCATION_FIELD;
+          if (!fld || fld === '_TX_U' || fld === 'F05T07' || fld === 'F00') continue;
+          if (val(r) == null) continue;
+          const map = r.REF_AREA === state.country ? byFieldCty
+                    : r.REF_AREA === 'OECD' ? byFieldOecd : null;
+          if (!map) continue;
+          const prev = map.get(fld);
+          if (!prev || r.TIME_PERIOD > prev.TIME_PERIOD) map.set(fld, r);
         }
 
+        const allFields = [...new Set([...byFieldCty.keys(), ...byFieldOecd.keys()])];
+        if (!allFields.length) {
+          error(id, 'No field-of-study data for ' + areaLabel(state.country));
+          return;
+        }
+
+        const fieldLabel = fld => {
+          const r = byFieldCty.get(fld) || byFieldOecd.get(fld);
+          return r ? (r.EDUCATION_FIELD_LABEL || fld) : fld;
+        };
+        const filteredFields = allFields
+          .sort((a, b) => (val(byFieldCty.get(b)) || 0) - (val(byFieldCty.get(a)) || 0));
+
+        const labels      = filteredFields.map(fieldLabel);
+        const countryData = filteredFields.map(fld => val(byFieldCty.get(fld)));
+        const oecdData    = filteredFields.map(fld => val(byFieldOecd.get(fld)));
+        const hasOecd     = oecdData.some(v => v != null);
+
+        const series = [{ label: areaLabel(state.country), data: countryData, color: '#E87722' }];
+        if (hasOecd) series.push({ label: 'OECD average', data: oecdData, color: '#003865' });
+
+        groupedH('ch-' + id, labels, series, { unit: '%', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
     },
