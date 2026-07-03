@@ -10,7 +10,7 @@ const NAV = [
   { id: 'A', label: 'Education Outcomes & Earnings', color: '#0070CC', pages: [
     { id: 'A1', title: 'Educational Attainment' },
     { id: 'A2', title: 'Transition to Work (NEET)' },
-    { id: 'A3', title: 'Employment & Unemployment' },
+    { id: 'A3', title: 'Labour Market Outcomes' },
     { id: 'A4', title: 'Earnings Advantage' },
     { id: 'A5', title: 'Outcomes by Field of Study' },
     { id: 'A6', title: 'Equity in Outcomes' },
@@ -19,7 +19,7 @@ const NAV = [
     { id: 'B1', title: 'Enrolment Across the Life Course' },
     { id: 'B2', title: 'Upper Secondary & VET' },
     { id: 'B3', title: 'Tertiary Entry & Profile' },
-    { id: 'B4', title: 'Fields of Study' },
+    { id: 'B4', title: 'What Students Study' },
     { id: 'B5', title: 'International Student Mobility' },
   ]},
   { id: 'C', label: 'Financial Resources', color: '#E87722', pages: [

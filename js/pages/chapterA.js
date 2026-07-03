@@ -267,7 +267,7 @@ export const pages = {
   // ── A3: Employment & Unemployment ─────────────────────────────────────────
 
   A3: {
-    title: 'Employment & Unemployment',
+    title: 'Labour Market Outcomes',
     subtitle: 'Does education pay off in the labour market? ' +
       'Compare employment, unemployment, participation and inactivity rates for adults ' +
       'at each level of qualification, and filter by gender.',

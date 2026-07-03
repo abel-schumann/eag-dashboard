@@ -13,6 +13,7 @@
 <body>
 
 <header class="hdr">
+  <button class="hdr-menu" id="btnMenu" aria-label="Toggle navigation">☰</button>
   <span class="hdr-logo">OECD</span>
   <div class="hdr-sep"></div>
   <div class="hdr-brand">
@@ -33,7 +34,16 @@
 
 <div class="shell">
   <nav class="sidebar" id="nav"></nav>
-  <main class="main" id="main"></main>
+  <main class="main" id="main">
+    <footer class="main-ftr" id="main-ftr">
+      <div class="mf-brand">OECD · Education at a Glance — Interactive Dashboard</div>
+      <div class="mf-note">All figures are queried live from the
+        <a href="https://data-explorer.oecd.org" target="_blank" rel="noopener">OECD Data Explorer</a>
+        (SDMX API, agency OECD.EDU.IMEP). Unofficial companion to the annual
+        <em>Education at a Glance</em> publication; values may differ from the printed edition
+        where data have been revised.</div>
+    </footer>
+  </main>
 </div>
 
 <script type="module" src="js/app.js"></script>

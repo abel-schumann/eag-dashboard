@@ -394,7 +394,7 @@ export const pages = {
   // ── B4: Fields of Study ───────────────────────────────────────────────────
 
   B4: {
-    title: 'Fields of Study',
+    title: 'What Students Study',
     subtitle: 'What do students study at tertiary level, and how does gender shape those choices? ' +
       'See the distribution of new entrants and graduates by broad field, and compare the share of women ' +
       'entering each field across countries.',

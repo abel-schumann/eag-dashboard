@@ -217,7 +217,7 @@ export const pages = {
         ${panel({
           id: 'd3-staRel', kicker: 'Statutory vs Graduates',
           title: 'Statutory teacher pay relative to tertiary-educated workers',
-          note: 'Ratio vs full-time, full-year tertiary graduates; most prevalent qualification at career stage',
+          note: 'Ratio vs full-time, full-year tertiary graduates; teachers with 15 years of experience',
           source: SRC + ' — sal_sta_rel',
           controls: pbtnGroup('d3-staRel-lev',
             [
@@ -225,10 +225,7 @@ export const pages = {
               ['ISCED11_24', 'Lower secondary'],
               ['ISCED11_34', 'Upper secondary'],
             ],
-            'ISCED11_24') +
-            pbtnGroup('d3-staRel-exp',
-              [['EXP0', 'Starting'], ['EXP15', 'After 15 years'], ['EXPMAX', 'Top of scale']],
-              'EXP15'),
+            'ISCED11_24'),
         })}
         ${panel({
           id: 'd3-chg', kicker: 'Career Trajectory',
@@ -369,16 +366,16 @@ export const pages = {
       loader(id, true);
       try {
         const lev = param('d3-staRel-lev', 'ISCED11_24');
-        const exp = param('d3-staRel-exp', 'EXP15');
-        // sal_sta_rel: PERS_QUAL_LEV (2: TYP/TYP_EXP) — TYP_EXP has data; TYP returns no records
+        // sal_sta_rel: PERS_QUAL_LEV (2: TYP/TYP_EXP) — TYP_EXP has data; TYP returns no records.
+        // PERS_EXP_LEV: only EXP15 has data across all levels (EXP0/EXP10 empty everywhere,
+        // EXPMAX secondary-only — verified live), so no experience toggle.
         // MEASURE (2) — pin SAL_STA_REL_TER; UNIT_MEASURE (2) — pin FCTR_EARN_FT_TER
-        // STATISTICAL_OPERATION: [pinned] OBS; INST_TYPE_EDU: [pinned]; PERS_TYPE: [pinned]
         const rows = await fetchData('sal_sta_rel', {
           MEASURE: 'SAL_STA_REL_TER',
           UNIT_MEASURE: 'FCTR_EARN_FT_TER',
           EDUCATION_LEV: lev,
           PERS_QUAL_LEV: 'TYP_EXP',
-          PERS_EXP_LEV: exp,
+          PERS_EXP_LEV: 'EXP15',
         }, { start: '2015' });
         const latest = latestByArea(rows);
         const items  = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));

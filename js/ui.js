@@ -13,6 +13,9 @@ export function boot(nav, pages) {
   NAV = nav; PAGES = pages;
   buildSidebar();
   buildCountrySelect();
+  // mobile: hamburger slides the sidebar in/out; navigating closes it
+  const btn = document.getElementById('btnMenu');
+  if (btn) btn.addEventListener('click', () => document.body.classList.toggle('nav-open'));
   window.addEventListener('hashchange', route);
   route();
 }
@@ -43,7 +46,11 @@ export function goPage(id, push = true) {
     el = document.createElement('section');
     el.id = 'page-' + id;
     el.className = 'page';
-    main.appendChild(el);
+    // chapter accent color cascades to panel kickers etc.
+    const ch = NAV.find(c => c.pages.some(pg => pg.id === id));
+    el.style.setProperty('--ch-color', ch ? ch.color : '#003865');
+    // keep the site footer as the last child of <main>
+    main.insertBefore(el, document.getElementById('main-ftr'));
   }
   if (!rendered.has(id)) {
     const p = PAGES[id];
@@ -111,7 +118,11 @@ function buildSidebar() {
 
   nav.addEventListener('click', e => {
     const item = e.target.closest('.nav-item');
-    if (item) { goPage(item.dataset.page); return; }
+    if (item) {
+      goPage(item.dataset.page);
+      document.body.classList.remove('nav-open');
+      return;
+    }
     const ch = e.target.closest('.nav-chapter');
     if (ch) ch.parentElement.classList.toggle('open');
   });

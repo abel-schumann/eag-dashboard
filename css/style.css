@@ -55,6 +55,20 @@ body {
   flex-shrink: 0;
 }
 
+/* Hamburger — only shown on narrow screens */
+.hdr-menu {
+  display: none;
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 4px;
+  color: #fff;
+  font-size: 16px;
+  line-height: 1;
+  padding: 5px 9px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
 .hdr-sep {
   width: 1px;
   height: 28px;
@@ -392,16 +406,17 @@ body {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;          /* pages with two toggle groups wrap gracefully */
   padding: 16px 20px 8px;
-  gap: 12px;
+  gap: 8px 12px;
 }
 
 .panel-head > div:first-child { flex: 1; min-width: 0; }
 
 .panel-kicker {
   font-size: 10.5px;
-  font-weight: 600;
-  color: var(--grey);
+  font-weight: 700;
+  color: var(--ch-color, var(--grey));
   text-transform: uppercase;
   letter-spacing: 0.1em;
   margin-bottom: 2px;
@@ -554,6 +569,8 @@ body {
   color: var(--oecd-blue);
   line-height: 1.1;
   margin-bottom: 4px;
+  font-feature-settings: 'tnum';
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-sub {
@@ -614,6 +631,43 @@ body {
 .page.active { display: block; }
 
 /* ================================================================
+   SITE FOOTER  (.main-ftr — scrolls with page content)
+   ================================================================ */
+.main-ftr {
+  margin-top: 8px;
+  padding: 18px 4px 6px;
+  border-top: 1px solid var(--border);
+}
+
+.mf-brand {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--oecd-blue);
+  letter-spacing: 0.03em;
+  margin-bottom: 4px;
+}
+
+.mf-note {
+  font-size: 12px;
+  color: #8493A0;
+  max-width: 90ch;
+  line-height: 1.5;
+}
+
+.mf-note a { color: var(--bright); text-decoration: none; }
+.mf-note a:hover { text-decoration: underline; }
+
+/* ================================================================
+   FOCUS & SELECTION
+   ================================================================ */
+:focus-visible {
+  outline: 2px solid var(--bright);
+  outline-offset: 1px;
+}
+
+::selection { background: #CFE3F5; }
+
+/* ================================================================
    SCROLLBARS  (WebKit)
    ================================================================ */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -640,4 +694,38 @@ body {
   .main { padding: 16px; }
 
   .hdr-src { display: none; }
+
+  /* Off-canvas sidebar with hamburger toggle */
+  .hdr-menu { display: inline-block; }
+
+  .sidebar {
+    position: fixed;
+    top: 104px;
+    bottom: 0;
+    left: 0;
+    width: 280px;
+    z-index: 98;
+    transform: translateX(-100%);
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+  }
+
+  body.nav-open .sidebar {
+    transform: translateX(0);
+    box-shadow: 4px 0 18px rgba(16, 33, 49, 0.18);
+  }
+
+  .page-footnav { flex-direction: column; }
+  .fn-empty { display: none; }
+}
+
+/* ================================================================
+   PRINT
+   ================================================================ */
+@media print {
+  .hdr, .cbar, .sidebar, .page-footnav, .nav-search, .pbtn-group { display: none !important; }
+  .shell { margin-top: 0; height: auto; overflow: visible; }
+  .main { overflow: visible; padding: 0; }
+  body { background: #fff; }
+  .panel, .page-hdr, .stat-card { box-shadow: none; break-inside: avoid; }
+  .panel-grid { grid-template-columns: 1fr; }
 }

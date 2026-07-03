@@ -146,7 +146,7 @@ export function barH(canvasId, items, opts = {}) {
             label(ctx) {
               const v = ctx.parsed.x;
               if (v == null) return '—';
-              return v.toFixed(decimals) + (unit ? ' ' + unit : '');
+              return fmt(v, decimals) + (unit ? ' ' + unit : '');
             },
           },
         },
@@ -159,7 +159,7 @@ export function barH(canvasId, items, opts = {}) {
             font: { size: 11.5 },
             color: '#45525E',
             callback(v) {
-              return v + (unit ? ' ' + unit : '');
+              return Number(v).toLocaleString('en') + (unit ? ' ' + unit : '');
             },
           },
         },
@@ -236,7 +236,7 @@ export function groupedH(canvasId, labels, series, opts = {}) {
             label(ctx) {
               const v = ctx.parsed.x;
               if (v == null) return ctx.dataset.label + ': —';
-              return ctx.dataset.label + ': ' + v.toFixed(1) + (unit ? ' ' + unit : '');
+              return ctx.dataset.label + ': ' + fmt(v, 1) + (unit ? ' ' + unit : '');
             },
           },
         },
@@ -248,7 +248,7 @@ export function groupedH(canvasId, labels, series, opts = {}) {
           ticks: {
             font: { size: 11.5 },
             color: '#45525E',
-            callback(v) { return v + (unit ? ' ' + unit : ''); },
+            callback(v) { return Number(v).toLocaleString('en') + (unit ? ' ' + unit : ''); },
           },
         },
         y: {
@@ -316,7 +316,7 @@ export function stackedH(canvasId, labels, series, opts = {}) {
             label(ctx) {
               const v = ctx.parsed.x;
               if (v == null) return ctx.dataset.label + ': —';
-              return ctx.dataset.label + ': ' + v.toFixed(1) + (unit ? ' ' + unit : '');
+              return ctx.dataset.label + ': ' + fmt(v, 1) + (unit ? ' ' + unit : '');
             },
           },
         },
@@ -329,7 +329,7 @@ export function stackedH(canvasId, labels, series, opts = {}) {
           ticks: {
             font: { size: 11.5 },
             color: '#45525E',
-            callback(v) { return v + (unit ? ' ' + unit : ''); },
+            callback(v) { return Number(v).toLocaleString('en') + (unit ? ' ' + unit : ''); },
           },
         },
         y: {
@@ -404,7 +404,7 @@ export function line(canvasId, labels, series, opts = {}) {
             label(ctx) {
               const v = ctx.parsed.y;
               if (v == null) return ctx.dataset.label + ': —';
-              return ctx.dataset.label + ': ' + v.toFixed(1) + (unit ? ' ' + unit : '');
+              return ctx.dataset.label + ': ' + fmt(v, 1) + (unit ? ' ' + unit : '');
             },
           },
         },
@@ -420,7 +420,7 @@ export function line(canvasId, labels, series, opts = {}) {
           ticks: {
             font: { size: 11.5 },
             color: '#45525E',
-            callback(v) { return v + (unit ? ' ' + unit : ''); },
+            callback(v) { return Number(v).toLocaleString('en') + (unit ? ' ' + unit : ''); },
           },
         },
       },
