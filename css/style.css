@@ -853,23 +853,38 @@ body {
 
 .panel-foot .panel-src { border-top: none; flex: 1; }
 
-.panel-tools { display: flex; gap: 4px; padding-right: 12px; }
+.panel-tools { display: flex; align-items: center; gap: 6px; padding-right: 12px; }
 
-.ptool {
-  font-size: 10.5px;
-  font-weight: 600;
-  font-family: inherit;
-  letter-spacing: 0.04em;
+/* small "Download" lead-in so the export chips read clearly as a download control */
+.panel-tools::before {
+  content: 'Download';
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--grey);
-  background: none;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  padding: 2px 7px;
-  cursor: pointer;
-  transition: color 0.12s, border-color 0.12s;
+  margin-right: 2px;
 }
 
-.ptool:hover { color: var(--bright); border-color: var(--bright); }
+.ptool {
+  font-size: 11.5px;
+  font-weight: 700;
+  font-family: inherit;
+  letter-spacing: 0.03em;
+  color: var(--bright);
+  background: #EAF2FB;
+  border: 1px solid #CFE1F5;
+  border-radius: 4px;
+  padding: 4px 11px;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+/* download arrow on the file-export chips (not on the copy-link chip) */
+.ptool[data-act="png"]::before,
+.ptool[data-act="csv"]::before { content: '\2193\00A0'; }
+
+.ptool:hover { background: var(--bright); border-color: var(--bright); color: #fff; }
 
 /* ── Country Profile ── */
 .pf-grid {
