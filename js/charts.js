@@ -35,6 +35,51 @@ export function getChart(canvasId) {
   return _registry[canvasId] || null;
 }
 
+const HL_COLOR = '#E87722', CMP_COLOR = '#00877A', AXIS_COLOR = '#45525E';
+
+// Whether an axis category — given either as a country code (barH) or as a display
+// label (grouped/stacked pass area names) — is the highlight or the compare country.
+function emphasis(idOrLabel) {
+  const hl  = idOrLabel === state.country || idOrLabel === areaLabel(state.country);
+  const cmp = !!state.country2 &&
+    (idOrLabel === state.country2 || idOrLabel === areaLabel(state.country2));
+  return { hl: !!hl, cmp };
+}
+
+// Scriptable tick color/font that emphasise the highlight (orange) and compare (teal)
+// countries on a category axis. `get` maps a tick context to its code-or-label.
+const tickColor = get => ctx => {
+  const e = emphasis(get(ctx));
+  return e.hl ? HL_COLOR : e.cmp ? CMP_COLOR : AXIS_COLOR;
+};
+const tickFont = get => ctx => {
+  const e = emphasis(get(ctx));
+  return { size: 11.5, weight: e.hl || e.cmp ? '700' : '400' };
+};
+
+// Faint band behind the highlight/compare country's row. Grouped and stacked bars are
+// series-coloured (can't be recoloured per country), so this band is how the selected
+// country stays visible on those charts. Registered per-chart on grouped/stacked.
+const highlightBand = {
+  id: 'highlightBand',
+  beforeDatasetsDraw(chart) {
+    const y = chart.scales.y, x = chart.scales.x;
+    if (!y || !x) return;
+    const labels = chart.data.labels || [];
+    const band = y.height / Math.max(1, labels.length);
+    const ctx = chart.ctx;
+    labels.forEach((lab, i) => {
+      const e = emphasis(lab);
+      if (!e.hl && !e.cmp) return;
+      const yc = y.getPixelForValue(i);
+      ctx.save();
+      ctx.fillStyle = e.hl ? 'rgba(232,119,34,0.12)' : 'rgba(0,135,122,0.12)';
+      ctx.fillRect(x.left, yc - band / 2, x.right - x.left, band);
+      ctx.restore();
+    });
+  },
+};
+
 /** Destroy an existing Chart instance on a canvas (if any). */
 export function killChart(canvasId) {
   if (_registry[canvasId]) {
@@ -177,13 +222,8 @@ export function barH(canvasId, items, opts = {}) {
         y: {
           grid: { display: false },
           ticks: {
-            font(ctx) {
-              const c = codes[ctx.index];
-              return c === state.country || c === state.country2
-                ? { size: 11.5, weight: '700' }
-                : { size: 11.5, weight: '400' };
-            },
-            color: '#45525E',
+            color: tickColor(ctx => codes[ctx.index]),
+            font: tickFont(ctx => codes[ctx.index]),
           },
         },
       },
@@ -228,6 +268,7 @@ export function groupedH(canvasId, labels, series, opts = {}) {
 
   const chart = new Chart(canvas, {
     type: 'bar',
+    plugins: [highlightBand],
     data: { labels, datasets },
     options: baseOptions({
       indexAxis: 'y',
@@ -265,7 +306,10 @@ export function groupedH(canvasId, labels, series, opts = {}) {
         },
         y: {
           grid: { display: false },
-          ticks: { font: { size: 11.5 }, color: '#45525E' },
+          ticks: {
+            color: tickColor(ctx => labels[ctx.index]),
+            font: tickFont(ctx => labels[ctx.index]),
+          },
         },
       },
     }),
@@ -307,6 +351,7 @@ export function stackedH(canvasId, labels, series, opts = {}) {
 
   const chart = new Chart(canvas, {
     type: 'bar',
+    plugins: [highlightBand],
     data: { labels, datasets },
     options: baseOptions({
       indexAxis: 'y',
@@ -347,7 +392,10 @@ export function stackedH(canvasId, labels, series, opts = {}) {
         y: {
           stacked: true,
           grid: { display: false },
-          ticks: { font: { size: 11.5 }, color: '#45525E' },
+          ticks: {
+            color: tickColor(ctx => labels[ctx.index]),
+            font: tickFont(ctx => labels[ctx.index]),
+          },
         },
       },
     }),
