@@ -7,6 +7,9 @@
 # Audit tool transient outputs
 tools/.live_cache.json
 tools/live_audit_result.txt
+tools/chat_catalog_build.log
+tools/all_agencies_flows.xml
+tools/__pycache__/
 
 # OS / editor cruft
 Thumbs.db
