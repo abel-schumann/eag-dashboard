@@ -14,6 +14,22 @@ python -m http.server 8000
 
 Then open <http://localhost:8000/>.
 
+## Deploy on Cloudflare Pages (password-protected)
+
+The repo is ready for [Cloudflare Pages](https://pages.cloudflare.com/):
+
+1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git** and
+   select this repository.
+2. Build settings: **no framework preset, leave the build command empty, build output
+   directory `/`** (it's a static site — nothing to build).
+3. Deploy. Every request is gated by `functions/_middleware.js` (HTTP Basic Auth at the
+   edge): the browser prompts for credentials — **any username, password `eag-dashboard`**.
+
+To change or remove the password, edit `functions/_middleware.js` (the gate covers the
+`v3/` Data Finder edition on the same deployment too). Note this is a lightweight shared
+password kept in the repo — good for keeping a preview semi-private, not real user
+management. Local `python -m http.server` serving is unaffected (no password there).
+
 ## What's inside
 
 22 indicator pages across four EAG-inspired chapters, plus an overview:
