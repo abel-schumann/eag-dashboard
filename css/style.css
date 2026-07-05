@@ -220,8 +220,11 @@ body {
 
 .nav-search input::placeholder { color: #8493A0; }
 
-/* Overview item (styled like a chapter row) */
-.nav-overview {
+/* Overview / Country Profile items (styled like a chapter row).
+   These rows carry both `nav-item` and `nav-overview`; the compound selector
+   outranks the later `.nav-item` rule so its 46px indent / zero gap don't apply,
+   keeping the badge aligned with the chapter badges below. */
+.nav-item.nav-overview {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -234,7 +237,7 @@ body {
   transition: background 0.12s;
 }
 
-.nav-overview:hover { background: #F0F4F8; }
+.nav-item.nav-overview:hover { background: #F0F4F8; }
 
 /* Chapter header row */
 .nav-chapter {
