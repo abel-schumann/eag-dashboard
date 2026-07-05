@@ -1126,19 +1126,6 @@ body {
 .df-user { background: var(--bright); color: #fff; align-self: flex-end; }
 .df-note { font-size: 11.5px; color: #8493A0; background: none; border: none; padding: 2px 4px; }
 
-.df-chips { display: flex; flex-wrap: wrap; gap: 6px; align-self: flex-start; max-width: 95%; }
-.df-chip {
-  font-family: inherit;
-  font-size: 12px;
-  padding: 6px 11px;
-  background: #fff;
-  color: var(--oecd-blue);
-  border: 1px solid #BBD3EA;
-  border-radius: 14px;
-  cursor: pointer;
-  text-align: left;
-}
-.df-chip:hover { border-color: var(--bright); background: #F0F7FD; }
 
 .df-confirm { border-left: 3px solid var(--bright); width: 92%; }
 .df-conf-title {
@@ -1230,4 +1217,3 @@ body {
   #dfPanel { right: 8px; left: 8px; width: auto; top: 112px; bottom: 64px; }
 }
 
-.df-chips-old .df-chip { opacity: 0.45; cursor: default; }

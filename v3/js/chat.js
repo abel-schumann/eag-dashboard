@@ -11,12 +11,14 @@
 //       response (never by the language model);
 //     * zero-observation results are intercepted — instead of an empty chart the bot
 //       probes which codes DO have data and offers them.
-//   LANGUAGE LAYER (pluggable):
-//     * with an API key (stored only in this browser): Claude with two tools —
-//       get_flow_details and propose_query. The model can only SELECT catalog items;
-//       everything it selects is re-validated here. It is instructed never to state
-//       data values, and it never sees them (only coverage metadata).
-//     * without a key: keyword/alias matching + guided chips. Fully offline-deterministic.
+//   LANGUAGE LAYER:
+//     * Claude with two tools — get_flow_details and propose_query — via an API key the
+//       user pastes (stored only in this browser). The model can only SELECT catalog
+//       items; everything it selects is re-validated here. It is instructed never to
+//       state data values, and it never sees them (only coverage metadata).
+//     * An API key is required. Haiku is the default model: this task is constrained
+//       selection with a deterministic validator behind it, so the cheapest model is
+//       usually sufficient — the dropdown offers stronger ones for tricky requests.
 import { AREA_NAMES } from './catalog.js';
 
 // ── constants ────────────────────────────────────────────────────
@@ -24,7 +26,13 @@ const SDMX_BASE = 'https://sdmx.oecd.org/public/rest';
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const LS_KEY = 'eag_chat_api_key';
 const LS_MODEL = 'eag_chat_model';
-const MODELS = ['claude-opus-4-8', 'claude-sonnet-4-6', 'claude-haiku-4-5'];
+// cheapest first — selection-with-validation rarely needs a bigger model
+const MODELS = [
+  ['claude-haiku-4-5', 'Haiku 4.5 — cheapest, recommended'],
+  ['claude-sonnet-4-6', 'Sonnet 4.6 — stronger, ~3× dearer'],
+  ['claude-opus-4-8', 'Opus 4.8 — strongest, ~5× dearer'],
+];
+const DEFAULT_MODEL = MODELS[0][0];
 const AVG_CODES = ['OECD', 'EU25', 'EU22', 'G20'];
 const MAX_TOOL_ROUNDS = 8;
 
@@ -43,14 +51,6 @@ function loadCatalog() {
 }
 
 const flowById = id => (CAT && CAT.flows[id]) || null;
-
-function topics() {
-  const t = new Map();
-  for (const f of Object.values(CAT.flows)) {
-    t.set(f.topic, (t.get(f.topic) || 0) + 1);
-  }
-  return [...t.entries()].sort((a, b) => b[1] - a[1]);
-}
 
 // ── deterministic core: validation ───────────────────────────────
 // A proposal = {flow_id, filters: {DIM: code|[codes]}, start_year?, end_year?, title?}
@@ -308,7 +308,7 @@ async function executeProposal(p, v) {
     // that dimension's chosen code is the blocker; list the codes that DO have data.
     const userDims = Object.keys(p.filters || {}).filter(d => d !== 'REF_AREA').reverse();
     let probeMsg = '';
-    for (const probeDim of userDims.slice(0, 3)) {
+    for (const probeDim of userDims.slice(0, 5)) {
       const probePinned = { ...v.pinned };
       delete probePinned[probeDim];
       try {
@@ -349,7 +349,7 @@ function showConfirmCard(p, v) {
     const res = await executeProposal(p, v);
     e.target.closest('.df-confirm').classList.add('df-done');
     e.target.remove();
-    if (driverMode === 'llm' && res) {
+    if (res) {
       // tell the model what happened — coverage metadata only, never values
       const note = res.empty
         ? `[system note: the user fetched the proposed query; it returned ZERO observations.${res.probeMsg || ''} Suggest what to try instead — do not invent data.]`
@@ -362,9 +362,10 @@ function showConfirmCard(p, v) {
 }
 
 // ── LLM driver ───────────────────────────────────────────────────
-let driverMode = 'basic';    // 'llm' | 'basic'
 let llmMessages = [];
 let llmBusy = false;
+
+const hasKey = () => !!localStorage.getItem(LS_KEY);
 
 function systemPrompt() {
   const flowLines = Object.values(CAT.flows)
@@ -455,7 +456,7 @@ function runTool(name, input) {
 
 async function llmCall() {
   const key = localStorage.getItem(LS_KEY);
-  const model = localStorage.getItem(LS_MODEL) || MODELS[0];
+  const model = localStorage.getItem(LS_MODEL) || DEFAULT_MODEL;
   const res = await fetch(ANTHROPIC_URL, {
     method: 'POST',
     headers: {
@@ -529,116 +530,6 @@ async function llmDrive() {
   finally { typing(false); llmBusy = false; }
 }
 
-// ── basic (no-key) driver: keyword search + guided chips ─────────
-const ALIASES = [
-  ['salary|salaries|pay|paid|wage|wages|earn|earns|earning|earnings|remuneration|income', 'salaries earnings'],
-  ['spend|spending|expenditure|cost|costs|invest|investment|money|budget|funding|finance|financing|fees', 'expenditure finance'],
-  ['building|buildings|construction|infrastructure|capital', 'capital expenditure nature'],
-  ['university|universities|college|degree|bachelor|master|doctoral|phd|higher education', 'tertiary'],
-  ['kindergarten|preschool|pre-school|nursery|childcare|early childhood', 'early childhood pre-primary'],
-  ['finish|finished|completed|completion|graduate|graduated|graduation|attainment|qualification|educated', 'attainment graduates'],
-  ['dropout|drop out|repeat|repeating|repetition', 'repeaters repetition'],
-  ['job|jobs|employment|employed|unemployment|unemployed|work|labour|labor|neet', 'employment unemployment labour NEET transition'],
-  ['class size|classroom|pupils per|students per teacher|ratio', 'class size ratio'],
-  ['teacher|teachers|teaching|professor|principal|head', 'teachers salaries TALIS'],
-  ['hours|time|workload|instruction', 'teaching working instruction time'],
-  ['abroad|international|foreign|mobile|mobility|exchange', 'mobile mobility international'],
-  ['enrol|enroll|enrolment|enrollment|participation|attend', 'enrolment participation'],
-  ['field|subject|study|studies|stem|major', 'field of education subject'],
-  ['vocational|apprentice|vet', 'vocational'],
-  ['gender|women|men|female|male|gap', 'gender'],
-  ['survey|opinion|satisfaction|talis', 'TALIS survey'],
-];
-
-const EDU_HINT = /\b(educat|school|teach|student|pupil|learn|tertiary|university|degree|attain|enrol|salar|class|graduat|vocation|talis|kindergart|neet|tuition|academ)\w*/i;
-
-function searchFlows(text) {
-  const q = text.toLowerCase();
-  const userTerms = [...new Set(q.split(/[^a-z]+/).filter(w => w.length > 3))];
-  let extra = '';
-  for (const [pat, add] of ALIASES) {
-    if (new RegExp('\\b(' + pat + ')\\b', 'i').test(q)) extra += ' ' + add.toLowerCase();
-  }
-  const aliasTerms = [...new Set(extra.split(/[^a-z]+/).filter(w => w.length > 3 && !userTerms.includes(w)))];
-  const scored = [];
-  for (const f of Object.values(CAT.flows)) {
-    const hay = (f.name + ' ' + f.topic).toLowerCase();
-    let s = 0;
-    for (const t of userTerms) if (hay.includes(t)) s += t.length;          // user's own words
-    for (const t of aliasTerms) if (hay.includes(t)) s += t.length * 0.5;   // expanded synonyms
-    // headline datasets first — bulk/subnational variants are for power users
-    if (/full dataset|full database|subnational/i.test(f.name)) s *= 0.4;
-    // mildly favour concise headline names over long derived variants
-    s /= Math.sqrt(f.name.length);
-    if (s > 0) scored.push([s, f]);
-  }
-  return scored.sort((a, b) => b[0] - a[0]).map(([, f]) => f);
-}
-
-let basicState = null; // {flow, filters}
-
-function basicSend(text) {
-  if (basicState && basicState.awaitDim) return; // chips flow in progress
-  const hits = searchFlows(text);
-  if (!hits.length) {
-    if (!EDU_HINT.test(text)) {
-      botSay('I can only help with <strong>OECD education statistics</strong> — attainment, enrolment, finance, teachers, salaries, mobility, TALIS and more. I can’t help with other topics.');
-      offerTopics();
-    } else {
-      botSay('I couldn’t match that to a dataset. Here is what’s available — pick a topic:');
-      offerTopics();
-    }
-    return;
-  }
-  botSay(hits.length === 1
-    ? 'This dataset matches your request:'
-    : `Here are the closest available datasets${hits.length > 5 ? ' (top 5 of ' + hits.length + ')' : ''} — pick one:`);
-  chips(hits.slice(0, 5).map(f => ({ label: f.name.length > 70 ? f.name.slice(0, 67) + '…' : f.name, cb: () => basicPickFlow(f) })));
-}
-
-function basicPickFlow(f) {
-  userEcho('▸ ' + f.name);
-  basicState = { flow: f, filters: {} };
-  botSay(`“${esc(f.name)}” — I’ll walk you through the choices. Data will be shown for <strong>all countries</strong> (latest year each).`);
-  basicNextDim();
-}
-
-function basicNextDim() {
-  const { flow, filters } = basicState;
-  const v = validateProposal({ flow_id: flow.id, filters });
-  if (v.ok) {
-    basicState = null;
-    showConfirmCard({ flow_id: flow.id, filters, start_year: 2015 }, v);
-    return;
-  }
-  const dim = v.freeDims && v.freeDims[0];
-  if (!dim) { botSay('I could not build a valid query: ' + esc(v.errors.join(' '))); basicState = null; return; }
-  basicState.awaitDim = dim;
-  const codes = Object.entries(flow.codes[dim] || {});
-  botSay(`Choose <strong>${dim.replace(/_/g, ' ').toLowerCase()}</strong>:`);
-  chips(codes.slice(0, 8).map(([c, l]) => ({
-    label: l.length > 48 ? l.slice(0, 45) + '…' : l,
-    cb: () => {
-      userEcho('▸ ' + l);
-      basicState.filters[dim] = c;
-      delete basicState.awaitDim;
-      basicNextDim();
-    },
-  })));
-}
-
-function offerTopics() {
-  chips(topics().map(([t, n]) => ({
-    label: `${t} (${n})`,
-    cb: () => {
-      userEcho('▸ ' + t);
-      const fs = Object.values(CAT.flows).filter(f => f.topic === t).slice(0, 6);
-      botSay('Datasets in this topic:');
-      chips(fs.map(f => ({ label: f.name.length > 70 ? f.name.slice(0, 67) + '…' : f.name, cb: () => basicPickFlow(f) })));
-    },
-  })));
-}
-
 // ── UI ───────────────────────────────────────────────────────────
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const mdLite = s => esc(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
@@ -658,23 +549,6 @@ const botSay = h => bubble('df-bot', h);
 const botNote = t => bubble('df-bot df-note', esc(t));
 const userEcho = t => bubble('df-user', esc(t));
 
-function chips(items) {
-  // retire previous chip rows — stale options must not stay clickable
-  document.querySelectorAll('#dfLog .df-chips .df-chip').forEach(b => { b.disabled = true; });
-  document.querySelectorAll('#dfLog .df-chips').forEach(r => r.classList.add('df-chips-old'));
-  const el = document.createElement('div');
-  el.className = 'df-chips';
-  for (const it of items) {
-    const b = document.createElement('button');
-    b.className = 'df-chip';
-    b.textContent = it.label;
-    b.onclick = () => { el.remove(); it.cb(); };
-    el.appendChild(b);
-  }
-  logEl().appendChild(el);
-  scrollLog();
-}
-
 function typing(on) {
   let t = document.getElementById('dfTyping');
   if (on && !t) {
@@ -690,10 +564,16 @@ function typing(on) {
 function refreshModeBadge() {
   const b = document.getElementById('dfMode');
   if (!b) return;
-  driverMode = localStorage.getItem(LS_KEY) ? 'llm' : 'basic';
-  b.textContent = driverMode === 'llm'
-    ? 'AI mode (' + (localStorage.getItem(LS_MODEL) || MODELS[0]).replace('claude-', '') + ')'
-    : 'guided mode — add an API key (⚙) for free-text chat';
+  b.textContent = hasKey()
+    ? 'model: ' + (localStorage.getItem(LS_MODEL) || DEFAULT_MODEL).replace('claude-', '')
+    : 'API key required — add it in the settings (⚙)';
+}
+
+function promptForKey() {
+  document.getElementById('dfSettings').style.display = '';
+  document.getElementById('dfKey').value = localStorage.getItem(LS_KEY) || '';
+  document.getElementById('dfModel').value = localStorage.getItem(LS_MODEL) || DEFAULT_MODEL;
+  botSay('This assistant needs an <strong>Anthropic API key</strong> to run. Paste yours above — it is stored only in this browser and sent only to api.anthropic.com. Haiku (the default model) keeps costs low.');
 }
 
 function mountUI() {
@@ -712,12 +592,12 @@ function mountUI() {
     </div>
     <div class="df-settings" id="dfSettings" style="display:none">
       <label>Anthropic API key <input type="password" id="dfKey" placeholder="sk-ant-…"></label>
-      <label>Model <select id="dfModel">${MODELS.map(m => `<option>${m}</option>`).join('')}</select></label>
+      <label>Model <select id="dfModel">${MODELS.map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}</select></label>
       <div class="df-set-row">
         <button id="dfSaveKey">Save</button>
         <button id="dfClearKey">Remove key</button>
       </div>
-      <div class="df-set-note">The key is stored only in this browser (localStorage) and sent only to api.anthropic.com. Without a key, a guided keyword mode is used instead.</div>
+      <div class="df-set-note">The key is stored only in this browser (localStorage) and sent only to api.anthropic.com. Haiku is the cheapest model and usually enough here — the app validates every dataset choice itself, so a wrong pick is caught and corrected. Switch up if it misunderstands your requests.</div>
     </div>
     <div class="df-log" id="dfLog"></div>
     <form class="df-inputrow" id="dfForm">
@@ -737,6 +617,7 @@ function mountUI() {
         logEl().innerHTML = '';
         botSay(`Hi! I help you find education data — <strong>${Object.keys(CAT.flows).length} datasets</strong> from the OECD Data Explorer (Education at a Glance + TALIS), including everything not shown in the dashboard pages. Describe what you’re looking for, in your own words.`);
         refreshModeBadge();
+        if (!hasKey()) promptForKey();
       } catch (e) {
         botSay('⚠ Could not load the data catalogue: ' + esc(e.message));
       }
@@ -747,7 +628,7 @@ function mountUI() {
     const s = document.getElementById('dfSettings');
     s.style.display = s.style.display === 'none' ? '' : 'none';
     document.getElementById('dfKey').value = localStorage.getItem(LS_KEY) || '';
-    document.getElementById('dfModel').value = localStorage.getItem(LS_MODEL) || MODELS[0];
+    document.getElementById('dfModel').value = localStorage.getItem(LS_MODEL) || DEFAULT_MODEL;
   };
   document.getElementById('dfSaveKey').onclick = e => {
     e.preventDefault();
@@ -756,14 +637,14 @@ function mountUI() {
     localStorage.setItem(LS_MODEL, document.getElementById('dfModel').value);
     document.getElementById('dfSettings').style.display = 'none';
     refreshModeBadge();
-    botNote(k ? 'API key saved — free-text AI mode is on.' : 'No key — guided mode.');
+    botNote(k ? 'API key saved — ask away.' : 'No key set — the assistant cannot run without one.');
   };
   document.getElementById('dfClearKey').onclick = e => {
     e.preventDefault();
     localStorage.removeItem(LS_KEY);
     document.getElementById('dfKey').value = '';
     refreshModeBadge();
-    botNote('Key removed — guided mode.');
+    botNote('Key removed.');
   };
   document.getElementById('dfForm').onsubmit = async e => {
     e.preventDefault();
@@ -773,8 +654,8 @@ function mountUI() {
     inp.value = '';
     userEcho(text);
     refreshModeBadge();
-    if (driverMode === 'llm') await llmSend(text);
-    else basicSend(text);
+    if (!hasKey()) { promptForKey(); return; }
+    await llmSend(text);
   };
 }
 
