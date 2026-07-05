@@ -17,21 +17,24 @@ function trimFieldLabel(label) {
     .trim();
 }
 
-// Shared helper: build a field-by-field latest-per-area map for country vs OECD panels
-function buildFieldMap(rows, countryCode) {
+// Shared helper: build a field-by-field latest-per-area map for country vs OECD panels.
+// Optional cmpCode collects a third series (compare country) into entry.cmp.
+function buildFieldMap(rows, countryCode, cmpCode) {
   const byField = new Map();
   for (const r of rows) {
     if (val(r) === null) continue;
     const field = r.EDUCATION_FIELD;
     if (!BROAD_FIELDS.includes(field)) continue;
     if (!byField.has(field)) {
-      byField.set(field, { country: null, oecd: null, label: r.EDUCATION_FIELD_LABEL || field });
+      byField.set(field, { country: null, oecd: null, cmp: null, label: r.EDUCATION_FIELD_LABEL || field });
     }
     const entry = byField.get(field);
     if (r.REF_AREA === countryCode) {
       if (!entry.country || r.TIME_PERIOD > entry.country.TIME_PERIOD) entry.country = r;
     } else if (r.REF_AREA === 'OECD') {
       if (!entry.oecd || r.TIME_PERIOD > entry.oecd.TIME_PERIOD) entry.oecd = r;
+    } else if (cmpCode && r.REF_AREA === cmpCode) {
+      if (!entry.cmp || r.TIME_PERIOD > entry.cmp.TIME_PERIOD) entry.cmp = r;
     }
   }
   return byField;
@@ -137,18 +140,20 @@ export const pages = {
       const id = 'a1-trend';
       loader(id, true);
       try {
-        // attainment: restrict REF_AREA to three series; EU25 is in the flow's areas list.
+        // attainment: restrict REF_AREA to series; EU25 is in the flow's areas list.
         const rows = await fetchData('attainment', {
-          REF_AREA: [state.country, 'OECD', 'EU25'],
+          REF_AREA: [...new Set([state.country, state.country2, 'OECD', 'EU25'].filter(Boolean))],
           SEX: '_T', AGE: 'Y25T34', ATTAINMENT_LEV: 'ISCED11A_5T8',
         }, { start: '2000' });
         const mine = byYear(rows, state.country);
         const oecd = byYear(rows, 'OECD');
         const eu   = byYear(rows, 'EU25');
-        const years = [...new Set([...mine.years, ...oecd.years, ...eu.years])].sort();
+        const cmp  = state.country2 && state.country2 !== state.country ? byYear(rows, state.country2) : null;
+        const years = [...new Set([...mine.years, ...oecd.years, ...eu.years, ...(cmp ? cmp.years : [])])].sort();
         const pick  = s => years.map(y => { const i = s.years.indexOf(y); return i < 0 ? null : s.values[i]; });
         line('ch-' + id, years, [
           { label: areaLabel(state.country), data: pick(mine), color: '#E87722' },
+          ...(cmp && cmp.years.length ? [{ label: areaLabel(state.country2), data: pick(cmp), color: '#00877A' }] : []),
           { label: 'OECD average',           data: pick(oecd), color: '#003865' },
           { label: 'EU average',             data: pick(eu),   color: '#9DC3E6' },
         ], { unit: '%' });
@@ -205,7 +210,7 @@ export const pages = {
           EDU_STATUS: 'NED', LABOUR_FORCE_STATUS: 'NE',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '%', max: 60 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -384,7 +389,7 @@ export const pages = {
           UNIT_MEASURE: 'PT_UNEMPT_SUB',
         }, { start: '2010' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '% of unemployed', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -517,20 +522,22 @@ export const pages = {
       try {
         // emp_rate_field: SEX (3) — pin _T; AGE (5) — pin Y25T64;
         // ATTAINMENT_LEV (4) — pin ISCED11A_5T8; EDUCATION_FIELD (22) — fetch broad fields.
-        const areas = [state.country, 'OECD'].filter(c => flowMeta('emp_rate_field').areas.includes(c));
+        const cmpCode = state.country2 && state.country2 !== state.country ? state.country2 : null;
+        const areas = [...new Set([state.country, state.country2, 'OECD'].filter(Boolean))].filter(c => flowMeta('emp_rate_field').areas.includes(c));
         const rows = await fetchData('emp_rate_field', {
           REF_AREA: areas,
           SEX: '_T', AGE: 'Y25T64', ATTAINMENT_LEV: 'ISCED11A_5T8',
           EDUCATION_FIELD: BROAD_FIELDS,
         }, { start: '2010' });
 
-        const byField = buildFieldMap(rows, state.country);
+        const byField = buildFieldMap(rows, state.country, cmpCode);
         const items = [...byField.entries()]
           .map(([field, e]) => ({
             code: field,
             label: trimFieldLabel(e.label),
             value: val(e.country),
             oecd: val(e.oecd),
+            cmp: val(e.cmp),
           }))
           .filter(i => i.value != null)
           .sort((a, b) => b.value - a.value);
@@ -540,8 +547,10 @@ export const pages = {
           return;
         }
 
+        const hasCmp = cmpCode && items.some(i => i.cmp != null);
         groupedH('ch-' + id, items.map(i => i.label), [
           { label: areaLabel(state.country), data: items.map(i => i.value), color: '#E87722' },
+          ...(hasCmp ? [{ label: areaLabel(state.country2), data: items.map(i => i.cmp), color: '#00877A' }] : []),
           { label: 'OECD average',           data: items.map(i => i.oecd),  color: '#003865' },
         ], { unit: '%', max: 100, decimals: 1 });
         loader(id, false);
@@ -598,20 +607,22 @@ export const pages = {
         // unemp_field: SEX (3) — pin _T; AGE (5) — pin Y25T64;
         // ATTAINMENT_LEV (4) — pin ISCED11A_5T8; EDUCATION_FIELD (22) — fetch broad fields.
         // Triennial flow.
-        const areas = [state.country, 'OECD'].filter(c => flowMeta('unemp_field').areas.includes(c));
+        const cmpCode = state.country2 && state.country2 !== state.country ? state.country2 : null;
+        const areas = [...new Set([state.country, state.country2, 'OECD'].filter(Boolean))].filter(c => flowMeta('unemp_field').areas.includes(c));
         const rows = await fetchData('unemp_field', {
           REF_AREA: areas,
           SEX: '_T', AGE: 'Y25T64', ATTAINMENT_LEV: 'ISCED11A_5T8',
           EDUCATION_FIELD: BROAD_FIELDS,
         }, { start: '2010' });
 
-        const byField = buildFieldMap(rows, state.country);
+        const byField = buildFieldMap(rows, state.country, cmpCode);
         const items = [...byField.entries()]
           .map(([field, e]) => ({
             code: field,
             label: trimFieldLabel(e.label),
             value: val(e.country),
             oecd: val(e.oecd),
+            cmp: val(e.cmp),
           }))
           .filter(i => i.value != null)
           .sort((a, b) => b.value - a.value);
@@ -621,8 +632,10 @@ export const pages = {
           return;
         }
 
+        const hasCmp = cmpCode && items.some(i => i.cmp != null);
         groupedH('ch-' + id, items.map(i => i.label), [
           { label: areaLabel(state.country), data: items.map(i => i.value), color: '#E87722' },
+          ...(hasCmp ? [{ label: areaLabel(state.country2), data: items.map(i => i.cmp), color: '#00877A' }] : []),
           { label: 'OECD average',           data: items.map(i => i.oecd),  color: '#003865' },
         ], { unit: '%', decimals: 1 });
         loader(id, false);
@@ -635,20 +648,22 @@ export const pages = {
         // attainment_field: SEX (3) — pin _T; AGE (5) — pin Y25T64;
         // ATTAINMENT_LEV (4) — pin ISCED11A_5T8; EDUCATION_FIELD (22) — fetch broad fields.
         // Triennial flow; unit: % of population in same subgroup.
-        const areas = [state.country, 'OECD'].filter(c => flowMeta('attainment_field').areas.includes(c));
+        const cmpCode = state.country2 && state.country2 !== state.country ? state.country2 : null;
+        const areas = [...new Set([state.country, state.country2, 'OECD'].filter(Boolean))].filter(c => flowMeta('attainment_field').areas.includes(c));
         const rows = await fetchData('attainment_field', {
           REF_AREA: areas,
           SEX: '_T', AGE: 'Y25T64', ATTAINMENT_LEV: 'ISCED11A_5T8',
           EDUCATION_FIELD: BROAD_FIELDS,
         }, { start: '2010' });
 
-        const byField = buildFieldMap(rows, state.country);
+        const byField = buildFieldMap(rows, state.country, cmpCode);
         const items = [...byField.entries()]
           .map(([field, e]) => ({
             code: field,
             label: trimFieldLabel(e.label),
             value: val(e.country),
             oecd: val(e.oecd),
+            cmp: val(e.cmp),
           }))
           .filter(i => i.value != null)
           .sort((a, b) => b.value - a.value);
@@ -658,8 +673,10 @@ export const pages = {
           return;
         }
 
+        const hasCmp = cmpCode && items.some(i => i.cmp != null);
         groupedH('ch-' + id, items.map(i => i.label), [
           { label: areaLabel(state.country), data: items.map(i => i.value), color: '#E87722' },
+          ...(hasCmp ? [{ label: areaLabel(state.country2), data: items.map(i => i.cmp), color: '#00877A' }] : []),
           { label: 'OECD average',           data: items.map(i => i.oecd),  color: '#003865' },
         ], { unit: '%', decimals: 1 });
         loader(id, false);
@@ -806,7 +823,7 @@ export const pages = {
           WORK_TIME_ARNGMNT: '_T',
         }, { start: '2010' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '% of native-born earnings', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -822,7 +839,7 @@ export const pages = {
           AGE: 'Y25T64', ATTAINMENT_LEV: att, WORK_TIME_ARNGMNT: '_T',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '% of men\'s earnings', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -838,7 +855,8 @@ export const pages = {
           { code: 'ISCED11A_3_4', label: 'Upper secondary' },
           { code: 'ISCED11A_5T8', label: 'Tertiary' },
         ];
-        const areas = [state.country, 'OECD'];
+        const cmpCode = state.country2 && state.country2 !== state.country ? state.country2 : null;
+        const areas = [...new Set([state.country, state.country2, 'OECD'].filter(Boolean))];
 
         const fetches = ATT_LEVELS.map(lev =>
           fetchData('earn_gender', {
@@ -853,6 +871,7 @@ export const pages = {
 
         const countryData = maps.map(m => val(m.get(state.country)));
         const oecdData    = maps.map(m => val(m.get('OECD')));
+        const cmpData     = cmpCode ? maps.map(m => val(m.get(cmpCode))) : null;
 
         // Only draw if we have some data
         if (countryData.every(v => v == null) && oecdData.every(v => v == null)) {
@@ -860,8 +879,10 @@ export const pages = {
           return;
         }
 
+        const hasCmp = cmpData && cmpData.some(v => v != null);
         groupedH('ch-' + id, labels, [
           { label: areaLabel(state.country), data: countryData, color: '#E87722' },
+          ...(hasCmp ? [{ label: areaLabel(state.country2), data: cmpData, color: '#00877A' }] : []),
           { label: 'OECD average',           data: oecdData,    color: '#003865' },
         ], { unit: '% of men\'s earnings', decimals: 1 });
         loader(id, false);

@@ -1007,3 +1007,7 @@ body {
 
 .pf-val-a { color: #E87722; }
 .pf-val-b { color: var(--teal); }
+
+/* clickable overview stat cards */
+.stat-link { cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
+.stat-link:hover { border-color: var(--bright); box-shadow: 0 2px 8px rgba(0, 112, 204, 0.14); }

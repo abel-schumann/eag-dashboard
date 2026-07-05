@@ -80,7 +80,7 @@ export const pages = {
           UNIT_MEASURE: 'USD_PPP_ST',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: 'USD PPP', decimals: 0 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -97,7 +97,7 @@ export const pages = {
           EXP_DESTINATION: 'INST_EDU',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '%', decimals: 2, max: 10 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -106,7 +106,7 @@ export const pages = {
       const id = 'c1-trend';
       loader(id, true);
       try {
-        const areas = [state.country, 'OECD'];
+        const areas = [...new Set([state.country, state.country2, 'OECD'].filter(Boolean))];
         const rows = await fetchData('exp_gdp', {
           REF_AREA: areas,
           EDUCATION_LEV: 'ISCED11_1T8',
@@ -115,13 +115,15 @@ export const pages = {
         }, { start: '2000' });
         const mine = byYear(rows, state.country);
         const oecd = byYear(rows, 'OECD');
-        const years = [...new Set([...mine.years, ...oecd.years])].sort();
+        const cmp  = state.country2 && state.country2 !== state.country ? byYear(rows, state.country2) : null;
+        const years = [...new Set([...mine.years, ...oecd.years, ...(cmp ? cmp.years : [])])].sort();
         const pick = s => years.map(y => {
           const i = s.years.indexOf(y);
           return i < 0 ? null : s.values[i];
         });
         line('ch-' + id, years, [
           { label: areaLabel(state.country), data: pick(mine), color: '#E87722' },
+          ...(cmp && cmp.years.length ? [{ label: areaLabel(state.country2), data: pick(cmp), color: '#00877A' }] : []),
           { label: 'OECD average', data: pick(oecd), color: '#003865' },
         ], { unit: '%' });
         loader(id, false);
@@ -136,7 +138,7 @@ export const pages = {
           EDUCATION_LEV: 'ISCED11_1T8',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '%', decimals: 2, max: 15 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -249,7 +251,7 @@ export const pages = {
           UNIT_MEASURE: 'USD_PPP_ST',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: 'USD PPP', decimals: 0 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -267,7 +269,7 @@ export const pages = {
           UNIT_MEASURE: 'PT_B1GQ_POP',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '%', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -384,7 +386,7 @@ export const pages = {
           UNIT_MEASURE: 'PT_B1GQ_POP',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '%', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -497,7 +499,7 @@ export const pages = {
           UNIT_MEASURE: 'USD_PPP_ST',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: 'USD PPP', decimals: 0 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -588,7 +590,7 @@ export const pages = {
           UNIT_MEASURE: 'USD_PPP_ST',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: 'USD PPP', decimals: 0 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -606,7 +608,7 @@ export const pages = {
           UNIT_MEASURE: 'PT_B1GQ_POP',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '%', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -646,7 +648,7 @@ export const pages = {
       const id = 'c5-trend';
       loader(id, true);
       try {
-        const areas = [state.country, 'OECD'];
+        const areas = [...new Set([state.country, state.country2, 'OECD'].filter(Boolean))];
         const rows = await fetchData('exp_gdp', {
           REF_AREA: areas,
           EDUCATION_LEV: 'ISCED11_5T8',
@@ -655,13 +657,15 @@ export const pages = {
         }, { start: '2000' });
         const mine = byYear(rows, state.country);
         const oecd = byYear(rows, 'OECD');
-        const years = [...new Set([...mine.years, ...oecd.years])].sort();
+        const cmp  = state.country2 && state.country2 !== state.country ? byYear(rows, state.country2) : null;
+        const years = [...new Set([...mine.years, ...oecd.years, ...(cmp ? cmp.years : [])])].sort();
         const pick = s => years.map(y => {
           const i = s.years.indexOf(y);
           return i < 0 ? null : s.values[i];
         });
         line('ch-' + id, years, [
           { label: areaLabel(state.country), data: pick(mine), color: '#E87722' },
+          ...(cmp && cmp.years.length ? [{ label: areaLabel(state.country2), data: pick(cmp), color: '#00877A' }] : []),
           { label: 'OECD average',           data: pick(oecd), color: '#003865' },
         ], { unit: '%' });
         loader(id, false);

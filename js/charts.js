@@ -158,6 +158,7 @@ export function barH(canvasId, items, opts = {}) {
   const labels = sorted.map(i => i.label ?? areaLabel(i.code));
   const codes  = sorted.map(i => i.code);
   const values = sorted.map(i => i.value ?? null);
+  const years  = sorted.map(i => i.year ?? null);   // reference year per bar (may differ by country)
 
   const unit     = opts.unit ?? '';
   const decimals = opts.decimals ?? 1;
@@ -202,7 +203,8 @@ export function barH(canvasId, items, opts = {}) {
             label(ctx) {
               const v = ctx.parsed.x;
               if (v == null) return '—';
-              return fmt(v, decimals) + (unit ? ' ' + unit : '');
+              const y = years[ctx.dataIndex];
+              return fmt(v, decimals) + (unit ? ' ' + unit : '') + (y ? '  (' + y + ')' : '');
             },
           },
         },

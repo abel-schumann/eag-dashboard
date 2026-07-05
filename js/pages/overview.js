@@ -5,8 +5,8 @@ import { state, panel, loader, error } from '../ui.js';
 
 const SRC = 'OECD Education at a Glance, OECD Data Explorer (live SDMX query)';
 
-function statCardHtml(id, kicker, sub, color) {
-  return `<div class="stat-card" style="--ch-color:${color}">
+function statCardHtml(id, kicker, sub, color, page) {
+  return `<div class="stat-card stat-link" style="--ch-color:${color}" onclick="_goPage('${page}')" title="Open the full indicator page">
     <div class="stat-kicker">${kicker}</div>
     <div class="stat-val" id="${id}">—</div>
     <div class="stat-sub">${sub}</div>
@@ -37,10 +37,10 @@ export const pages = {
         ].map(([q, pg]) => `<button class="qchip" onclick="_goPage('${pg}')">${q}</button>`).join('')}
       </div>
       <div class="stat-row">
-        ${statCardHtml('st-tert', 'Tertiary attainment', 'of 25-34 year-olds, highlight country', '#0070CC')}
-        ${statCardHtml('st-neet', 'NEET rate', '18-24 year-olds not in employment, education or training', '#00877A')}
-        ${statCardHtml('st-exp', 'Spending per student', 'USD PPP, primary to tertiary', '#C8A227')}
-        ${statCardHtml('st-sal', 'Teacher salary', 'actual, lower secondary, USD PPP', '#8C6BB1')}
+        ${statCardHtml('st-tert', 'Tertiary attainment', 'of 25-34 year-olds, highlight country', '#0070CC', 'A1')}
+        ${statCardHtml('st-neet', 'NEET rate', '18-24 year-olds not in employment, education or training', '#00877A', 'A2')}
+        ${statCardHtml('st-exp', 'Spending per student', 'USD PPP, primary to tertiary', '#C8A227', 'C1')}
+        ${statCardHtml('st-sal', 'Teacher salary', 'actual, lower secondary, USD PPP', '#8C6BB1', 'D3')}
       </div>
       <div class="panel-grid">
         ${panel({ id: 'ov-tert', kicker: 'Outcomes', title: 'Tertiary attainment of young adults',
@@ -60,7 +60,7 @@ export const pages = {
         const rows = await fetchData('attainment',
           { SEX: '_T', AGE: 'Y25T34', ATTAINMENT_LEV: 'ISCED11A_5T8' }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-ov-tert', items, { unit: '%', max: 100 });
         const mine = latest.get(state.country);
         document.getElementById('st-tert').textContent = mine ? fmt(val(mine), 1) + ' %' : '—';
@@ -75,7 +75,7 @@ export const pages = {
           EXPENDITURE_TYPE: 'DIR_EXP', PRICE_BASE: 'V', UNIT_MEASURE: 'USD_PPP_ST',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-ov-exp', items, { unit: 'USD', decimals: 0 });
         const mine = latest.get(state.country);
         document.getElementById('st-exp').textContent = mine ? fmt(val(mine), 0) : '—';
@@ -87,16 +87,18 @@ export const pages = {
       loader('ov-trend', true);
       try {
         const rows = await fetchData('attainment', {
-          REF_AREA: [state.country, 'OECD', 'EU25'],
+          REF_AREA: [...new Set([state.country, state.country2, 'OECD', 'EU25'].filter(Boolean))],
           SEX: '_T', AGE: 'Y25T34', ATTAINMENT_LEV: 'ISCED11A_5T8',
         }, { start: '2000' });
         const mine = byYear(rows, state.country);
         const oecd = byYear(rows, 'OECD');
-        const eu = byYear(rows, 'EU25');
-        const years = [...new Set([...mine.years, ...oecd.years, ...eu.years])].sort();
+        const eu   = byYear(rows, 'EU25');
+        const cmp  = state.country2 && state.country2 !== state.country ? byYear(rows, state.country2) : null;
+        const years = [...new Set([...mine.years, ...oecd.years, ...eu.years, ...(cmp ? cmp.years : [])])].sort();
         const pick = s => years.map(y => { const i = s.years.indexOf(y); return i < 0 ? null : s.values[i]; });
         line('ch-ov-trend', years, [
           { label: areaLabel(state.country), data: pick(mine), color: '#E87722' },
+          ...(cmp && cmp.years.length ? [{ label: areaLabel(state.country2), data: pick(cmp), color: '#00877A' }] : []),
           { label: 'OECD average', data: pick(oecd), color: '#003865' },
           { label: 'EU average', data: pick(eu), color: '#9DC3E6' },
         ], { unit: '%' });

@@ -61,7 +61,7 @@ export const pages = {
           AGE: age,
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '%', max: 100, decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -73,20 +73,22 @@ export const pages = {
         // Trend for highlight country vs OECD — check OECD aggregate exists in enrol_rate areas
         const age = param('b1-trend-age', 'Y15T19');
         const rows = await fetchData('enrol_rate', {
-          REF_AREA: [state.country, 'OECD'],
+          REF_AREA: [...new Set([state.country, state.country2, 'OECD'].filter(Boolean))],
           EDUCATION_LEV: '_T',
           SEX: '_T',
           AGE: age,
         }, { start: '2000' });
         const mine = byYear(rows, state.country);
         const oecd = byYear(rows, 'OECD');
-        const years = [...new Set([...mine.years, ...oecd.years])].sort();
+        const cmp  = state.country2 && state.country2 !== state.country ? byYear(rows, state.country2) : null;
+        const years = [...new Set([...mine.years, ...oecd.years, ...(cmp ? cmp.years : [])])].sort();
         const pick = s => years.map(y => {
           const i = s.years.indexOf(y);
           return i < 0 ? null : s.values[i];
         });
         line('ch-' + id, years, [
           { label: areaLabel(state.country), data: pick(mine), color: '#E87722' },
+          ...(cmp && cmp.years.length ? [{ label: areaLabel(state.country2), data: pick(cmp), color: '#00877A' }] : []),
           { label: 'OECD average',           data: pick(oecd), color: '#003865' },
         ], { unit: '%' });
         loader(id, false);
@@ -159,7 +161,7 @@ export const pages = {
           SEX: sex,
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '%', max: 100, decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -308,7 +310,7 @@ export const pages = {
           SEX: '_T',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '%', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -326,7 +328,7 @@ export const pages = {
           SEX: '_T',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '%', max: 100, decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -384,7 +386,7 @@ export const pages = {
           SEX: '_T',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: ' yrs', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -433,8 +435,9 @@ export const pages = {
         // has no total — that only equals the true total when the sexes are equal in size,
         // so it produced wrong field shares. grad_field fixes this.)
         const measure = param('b4-field-measure', 'ENRL');
+        const cmpCode = state.country2 && state.country2 !== state.country ? state.country2 : null;
         const rows = await fetchData('grad_field', {
-          REF_AREA: [state.country, 'OECD'],
+          REF_AREA: [...new Set([state.country, state.country2, 'OECD'].filter(Boolean))],
           EDUCATION_LEV: 'ISCED11_5T8',
           MEASURE: measure,
           MOBILITY: '_T',
@@ -445,12 +448,15 @@ export const pages = {
         // F00 (generic/undefined), which would double-count within the distribution.
         const byFieldCty  = new Map();
         const byFieldOecd = new Map();
+        const byFieldCmp  = new Map();
         for (const r of rows) {
           const fld = r.EDUCATION_FIELD;
           if (!fld || fld === '_TX_U' || fld === 'F05T07' || fld === 'F00') continue;
           if (val(r) == null) continue;
           const map = r.REF_AREA === state.country ? byFieldCty
-                    : r.REF_AREA === 'OECD' ? byFieldOecd : null;
+                    : r.REF_AREA === 'OECD' ? byFieldOecd
+                    : (cmpCode && r.REF_AREA === cmpCode) ? byFieldCmp
+                    : null;
           if (!map) continue;
           const prev = map.get(fld);
           if (!prev || r.TIME_PERIOD > prev.TIME_PERIOD) map.set(fld, r);
@@ -472,9 +478,12 @@ export const pages = {
         const labels      = filteredFields.map(fieldLabel);
         const countryData = filteredFields.map(fld => val(byFieldCty.get(fld)));
         const oecdData    = filteredFields.map(fld => val(byFieldOecd.get(fld)));
+        const cmpData     = filteredFields.map(fld => val(byFieldCmp.get(fld)));
         const hasOecd     = oecdData.some(v => v != null);
+        const hasCmp      = cmpCode && cmpData.some(v => v != null);
 
         const series = [{ label: areaLabel(state.country), data: countryData, color: '#E87722' }];
+        if (hasCmp) series.push({ label: areaLabel(state.country2), data: cmpData, color: '#00877A' });
         if (hasOecd) series.push({ label: 'OECD average', data: oecdData, color: '#003865' });
 
         groupedH('ch-' + id, labels, series, { unit: '%', decimals: 1 });
@@ -531,7 +540,7 @@ export const pages = {
             SEX: 'F',
           }, { start: '2015' });
           const mTot = latestByArea(rowsTot);
-          const items = [...mTot.entries()].map(([code, r]) => ({ code, value: val(r) }));
+          const items = [...mTot.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
           barH('ch-' + id, items, { unit: '%', max: 100, decimals: 1 });
         }
         loader(id, false);
@@ -601,7 +610,7 @@ export const pages = {
           SEX: '_T',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '%', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -613,7 +622,7 @@ export const pages = {
         // students_abroad: all dims pinned in the digest — no filters needed beyond flow key
         const rows = await fetchData('students_abroad', {}, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '%', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }

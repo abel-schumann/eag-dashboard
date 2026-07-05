@@ -28,7 +28,8 @@ export function boot(nav, pages) {
   geolocateDefault();
 }
 
-// Hash format: #/PAGE or #/PAGE/COUNTRY (e.g. #/A1/DEU) — country makes links shareable.
+// Hash format: #/PAGE, #/PAGE/COUNTRY or #/PAGE/COUNTRY/COMPARE (e.g. #/A1/DEU/FRA) —
+// links carry the whole comparison setup and are shareable.
 function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   const id = parts[0] || 'overview';
@@ -41,10 +42,16 @@ function route() {
       if (sel) sel.value = country;
     }
   }
+  const cmp = parts[2];
+  if (cmp && AREA_NAMES[cmp] && cmp !== state.country2) {
+    state.country2 = cmp;
+    const sel2 = document.getElementById('selCompare');
+    if (sel2) sel2.value = cmp;
+  }
   goPage(PAGES[id] ? id : 'overview', false);
 }
 
-const pageHash = id => '#/' + id + '/' + state.country;
+const pageHash = id => '#/' + id + '/' + state.country + (state.country2 ? '/' + state.country2 : '');
 
 export function goPage(id, push = true) {
   if (push && location.hash !== pageHash(id)) { location.hash = pageHash(id); return; }
@@ -69,6 +76,10 @@ export function goPage(id, push = true) {
     rendered.add(id);
   }
   document.querySelectorAll('.page').forEach(s => s.classList.toggle('active', s === el));
+  // browser tab / history / bookmark title follows the page
+  document.title = id === 'overview'
+    ? 'Education at a Glance — OECD Interactive Dashboard'
+    : PAGES[id].title + ' · Education at a Glance';
   syncSidebar(id);
   main.scrollTo(0, 0);
   PAGES[id].load().catch(e => console.error('[page ' + id + ']', e));
@@ -215,7 +226,12 @@ function buildCompareSelect() {
     `<option value="${c}">${n}</option>`).join('');
   sel.addEventListener('change', () => {
     state.country2 = sel.value || null;
-    PAGES[state.page].load().catch(console.error);
+    // reflect the comparison in the hash so the link stays shareable
+    if (location.hash !== pageHash(state.page)) {
+      location.hash = pageHash(state.page);
+    } else {
+      PAGES[state.page].load().catch(console.error);
+    }
   });
 }
 
@@ -224,7 +240,11 @@ window._clearCompare = () => {
   state.country2 = null;
   const sel = document.getElementById('selCompare');
   if (sel) sel.value = '';
-  PAGES[state.page].load().catch(console.error);
+  if (location.hash !== pageHash(state.page)) {
+    location.hash = pageHash(state.page);
+  } else {
+    PAGES[state.page].load().catch(console.error);
+  }
 };
 
 // Toggle-button group helper: pbtn('A1-view','stacked',this)

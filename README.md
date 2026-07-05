@@ -32,14 +32,19 @@ management. Local `python -m http.server` serving is unaffected (no password the
 
 ## What's inside
 
-22 indicator pages across four EAG-inspired chapters, plus an overview:
+23 indicator pages across four EAG chapters, plus an overview and an automated **Country
+Profile** (headline indicators with ranks, sparklines and a plain-language narrative):
 
-- **A — Education Outcomes & Earnings** (attainment, NEET, employment, earnings, fields, equity)
+- **A — Education Outcomes & Earnings** (attainment, NEET, labour market, earnings, fields, equity)
 - **B — Access, Participation & Progression** (enrolment, VET, tertiary entry, fields, mobility)
-- **C — Financial Resources** (spending per student, % of GDP, funding sources, budgets, allocation)
-- **D — Teachers & the Learning Environment** (class size, workforce, salaries, school heads, time)
+- **C — Financial Resources** (EAG-2025 structure: key indicators, then financing by education level)
+- **D — Teachers & the Learning Environment** (class size, workforce, salaries, school heads, time, school year)
 
-Pick a highlight country (top bar) — it's emphasised in every chart and drives the trend panels.
+Pick a **highlight country** and optionally a **compare country** (top bar) — both are
+emphasised in every chart, including the trend lines, and links carry the full setup
+(`#/A1/DEU/FRA`). Every panel exports PNG/CSV and bar tooltips show each country's
+reference year. `v3/` is an experimental copy with an AI data-finder chat (requires an
+Anthropic API key).
 
 ## Architecture
 

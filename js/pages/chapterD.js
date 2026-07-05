@@ -50,7 +50,7 @@ export const pages = {
           INST_TYPE_EDU: 'INST_EDU',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: 'students/class', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -65,7 +65,7 @@ export const pages = {
           INST_TYPE_EDU: 'INST_EDU',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: 'students/teacher', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -124,7 +124,7 @@ export const pages = {
           AGE: '_T',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '%', max: 100, decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -295,7 +295,7 @@ export const pages = {
           SEX: sex,
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items  = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items  = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: 'USD PPP', decimals: 0 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -314,7 +314,7 @@ export const pages = {
           SEX: '_T',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items  = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items  = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: 'ratio', decimals: 2 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -324,7 +324,7 @@ export const pages = {
       loader(id, true);
       try {
         const type  = param('d3-trend-type', 'sta');
-        const areas = [state.country, 'OECD'];
+        const areas = [...new Set([state.country, state.country2, 'OECD'].filter(Boolean))];
         let rows;
         if (type === 'sta') {
           // sal_trend_sta: UNIT_MEASURE (2) — pin IX; PERS_QUAL_LEV (2) — pin TYP_EXP
@@ -349,13 +349,15 @@ export const pages = {
         }
         const mine = byYear(rows, state.country);
         const oecd = byYear(rows, 'OECD');
-        const years = [...new Set([...mine.years, ...oecd.years])].sort();
+        const cmp  = state.country2 && state.country2 !== state.country ? byYear(rows, state.country2) : null;
+        const years = [...new Set([...mine.years, ...oecd.years, ...(cmp ? cmp.years : [])])].sort();
         const pick  = s => years.map(y => {
           const i = s.years.indexOf(y);
           return i < 0 ? null : s.values[i];
         });
         line('ch-' + id, years, [
           { label: areaLabel(state.country), data: pick(mine), color: '#E87722' },
+          ...(cmp && cmp.years.length ? [{ label: areaLabel(state.country2), data: pick(cmp), color: '#00877A' }] : []),
           { label: 'OECD average',           data: pick(oecd), color: '#003865' },
         ], { unit: '(index)' });
         loader(id, false);
@@ -378,7 +380,7 @@ export const pages = {
           PERS_EXP_LEV: 'EXP15',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items  = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items  = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: 'ratio', decimals: 2 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -399,7 +401,7 @@ export const pages = {
           PERS_QUAL_LEV: 'TYP',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items  = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items  = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         const unit = view === 'range' ? 'ratio' : 'years';
         barH('ch-' + id, items, { unit, decimals: view === 'range' ? 2 : 0 });
         loader(id, false);
@@ -496,7 +498,7 @@ export const pages = {
           SEX: '_T',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items  = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items  = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: 'USD PPP', decimals: 0 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -584,7 +586,7 @@ export const pages = {
           EDUCATION_LEV: lev,
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items  = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items  = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: 'hrs/yr', decimals: 0 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -599,7 +601,7 @@ export const pages = {
           EDUCATION_LEV: lev,
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items  = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items  = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: 'hrs/yr', decimals: 0 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -683,7 +685,7 @@ export const pages = {
       loader(id, true);
       try {
         const lev   = param('d5-ttrend-lev', 'ISCED11_1');
-        const areas = [state.country, 'OECD'];
+        const areas = [...new Set([state.country, state.country2, 'OECD'].filter(Boolean))];
         // teach_time_trend: all dims single-code except EDUCATION_LEV (4: incl. ISCED11_02)
         // MEASURE: [pinned] WKT_STA_TCH; UNIT_MEASURE: [pinned] H_Y
         // INST_TYPE_EDU: [pinned] INST_EDU_PUB; PERS_TYPE: [pinned] TE
@@ -693,13 +695,15 @@ export const pages = {
         }, { start: '2000' });
         const mine = byYear(rows, state.country);
         const oecd = byYear(rows, 'OECD');
-        const years = [...new Set([...mine.years, ...oecd.years])].sort();
+        const cmp  = state.country2 && state.country2 !== state.country ? byYear(rows, state.country2) : null;
+        const years = [...new Set([...mine.years, ...oecd.years, ...(cmp ? cmp.years : [])])].sort();
         const pick  = s => years.map(y => {
           const i = s.years.indexOf(y);
           return i < 0 ? null : s.values[i];
         });
         line('ch-' + id, years, [
           { label: areaLabel(state.country), data: pick(mine), color: '#E87722' },
+          ...(cmp && cmp.years.length ? [{ label: areaLabel(state.country2), data: pick(cmp), color: '#00877A' }] : []),
           { label: 'OECD average',           data: pick(oecd), color: '#003865' },
         ], { unit: 'hrs/yr' });
         loader(id, false);
@@ -764,7 +768,7 @@ export const pages = {
         const latest = latestByArea(rows);
         const items  = [...latest.entries()]
           .filter(([code]) => /^[A-Z]{3}$/.test(code))
-          .map(([code, r]) => ({ code, value: val(r) }));
+          .map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: 'years of age', decimals: 0 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -782,7 +786,7 @@ export const pages = {
         const latest = latestByArea(rows);
         const items  = [...latest.entries()]
           .filter(([code]) => /^[A-Z]{3}$/.test(code))
-          .map(([code, r]) => ({ code, value: val(r) }));
+          .map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: 'grades', decimals: 0 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -800,7 +804,7 @@ export const pages = {
         const latest = latestByArea(rows);
         const items  = [...latest.entries()]
           .filter(([code]) => /^[A-Z]{3}$/.test(code))
-          .map(([code, r]) => ({ code, value: val(r) }));
+          .map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: 'days/yr', decimals: 0 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
