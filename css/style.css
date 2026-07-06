@@ -47,14 +47,6 @@ body {
   gap: 16px;
 }
 
-.hdr-logo {
-  color: #fff;
-  font-weight: 800;
-  font-size: 18px;
-  letter-spacing: 0.12em;
-  flex-shrink: 0;
-}
-
 /* Hamburger — only shown on narrow screens */
 .hdr-menu {
   display: none;
@@ -66,13 +58,6 @@ body {
   line-height: 1;
   padding: 5px 9px;
   cursor: pointer;
-  flex-shrink: 0;
-}
-
-.hdr-sep {
-  width: 1px;
-  height: 28px;
-  background: rgba(255, 255, 255, 0.3);
   flex-shrink: 0;
 }
 
