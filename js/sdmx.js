@@ -1,11 +1,20 @@
 // SDMX data pipeline: key building, throttled fetch + CSV parse + cache, shaping helpers.
 //
-// The OECD public API is Cloudflare-rate-limited and 429 responses carry no CORS
-// headers, so in the browser they surface as opaque TypeErrors. We therefore:
-//  - limit concurrency (2 in flight, 250 ms spacing) to avoid tripping the limiter,
-//  - retry opaque/429 failures with backoff,
-//  - persist successful responses in the Cache API (7 days) so revisits are free.
+// The OECD public API sits behind Cloudflare bot management: cross-origin browser
+// fetches carry no cookies and full Sec-Fetch bot signals, so they get a tiny request
+// budget and are then 429'd — and those 429s carry no CORS headers, surfacing as opaque
+// "Failed to fetch" TypeErrors after only a handful of requests. We therefore:
+//  - on the deployed site, fetch via the same-origin /oecd proxy (functions/oecd/,
+//    a Cloudflare Pages Function): server-side upstream requests + shared edge cache,
+//    and 429s become readable statuses; on localhost (no functions runtime) we fetch
+//    the API directly and rely on pacing,
+//  - fall back to the other base when one is blocked, and retry with backoff,
+//  - dedup concurrent identical queries and limit concurrency (2 in flight),
+//  - persist successful responses in the Cache API (7 days) so revisits are free,
+//    and serve a stale copy rather than an error when every fetch attempt fails.
 import { SDMX_BASE, AGENCY, FLOWS } from './catalog.js';
+
+const IS_LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 
 const memCache = new Map();
 const CACHE_NAME = 'eag-sdmx-v1';
@@ -56,14 +65,15 @@ function release() {
   if (next) next();
 }
 
+// Returns { body, fresh } or null. Expired entries are kept (not deleted) so they
+// can be served as a stale fallback when every network attempt fails.
 async function cachedGet(url) {
   try {
     const c = await caches.open(CACHE_NAME);
     const hit = await c.match(url);
     if (hit) {
       const t = Number(hit.headers.get('x-eag-cached-at'));
-      if (t && Date.now() - t < CACHE_TTL_MS) return hit.text();
-      await c.delete(url);
+      return { body: await hit.text(), fresh: !!t && Date.now() - t < CACHE_TTL_MS };
     }
   } catch { /* Cache API unavailable (e.g. file://) */ }
   return null;
@@ -79,23 +89,36 @@ async function cachePut(url, body, status) {
   } catch { /* quota or unavailable — ignore */ }
 }
 
-const MAX_RETRY = 1;   // one retry; 429s carry no Retry-After, so hammering only deepens the block
+const MAX_RETRY = 2;   // three tries total, alternating base when deployed
 
-async function fetchWithRetry(url, flowKey) {
+// Fetch `path` trying the proxy first (deployed) and falling back to the direct
+// API — one side may still have budget when the other is throttled.
+async function fetchWithRetry(path, flowKey) {
+  const bases = IS_LOCAL ? [SDMX_BASE] : ['/oecd', SDMX_BASE];
   for (let attempt = 0; ; attempt++) {
+    const base = bases[attempt % bases.length];
+    const url = `${base}/${path}`;
     let res;
     try {
+      console.log('[sdmx]', flowKey, url);
       res = await fetch(url);
-    } catch (e) {  // opaque CORS/network error — most likely a rate-limited 429
-      if (attempt >= MAX_RETRY) throw new Error('OECD API not reachable (likely rate limit) — try again in a minute');
-      const wait = (attempt + 1) * 6000;
-      console.warn(`[sdmx] ${flowKey}: network/rate-limit error, retry in ${wait} ms`);
+    } catch (e) {  // opaque CORS/network error — a CORS-header-less 429 or a dropped connection
+      if (attempt >= MAX_RETRY) throw new Error('OECD API blocked the request (rate limiting) — wait a minute and press Retry');
+      const wait = attempt === 0 ? 3000 : 12000;
+      console.warn(`[sdmx] ${flowKey}: blocked/network error via ${base}, retry in ${wait} ms`);
       await new Promise(r => setTimeout(r, wait));
       continue;
     }
+    // A static host without the Pages Function answers /oecd/* with an HTML 404 —
+    // missing infrastructure, not "no data for this key": fall through to direct.
+    if (base !== SDMX_BASE && res.status === 404 &&
+        (res.headers.get('Content-Type') || '').includes('text/html')) {
+      if (attempt >= MAX_RETRY) return res;
+      continue;
+    }
     if (res.status === 429 && attempt < MAX_RETRY) {
-      const wait = Number(res.headers.get('Retry-After')) * 1000 || (attempt + 1) * 6000;
-      console.warn(`[sdmx] ${flowKey}: 429, retry in ${wait} ms`);
+      const wait = Number(res.headers.get('Retry-After')) * 1000 || (attempt === 0 ? 3000 : 12000);
+      console.warn(`[sdmx] ${flowKey}: 429 via ${base}, retry in ${wait} ms`);
       await new Promise(r => setTimeout(r, wait));
       continue;
     }
@@ -103,37 +126,45 @@ async function fetchWithRetry(url, flowKey) {
   }
 }
 
-export async function fetchData(flowKey, filters = {}, { start = '2010', end = '2025' } = {}) {
+export function fetchData(flowKey, filters = {}, { start = '2010', end = '2025' } = {}) {
   const f = flowMeta(flowKey);
   const key = buildKey(flowKey, filters);
-  const url = `${SDMX_BASE}/data/${AGENCY},${f.id},${f.version}/${key}` +
+  const path = `data/${AGENCY},${f.id},${f.version}/${key}` +
     `?format=csvfilewithlabels&startPeriod=${start}&endPeriod=${end}`;
+  const url = `${SDMX_BASE}/${path}`;   // canonical cache key, independent of base used
   if (memCache.has(url)) return memCache.get(url);
 
+  // Store the in-flight promise so concurrent identical queries share one request;
+  // drop it on failure so a Retry can refetch.
+  const p = loadData(url, path, flowKey).catch(e => { memCache.delete(url); throw e; });
+  memCache.set(url, p);
+  return p;
+}
+
+async function loadData(url, path, flowKey) {
   const cached = await cachedGet(url);
-  if (cached !== null) {
-    const rows = parseCsv(cached);
-    memCache.set(url, rows);
-    return rows;
-  }
+  if (cached && cached.fresh) return parseCsv(cached.body);
 
   await slot();
   try {
-    console.log('[sdmx]', flowKey, url);
-    const res = await fetchWithRetry(url, flowKey);
+    const res = await fetchWithRetry(path, flowKey);
     if (res.status === 404) {            // no data for this key
-      memCache.set(url, []);
       cachePut(url, '', 404);
       return [];
     }
-    if (res.status === 429) throw new Error('OECD API rate limit — wait a minute and reload');
+    if (res.status === 429) throw new Error('OECD API rate limit (HTTP 429) — wait a minute and press Retry');
     if (!res.ok) throw new Error(`OECD API error ${res.status} (${flowKey})`);
     const text = await res.text();
     const rows = parseCsv(text);
     console.log('[sdmx]', flowKey, rows.length, 'rows');
-    memCache.set(url, rows);
     cachePut(url, text, 200);
     return rows;
+  } catch (e) {
+    if (cached) {   // expired copy beats an error panel
+      console.warn(`[sdmx] ${flowKey}: ${e.message} — serving stale cached copy`);
+      return parseCsv(cached.body);
+    }
+    throw e;
   } finally {
     release();
   }

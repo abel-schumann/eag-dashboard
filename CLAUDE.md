@@ -61,7 +61,11 @@ Read `docs/PLAN.md` first — it is the authoritative architecture and page map.
 - `js/sdmx.js` — pipeline. `fetchData(flowKey, filters)` builds a dotted SDMX key in
   `FLOWS[k].dims` order (empty = wildcard, `+` = OR), auto-pins dims that have exactly one
   allowed code plus `STATISTICAL_OPERATION='OBS'`, fetches `csvfilewithlabels` CSV, caches
-  by URL. Shaping helpers: `val`, `latestByArea`, `byYear`, `uniq`.
+  by URL (7-day Cache API, stale copies served if all fetches fail; concurrent identical
+  queries share one in-flight promise). Deployed it fetches via the same-origin `/oecd`
+  proxy (`functions/oecd/[[path]].js`, a Cloudflare Pages Function with 1-day edge cache);
+  on localhost it hits the OECD API directly. Shaping helpers: `val`, `latestByArea`,
+  `byYear`, `uniq`.
 - `js/ui.js` — `state` ({page, country, params}), hash router (`#/A1`), sidebar nav builder,
   `panel()`/`loader()`/`error()`/`pbtnGroup()` helpers. Page lifecycle: `render()` once
   (lazy), `load()` on every visit / country change / toggle click.
@@ -78,7 +82,13 @@ Read `docs/PLAN.md` first — it is the authoritative architecture and page map.
   `contentConstraints` = codes actually present per dataflow.
 - Data: `GET {base}/data/OECD.EDU.IMEP,{flowId},{ver}/{dottedKey}?format=csvfilewithlabels`.
   404 means "no data for this key", not an error. HTTP 403 if the User-Agent looks like a
-  bot (python urllib default) — send a browser-ish UA from scripts; browser fetch is fine.
+  bot (python urllib default) — send a browser-ish UA from scripts.
+- Browser fetches are bot-managed (verified July 2026): cross-origin `fetch()` carries no
+  cookies + `Sec-Fetch-*` headers, so Cloudflare gives it a tiny budget (~20 requests) and
+  then 429s **without CORS headers** → opaque `TypeError: Failed to fetch` within ~10 ms.
+  It is NOT fixable client-side (`credentials:'include'` fails — third-party cookie rules).
+  Hence the `/oecd` same-origin proxy for the deployed site; localhost direct fetches work
+  only while the machine's IP has budget (curl-style requests pass far more easily).
 - Filter discipline: any chart showing one value per country must pin every multi-code
   dimension; unpinned dims silently produce duplicate rows and arbitrary chart values.
 - Codes differ per dataflow (attainment uses `ISCED11A_*`, finance `ISCED11_*`). Never

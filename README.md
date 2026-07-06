@@ -22,7 +22,12 @@ The repo is ready for [Cloudflare Pages](https://pages.cloudflare.com/):
    select this repository.
 2. Build settings: **no framework preset, leave the build command empty, build output
    directory `/`** (it's a static site — nothing to build).
-3. Deploy. The site is served openly (no auth gate).
+3. Deploy. The site is served openly (no auth gate). `functions/oecd/[[path]].js` deploys
+   automatically as a Pages Function: a same-origin proxy for the OECD SDMX API, needed
+   because direct cross-origin browser fetches are bot-managed by the OECD's Cloudflare
+   (tiny request budget, then 429s without CORS headers). The proxy also edge-caches
+   successful responses for a day, shared across all visitors. On localhost (no functions
+   runtime) the app falls back to fetching the OECD API directly.
 
 The deployment is kept out of search results by a `<meta name="robots" content="noindex,
 nofollow">` tag in `index.html` and `v3/index.html`, and a standing note in the sidebar
@@ -50,7 +55,8 @@ Anthropic API key).
 | Path | Role |
 |------|------|
 | `js/catalog.js` | Auto-generated SDMX dataflow catalogue (dimensions, codes, country names) |
-| `js/sdmx.js` | Data pipeline: SDMX key builder, throttled fetch, CSV parse, 7-day cache |
+| `js/sdmx.js` | Data pipeline: SDMX key builder, throttled fetch (via `/oecd` proxy when deployed), CSV parse, 7-day cache with stale fallback |
+| `functions/oecd/[[path]].js` | Cloudflare Pages Function: same-origin OECD API proxy + edge cache |
 | `js/charts.js` | Chart.js factories (bar / grouped / stacked / line) with OECD styling |
 | `js/ui.js` | State, hash router, sidebar nav, panel/loader helpers |
 | `js/pages/*.js` | One module per chapter |

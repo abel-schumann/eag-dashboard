@@ -22,7 +22,11 @@
 import { AREA_NAMES } from './catalog.js';
 
 // ── constants ────────────────────────────────────────────────────
-const SDMX_BASE = 'https://sdmx.oecd.org/public/rest';
+// Deployed: fetch OECD data via the same-origin /oecd proxy (functions/oecd/) —
+// direct cross-origin fetches get bot-managed 429s with no CORS headers (see js/sdmx.js).
+// Localhost has no functions runtime, so fall back to the direct API there.
+const SDMX_BASE = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+  ? 'https://sdmx.oecd.org/public/rest' : '/oecd';
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const LS_KEY = 'eag_chat_api_key';
 const LS_MODEL = 'eag_chat_model';
