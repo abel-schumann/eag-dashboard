@@ -127,7 +127,8 @@ function buildSidebar() {
       <div class="nav-pages">${ch.pages.map(p =>
         `<div class="nav-item" data-page="${p.id}"><span class="nav-code">${p.id}</span>${p.title}</div>`
       ).join('')}</div>
-    </div>`).join('');
+    </div>`).join('') +
+    `<div class="nav-note">Private preview — this site is not indexed by search engines.</div>`;
 
   nav.addEventListener('click', e => {
     const item = e.target.closest('.nav-item');
