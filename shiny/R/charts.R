@@ -1,0 +1,181 @@
+# R/charts.R — echarts4r chart factories mirroring js/charts.js.
+# Each factory returns an echarts4r widget; pages render them with renderEcharts4r().
+# Highlight country = orange, compare country = teal, OECD/EU/G20 averages = navy,
+# other bars pale blue. Category-axis labels for the highlight/compare country are
+# emphasised (colored + bold) via JS axisLabel color functions.
+
+area_label <- function(code) {
+  if (is.null(code) || is.na(code)) return(code)
+  lbl <- AREA_NAMES[[code]]
+  if (is.null(lbl)) code else lbl
+}
+
+# Number formatter: thousands separator + fixed decimals ("12,345.7").
+fmt <- function(v, dec = 1) {
+  if (is.null(v) || length(v) == 0 || is.na(v)) return("—")
+  formatC(as.numeric(v), format = "f", big.mark = ",", digits = dec)
+}
+
+# Sort a data.frame(code, value, ...) descending by value, pinning AVG_CODES to the
+# TOP in OECD -> EU25 -> EU22 -> G20 order; NA values sink to the bottom.
+sort_items <- function(df) {
+  if (!nrow(df)) return(df)
+  avgs <- df[df$code %in% AVG_CODES, , drop = FALSE]
+  if (nrow(avgs)) avgs <- avgs[order(match(avgs$code, AVG_CODES)), , drop = FALSE]
+  rest <- df[!df$code %in% AVG_CODES, , drop = FALSE]
+  if (nrow(rest)) rest <- rest[order(rest$value, decreasing = TRUE, na.last = TRUE), , drop = FALSE]
+  rbind(avgs, rest)
+}
+
+# Per-bar fill color given an area code and current highlight/compare selection.
+bar_color <- function(code, country, country2, default = BAR_COLOR) {
+  ifelse(code %in% AVG_CODES, AVG_COLOR,
+    ifelse(code == country, HL_COLOR,
+      ifelse(!is.null(country2) & code == (country2 %||% ""), CMP_COLOR, default)))
+}
+
+# JS axisLabel color / fontWeight functions that emphasise the highlight (orange) and
+# compare (teal) categories. `hl`/`cmp` are display labels (area names).
+.axislabel_color <- function(hl, cmp) {
+  htmlwidgets::JS(sprintf(
+    "function(v){ if(v==='%s') return '%s'; if(v==='%s') return '%s'; return '%s'; }",
+    hl, HL_COLOR, cmp %||% "", CMP_COLOR, AXIS_COLOR))
+}
+
+# Shared tooltip value formatter (JS): "12,345.7 unit".
+.value_formatter <- function(unit = "", dec = 1, per_series = FALSE) {
+  u <- if (nzchar(unit)) paste0(" ", unit) else ""
+  if (per_series) {
+    htmlwidgets::JS(sprintf(
+      "function(p){var s='';p.forEach(function(d){var v=(d.value==null||isNaN(d.value))?'\\u2014':Number(d.value).toLocaleString('en',{minimumFractionDigits:%d,maximumFractionDigits:%d});s+='<div>'+d.marker+' '+d.seriesName+': <b>'+v+'%s</b></div>';});return '<b>'+p[0].axisValueLabel+'</b>'+s;}",
+      dec, dec, u))
+  } else {
+    htmlwidgets::JS(sprintf(
+      "function(p){var v=(p.value==null||isNaN(p.value))?'\\u2014':Number(p.value).toLocaleString('en',{minimumFractionDigits:%d,maximumFractionDigits:%d});return '<b>'+p.name+'</b><br/>'+v+'%s';}",
+      dec, dec, u))
+  }
+}
+
+# Common echarts styling: axis colors, grid, font, toolbox (PNG + data view = CSV-ish).
+.style <- function(e, unit = "", x_axis = TRUE, toolbox = TRUE) {
+  e <- e |>
+    e_grid(left = 150, right = 30, top = 34, bottom = 30) |>
+    e_x_axis(axisLabel = list(color = AXIS_COLOR, fontSize = 11.5),
+             axisLine = list(lineStyle = list(color = "#E1E5EA")),
+             splitLine = list(lineStyle = list(color = "#EEF1F4"))) |>
+    e_text_style(fontFamily = "Source Sans 3, sans-serif")
+  if (toolbox) {
+    e <- e |> e_toolbox_feature(feature = "saveAsImage",
+                                title = "PNG", name = "oecd-eag-chart") |>
+      e_toolbox_feature(feature = "dataView", title = "Data", readOnly = TRUE, lang = list("Data", "Close"))
+  }
+  e
+}
+
+`%||%` <- function(a, b) if (is.null(a) || length(a) == 0) b else a
+
+# ── barH: horizontal bar, single series ──────────────────────────
+# items: data.frame(code, value, year[, label]). opts: list(unit, max, color, decimals).
+barH <- function(items, opts = list(), country = "DEU", country2 = NULL) {
+  unit <- opts$unit %||% ""; dec <- opts$decimals %||% 1
+  if (!nrow(items)) return(e_charts() |> e_title("No data", left = "center"))
+  if (is.null(items$label)) items$label <- vapply(items$code, area_label, character(1))
+  s <- sort_items(items)
+  s$color <- bar_color(s$code, country, country2, opts$color %||% BAR_COLOR)
+  # echarts category axis runs bottom->top, so reverse to put the top-ranked bar on top.
+  s <- s[nrow(s):1, , drop = FALSE]
+  s$label <- factor(s$label, levels = unique(s$label))
+
+  hl  <- area_label(country)
+  cmp <- if (!is.null(country2)) area_label(country2) else NULL
+
+  s |>
+    e_charts(label) |>
+    e_bar(value, legend = FALSE, barWidth = "72%") |>
+    e_add_nested("itemStyle", color) |>
+    e_flip_coords() |>
+    e_y_axis(axisLabel = list(color = .axislabel_color(hl, cmp), fontSize = 11.5),
+             axisTick = list(show = FALSE), axisLine = list(show = FALSE)) |>
+    e_x_axis(max = opts$max %||% NULL) |>
+    e_tooltip(trigger = "item", formatter = .value_formatter(unit, dec),
+              backgroundColor = "#14324E", textStyle = list(color = "#fff")) |>
+    .style(unit) |>
+    e_legend(show = FALSE)
+}
+
+# ── build a wide df(cat, s1, s2, ...) from labels + list(series) ──
+.wide <- function(labels, series) {
+  df <- data.frame(cat = labels, stringsAsFactors = FALSE, check.names = FALSE)
+  for (s in series) df[[s$label]] <- s$data
+  df
+}
+
+# ── groupedH: horizontal grouped bars, multiple series ───────────
+# labels: category labels (country names). series: list(list(label, data, color)).
+groupedH <- function(labels, series, opts = list(), country = "DEU", country2 = NULL) {
+  unit <- opts$unit %||% ""
+  if (!length(labels)) return(e_charts() |> e_title("No data", left = "center"))
+  df <- .wide(rev(labels), series)          # reverse: first label on top after flip
+  df$cat <- factor(df$cat, levels = unique(df$cat))
+  cols <- vapply(series, function(s) s$color %||% PALETTE[1], character(1))
+  hl  <- area_label(country); cmp <- if (!is.null(country2)) area_label(country2) else NULL
+  e <- df |> e_charts(cat)
+  for (s in series) e <- e |> e_bar_(s$label, barGap = "10%")
+  e |>
+    e_flip_coords() |>
+    e_color(cols) |>
+    e_y_axis(axisLabel = list(color = .axislabel_color(hl, cmp), fontSize = 11.5),
+             axisTick = list(show = FALSE), axisLine = list(show = FALSE)) |>
+    e_x_axis(max = opts$max %||% NULL) |>
+    e_tooltip(trigger = "axis", formatter = .value_formatter(unit, 1, per_series = TRUE),
+              backgroundColor = "#14324E", textStyle = list(color = "#fff")) |>
+    .style(unit) |>
+    e_legend(show = TRUE, top = 4, right = 10)
+}
+
+# ── stackedH: horizontal stacked bars ────────────────────────────
+stackedH <- function(labels, series, opts = list(), country = "DEU", country2 = NULL) {
+  unit <- opts$unit %||% ""
+  if (!length(labels)) return(e_charts() |> e_title("No data", left = "center"))
+  df <- .wide(rev(labels), series)
+  df$cat <- factor(df$cat, levels = unique(df$cat))
+  cols <- vapply(series, function(s) s$color %||% PALETTE[1], character(1))
+  hl  <- area_label(country); cmp <- if (!is.null(country2)) area_label(country2) else NULL
+  e <- df |> e_charts(cat)
+  for (s in series) e <- e |> e_bar_(s$label, stack = "stack")
+  e |>
+    e_flip_coords() |>
+    e_color(cols) |>
+    e_y_axis(axisLabel = list(color = .axislabel_color(hl, cmp), fontSize = 11.5),
+             axisTick = list(show = FALSE), axisLine = list(show = FALSE)) |>
+    e_x_axis(max = opts$max %||% NULL) |>
+    e_tooltip(trigger = "axis", formatter = .value_formatter(unit, 1, per_series = TRUE),
+              backgroundColor = "#14324E", textStyle = list(color = "#fff")) |>
+    .style(unit) |>
+    e_legend(show = TRUE, top = 4, right = 10)
+}
+
+# ── line: time series ────────────────────────────────────────────
+# labels: x-axis (years, character). series: list(list(label, data, color)).
+lineChart <- function(labels, series, opts = list()) {
+  unit <- opts$unit %||% ""
+  if (!length(labels)) return(e_charts() |> e_title("No data", left = "center"))
+  df <- data.frame(x = as.character(labels), stringsAsFactors = FALSE, check.names = FALSE)
+  for (s in series) df[[s$label]] <- s$data
+  cols <- vapply(series, function(s) s$color %||% PALETTE[1], character(1))
+  e <- df |> e_charts(x)
+  for (s in series) e <- e |> e_line_(s$label, smooth = TRUE, connectNulls = TRUE)
+  e |>
+    e_color(cols) |>
+    e_y_axis(min = opts$min %||% NULL,
+             axisLabel = list(color = AXIS_COLOR, fontSize = 11.5),
+             splitLine = list(lineStyle = list(color = "#EEF1F4"))) |>
+    e_x_axis(axisLabel = list(color = AXIS_COLOR, fontSize = 11.5),
+             axisLine = list(lineStyle = list(color = "#E1E5EA"))) |>
+    e_tooltip(trigger = "axis", formatter = .value_formatter(unit, 1, per_series = TRUE),
+              backgroundColor = "#14324E", textStyle = list(color = "#fff")) |>
+    e_grid(left = 55, right = 30, top = 34, bottom = 30) |>
+    e_text_style(fontFamily = "Source Sans 3, sans-serif") |>
+    e_toolbox_feature(feature = "saveAsImage", title = "PNG", name = "oecd-eag-chart") |>
+    e_legend(show = TRUE, top = 4, right = 10)
+}

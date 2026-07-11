@@ -1,0 +1,8028 @@
+{
+ "SDMX_BASE": "https://sdmx.oecd.org/public/rest",
+ "AGENCY": "OECD.EDU.IMEP",
+ "AREA_NAMES": {
+  "ARG": "Argentina",
+  "AUS": "Australia",
+  "AUT": "Austria",
+  "BEFL": "Flemish Community",
+  "BEFR": "French Community",
+  "BEL": "Belgium",
+  "BFL": "Flemish Community",
+  "BFR": "French Community",
+  "BGR": "Bulgaria",
+  "BRA": "Brazil",
+  "CA10": "Newfoundland and Labrador",
+  "CA11": "Prince Edward Island",
+  "CA12": "Nova Scotia",
+  "CA13": "New Brunswick",
+  "CA24": "Quebec",
+  "CA35": "Ontario",
+  "CA46": "Manitoba",
+  "CA47": "Saskatchewan",
+  "CA48": "Alberta",
+  "CA59": "British Columbia",
+  "CA60": "Yukon",
+  "CA61": "Northwest Territories",
+  "CA62": "Nunavut",
+  "CAN": "Canada",
+  "CHE": "Switzerland",
+  "CHL": "Chile",
+  "CHN": "China (People’s Republic of)",
+  "COL": "Colombia",
+  "CRI": "Costa Rica",
+  "CZE": "Czechia",
+  "DEU": "Germany",
+  "DNK": "Denmark",
+  "ES11": "Galicia",
+  "ES12": "Asturias",
+  "ES13": "Cantabria",
+  "ES21": "Basque Country",
+  "ES22": "Navarra",
+  "ES23": "La Rioja",
+  "ES24": "Aragon",
+  "ES30": "Madrid",
+  "ES41": "Castile and León",
+  "ES42": "Castile-La Mancha",
+  "ES43": "Extremadura",
+  "ES51": "Catalonia",
+  "ES52": "Valencia",
+  "ES53": "Balearic Islands",
+  "ES61": "Andalusia",
+  "ES62": "Murcia",
+  "ES63": "Ceuta",
+  "ES64": "Melilla",
+  "ES70": "Canary Islands",
+  "ESP": "Spain",
+  "EST": "Estonia",
+  "EU25": "European Union (25 countries)",
+  "FIN": "Finland",
+  "FRA": "France",
+  "G20": "G20",
+  "GBR": "United Kingdom",
+  "GRC": "Greece",
+  "HRV": "Croatia",
+  "HUN": "Hungary",
+  "IDN": "Indonesia",
+  "IND": "India",
+  "IRL": "Ireland",
+  "ISL": "Iceland",
+  "ISR": "Israel",
+  "ITA": "Italy",
+  "JPN": "Japan",
+  "KOR": "Korea",
+  "LTU": "Lithuania",
+  "LUX": "Luxembourg",
+  "LVA": "Latvia",
+  "MEX": "Mexico",
+  "NLD": "Netherlands",
+  "NOR": "Norway",
+  "NZL": "New Zealand",
+  "OECD": "OECD",
+  "OECD_REP": "OECD average country",
+  "PER": "Peru",
+  "POL": "Poland",
+  "PRT": "Portugal",
+  "ROU": "Romania",
+  "RUS": "Russia",
+  "SAU": "Saudi Arabia",
+  "SVK": "Slovak Republic",
+  "SVN": "Slovenia",
+  "SWE": "Sweden",
+  "TUR": "Türkiye",
+  "UKB": "England",
+  "UKM": "Scotland",
+  "US01": "Alabama",
+  "US02": "Alaska",
+  "US04": "Arizona",
+  "US05": "Arkansas",
+  "US06": "California",
+  "US08": "Colorado",
+  "US09": "Connecticut",
+  "US10": "Delaware",
+  "US11": "District of Columbia",
+  "US12": "Florida",
+  "US13": "Georgia",
+  "US15": "Hawaii",
+  "US16": "Idaho",
+  "US17": "Illinois",
+  "US18": "Indiana",
+  "US19": "Iowa",
+  "US20": "Kansas",
+  "US21": "Kentucky",
+  "US22": "Louisiana",
+  "US23": "Maine",
+  "US24": "Maryland",
+  "US25": "Massachusetts",
+  "US26": "Michigan",
+  "US27": "Minnesota",
+  "US28": "Mississippi",
+  "US29": "Missouri",
+  "US30": "Montana (US)",
+  "US31": "Nebraska",
+  "US32": "Nevada",
+  "US33": "New Hampshire",
+  "US34": "New Jersey",
+  "US35": "New Mexico",
+  "US36": "New York",
+  "US37": "North Carolina",
+  "US38": "North Dakota",
+  "US39": "Ohio",
+  "US40": "Oklahoma",
+  "US41": "Oregon",
+  "US42": "Pennsylvania",
+  "US44": "Rhode Island",
+  "US45": "South Carolina",
+  "US46": "South Dakota",
+  "US47": "Tennessee",
+  "US48": "Texas",
+  "US49": "Utah",
+  "US50": "Vermont",
+  "US51": "Virginia",
+  "US53": "Washington",
+  "US54": "West Virginia",
+  "US55": "Wisconsin",
+  "US56": "Wyoming",
+  "USA": "United States",
+  "ZAF": "South Africa"
+ },
+ "FLOWS": {
+  "attainment": {
+   "id": "DSD_EAG_LSO_EA@DF_LSO_NEAC_DISTR_EA",
+   "version": "1.0",
+   "name": "Adults' educational attainment distribution, by age group and gender",
+   "dims": [
+    "REF_AREA",
+    "SEX",
+    "AGE",
+    "ATTAINMENT_LEV",
+    "EDUCATION_FIELD",
+    "MEASURE",
+    "INCOME",
+    "BIRTH_PLACE",
+    "MIGRATION_AGE",
+    "EDU_STATUS",
+    "LABOUR_FORCE_STATUS",
+    "DURATION_UNEMP",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "WORK_TIME_ARNGMNT",
+    "QUESTIONNAIRE",
+    "FREQ"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "Y25T34": "From 25 to 34 years",
+     "Y25T64": "From 25 to 64 years",
+     "Y35T44": "From 35 to 44 years",
+     "Y45T54": "From 45 to 54 years",
+     "Y55T64": "From 55 to 64 years"
+    },
+    "ATTAINMENT_LEV": {
+     "_T": "Total",
+     "_Z": "Not applicable",
+     "ISCED11A_0": "Less than primary education",
+     "ISCED11A_0T2": "Below upper secondary education",
+     "ISCED11A_1": "Primary education",
+     "ISCED11A_2": "Lower secondary education",
+     "ISCED11A_242_252": "Lower secondary education, partial level completion and without direct access to upper secondary",
+     "ISCED11A_3": "Upper secondary education",
+     "ISCED11A_3_4": "Upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_3_4_X": "Upper secondary or post-secondary non-tertiary education, orientation not specified",
+     "ISCED11A_3_X": "Upper secondary education (orientation not specified)",
+     "ISCED11A_34": "Upper secondary general education",
+     "ISCED11A_34_44": "General upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_342_352": "Upper secondary education, partial level completion and without direct access to tertiary education",
+     "ISCED11A_35": "Upper secondary vocational education",
+     "ISCED11A_35_45": "Vocational upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_4": "Post-secondary non-tertiary education",
+     "ISCED11A_4_X": "Post secondary non-tertiary education (orientation not specified)",
+     "ISCED11A_44": "Post-secondary non-tertiary general education",
+     "ISCED11A_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11A_5": "Short-cycle tertiary education",
+     "ISCED11A_5_X": "Short-cycle tertiary education (orientation not specified)",
+     "ISCED11A_54": "Short-cycle tertiary general education, sufficient for level completion",
+     "ISCED11A_55": "Short-cycle tertiary vocational education, sufficient for level completion",
+     "ISCED11A_5T8": "Tertiary education",
+     "ISCED11A_6": "Bachelor's or equivalent level",
+     "ISCED11A_6T8": "Bachelor's, master's, doctoral or equivalent level",
+     "ISCED11A_7": "Master’s or equivalent level",
+     "ISCED11A_7_8": "Master's, doctoral or equivalent level",
+     "ISCED11A_8": "Doctoral or equivalent level"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "MEASURE": {
+     "POP": "Population"
+    },
+    "INCOME": {
+     "_Z": "Not applicable"
+    },
+    "BIRTH_PLACE": {
+     "_T": "Total"
+    },
+    "MIGRATION_AGE": {
+     "_Z": "Not applicable"
+    },
+    "EDU_STATUS": {
+     "ED_NED": "In education or not in education"
+    },
+    "LABOUR_FORCE_STATUS": {
+     "POP": "Population"
+    },
+    "DURATION_UNEMP": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_POP_SEX_AGE": "Percentage of population in the same sex and age"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed",
+     "SE": "Standard error"
+    },
+    "WORK_TIME_ARNGMNT": {
+     "_Z": "Not applicable"
+    },
+    "QUESTIONNAIRE": {
+     "NEAC": "LSO-NEAC regular data collection"
+    },
+    "FREQ": {
+     "A": "Annual"
+    }
+   }
+  },
+  "attainment_field": {
+   "id": "DSD_EAG_LSO_EA@DF_LSO_NEAC_DISTR_EA_FIELD",
+   "version": "1.0",
+   "name": "Field of study distribution of tertiary-educated adults, by level of tertiary educational attainment, age group and gender",
+   "dims": [
+    "REF_AREA",
+    "SEX",
+    "AGE",
+    "ATTAINMENT_LEV",
+    "EDUCATION_FIELD",
+    "MEASURE",
+    "INCOME",
+    "BIRTH_PLACE",
+    "MIGRATION_AGE",
+    "EDU_STATUS",
+    "LABOUR_FORCE_STATUS",
+    "DURATION_UNEMP",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "WORK_TIME_ARNGMNT",
+    "QUESTIONNAIRE",
+    "FREQ"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ITA",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "RUS",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "Y25T34": "From 25 to 34 years",
+     "Y25T64": "From 25 to 64 years",
+     "Y35T44": "From 35 to 44 years",
+     "Y45T54": "From 45 to 54 years",
+     "Y55T64": "From 55 to 64 years"
+    },
+    "ATTAINMENT_LEV": {
+     "ISCED11A_5": "Short-cycle tertiary education",
+     "ISCED11A_5T8": "Tertiary education",
+     "ISCED11A_6": "Bachelor's or equivalent level",
+     "ISCED11A_7_8": "Master's, doctoral or equivalent level"
+    },
+    "EDUCATION_FIELD": {
+     "_TX_U": "Total (excluding unknown)",
+     "F00": "Generic programmes and qualifications",
+     "F00_08_10": "Generic programmes and qualifications; agriculture, forestry, fisheries and veterinary; services",
+     "F01": "Education (broad field level)",
+     "F02": "Arts and humanities",
+     "F02_03": "Arts, humanities, social sciences, journalism and information",
+     "F021": "Arts",
+     "F022": "Humanities (except languages)",
+     "F022T03": "Humanities (except languages), social sciences, journalism and information",
+     "F03": "Social sciences, journalism and information",
+     "F04": "Business, administration and law",
+     "F041": "Business and administration",
+     "F042": "Law (narrow field level)",
+     "F05": "Natural sciences, mathematics and statistics",
+     "F05T07": "Science, technology, engineering and mathematics",
+     "F06": "Information and Communication Technologies (ICTs) (broad field level)",
+     "F07": "Engineering, manufacturing and construction",
+     "F08": "Agriculture, forestry, fisheries and veterinary",
+     "F09": "Health and welfare (broad field level)",
+     "F0911_0912": "Health (medical & dental)",
+     "F0913T0917": "Health (nursing and associate health fields)",
+     "F10": "Services (broad field level)"
+    },
+    "MEASURE": {
+     "POP": "Population"
+    },
+    "INCOME": {
+     "_Z": "Not applicable"
+    },
+    "BIRTH_PLACE": {
+     "_T": "Total"
+    },
+    "MIGRATION_AGE": {
+     "_Z": "Not applicable"
+    },
+    "EDU_STATUS": {
+     "ED_NED": "In education or not in education"
+    },
+    "LABOUR_FORCE_STATUS": {
+     "POP": "Population"
+    },
+    "DURATION_UNEMP": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_POP_SUB": "Percentage of population in the same subgroup"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed",
+     "SE": "Standard error"
+    },
+    "WORK_TIME_ARNGMNT": {
+     "_Z": "Not applicable"
+    },
+    "QUESTIONNAIRE": {
+     "NEAC_FIELD": "LSO-NEAC cyclical data collection on field of study"
+    },
+    "FREQ": {
+     "A3": "Triennial"
+    }
+   }
+  },
+  "attainment_migr": {
+   "id": "DSD_EAG_LSO_EA@DF_LSO_NEAC_DISTR_EA_MIGR",
+   "version": "1.0",
+   "name": "Adults' educational attainment distribution, by country of birth, age group and gender",
+   "dims": [
+    "REF_AREA",
+    "SEX",
+    "AGE",
+    "ATTAINMENT_LEV",
+    "EDUCATION_FIELD",
+    "MEASURE",
+    "INCOME",
+    "BIRTH_PLACE",
+    "MIGRATION_AGE",
+    "EDU_STATUS",
+    "LABOUR_FORCE_STATUS",
+    "DURATION_UNEMP",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "WORK_TIME_ARNGMNT",
+    "QUESTIONNAIRE",
+    "FREQ"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "ESP",
+    "EST",
+    "EU25",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HUN",
+    "IRL",
+    "ISR",
+    "ITA",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "USA"
+   ],
+   "codes": {
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "Y25T34": "From 25 to 34 years",
+     "Y25T64": "From 25 to 64 years",
+     "Y35T44": "From 35 to 44 years",
+     "Y45T54": "From 45 to 54 years",
+     "Y55T64": "From 55 to 64 years"
+    },
+    "ATTAINMENT_LEV": {
+     "_T": "Total",
+     "ISCED11A_0T2": "Below upper secondary education",
+     "ISCED11A_3_4": "Upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_5T8": "Tertiary education"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "MEASURE": {
+     "POP": "Population"
+    },
+    "INCOME": {
+     "_Z": "Not applicable"
+    },
+    "BIRTH_PLACE": {
+     "_T": "Total",
+     "_Z": "Not applicable",
+     "FB": "Foreign-born",
+     "NB": "Native-born"
+    },
+    "MIGRATION_AGE": {
+     "_T": "Total",
+     "_Z": "Not applicable",
+     "Y_GE16": "16 years or over",
+     "Y_LT16": "Less than 16 years"
+    },
+    "EDU_STATUS": {
+     "ED_NED": "In education or not in education"
+    },
+    "LABOUR_FORCE_STATUS": {
+     "POP": "Population"
+    },
+    "DURATION_UNEMP": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_POP_SEX_AGE": "Percentage of population in the same sex and age"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed",
+     "SE": "Standard error"
+    },
+    "WORK_TIME_ARNGMNT": {
+     "_Z": "Not applicable"
+    },
+    "QUESTIONNAIRE": {
+     "NEAC_MIGR": "LSO-NEAC cyclical data collection on country of birth and age at migration"
+    },
+    "FREQ": {
+     "A3": "Triennial"
+    }
+   }
+  },
+  "emp_rate": {
+   "id": "DSD_EAG_LSO_EA@DF_LSO_NEAC_EMP",
+   "version": "1.0",
+   "name": "Employment rates of adults, by educational attainment, age group and gender",
+   "dims": [
+    "REF_AREA",
+    "SEX",
+    "AGE",
+    "ATTAINMENT_LEV",
+    "EDUCATION_FIELD",
+    "MEASURE",
+    "INCOME",
+    "BIRTH_PLACE",
+    "MIGRATION_AGE",
+    "EDU_STATUS",
+    "LABOUR_FORCE_STATUS",
+    "DURATION_UNEMP",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "WORK_TIME_ARNGMNT",
+    "QUESTIONNAIRE",
+    "FREQ"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "Y25T34": "From 25 to 34 years",
+     "Y25T64": "From 25 to 64 years",
+     "Y35T44": "From 35 to 44 years",
+     "Y45T54": "From 45 to 54 years",
+     "Y55T64": "From 55 to 64 years"
+    },
+    "ATTAINMENT_LEV": {
+     "_T": "Total",
+     "_Z": "Not applicable",
+     "ISCED11A_0": "Less than primary education",
+     "ISCED11A_0T2": "Below upper secondary education",
+     "ISCED11A_1": "Primary education",
+     "ISCED11A_2": "Lower secondary education",
+     "ISCED11A_242_252": "Lower secondary education, partial level completion and without direct access to upper secondary",
+     "ISCED11A_3": "Upper secondary education",
+     "ISCED11A_3_4": "Upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_3_4_X": "Upper secondary or post-secondary non-tertiary education, orientation not specified",
+     "ISCED11A_3_X": "Upper secondary education (orientation not specified)",
+     "ISCED11A_34": "Upper secondary general education",
+     "ISCED11A_34_44": "General upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_342_352": "Upper secondary education, partial level completion and without direct access to tertiary education",
+     "ISCED11A_35": "Upper secondary vocational education",
+     "ISCED11A_35_45": "Vocational upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_4": "Post-secondary non-tertiary education",
+     "ISCED11A_4_X": "Post secondary non-tertiary education (orientation not specified)",
+     "ISCED11A_44": "Post-secondary non-tertiary general education",
+     "ISCED11A_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11A_5": "Short-cycle tertiary education",
+     "ISCED11A_5_X": "Short-cycle tertiary education (orientation not specified)",
+     "ISCED11A_54": "Short-cycle tertiary general education, sufficient for level completion",
+     "ISCED11A_55": "Short-cycle tertiary vocational education, sufficient for level completion",
+     "ISCED11A_5T8": "Tertiary education",
+     "ISCED11A_6": "Bachelor's or equivalent level",
+     "ISCED11A_6T8": "Bachelor's, master's, doctoral or equivalent level",
+     "ISCED11A_7": "Master’s or equivalent level",
+     "ISCED11A_7_8": "Master's, doctoral or equivalent level",
+     "ISCED11A_8": "Doctoral or equivalent level"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "MEASURE": {
+     "EMPLOYMENT": "Employment rate"
+    },
+    "INCOME": {
+     "_Z": "Not applicable"
+    },
+    "BIRTH_PLACE": {
+     "_T": "Total"
+    },
+    "MIGRATION_AGE": {
+     "_Z": "Not applicable"
+    },
+    "EDU_STATUS": {
+     "ED_NED": "In education or not in education"
+    },
+    "LABOUR_FORCE_STATUS": {
+     "EMP": "Employment"
+    },
+    "DURATION_UNEMP": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_POP_SUB": "Percentage of population in the same subgroup"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed",
+     "SE": "Standard error"
+    },
+    "WORK_TIME_ARNGMNT": {
+     "_Z": "Not applicable"
+    },
+    "QUESTIONNAIRE": {
+     "NEAC": "LSO-NEAC regular data collection"
+    },
+    "FREQ": {
+     "A": "Annual"
+    }
+   }
+  },
+  "emp_rate_field": {
+   "id": "DSD_EAG_LSO_EA@DF_LSO_NEAC_EMP_FIELD",
+   "version": "1.0",
+   "name": "Employment rates of tertiary-educated adults, by field of study, tertiary educational attainment, age group and gender",
+   "dims": [
+    "REF_AREA",
+    "SEX",
+    "AGE",
+    "ATTAINMENT_LEV",
+    "EDUCATION_FIELD",
+    "MEASURE",
+    "INCOME",
+    "BIRTH_PLACE",
+    "MIGRATION_AGE",
+    "EDU_STATUS",
+    "LABOUR_FORCE_STATUS",
+    "DURATION_UNEMP",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "WORK_TIME_ARNGMNT",
+    "QUESTIONNAIRE",
+    "FREQ"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ITA",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "RUS",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "Y25T34": "From 25 to 34 years",
+     "Y25T64": "From 25 to 64 years",
+     "Y35T44": "From 35 to 44 years",
+     "Y45T54": "From 45 to 54 years",
+     "Y55T64": "From 55 to 64 years"
+    },
+    "ATTAINMENT_LEV": {
+     "ISCED11A_5": "Short-cycle tertiary education",
+     "ISCED11A_5T8": "Tertiary education",
+     "ISCED11A_6": "Bachelor's or equivalent level",
+     "ISCED11A_7_8": "Master's, doctoral or equivalent level"
+    },
+    "EDUCATION_FIELD": {
+     "_TX_U": "Total (excluding unknown)",
+     "F00": "Generic programmes and qualifications",
+     "F00_08_10": "Generic programmes and qualifications; agriculture, forestry, fisheries and veterinary; services",
+     "F01": "Education (broad field level)",
+     "F02": "Arts and humanities",
+     "F02_03": "Arts, humanities, social sciences, journalism and information",
+     "F021": "Arts",
+     "F022": "Humanities (except languages)",
+     "F022T03": "Humanities (except languages), social sciences, journalism and information",
+     "F03": "Social sciences, journalism and information",
+     "F04": "Business, administration and law",
+     "F041": "Business and administration",
+     "F042": "Law (narrow field level)",
+     "F05": "Natural sciences, mathematics and statistics",
+     "F05T07": "Science, technology, engineering and mathematics",
+     "F06": "Information and Communication Technologies (ICTs) (broad field level)",
+     "F07": "Engineering, manufacturing and construction",
+     "F08": "Agriculture, forestry, fisheries and veterinary",
+     "F09": "Health and welfare (broad field level)",
+     "F0911_0912": "Health (medical & dental)",
+     "F0913T0917": "Health (nursing and associate health fields)",
+     "F10": "Services (broad field level)"
+    },
+    "MEASURE": {
+     "EMPLOYMENT": "Employment rate"
+    },
+    "INCOME": {
+     "_Z": "Not applicable"
+    },
+    "BIRTH_PLACE": {
+     "_T": "Total"
+    },
+    "MIGRATION_AGE": {
+     "_Z": "Not applicable"
+    },
+    "EDU_STATUS": {
+     "ED_NED": "In education or not in education"
+    },
+    "LABOUR_FORCE_STATUS": {
+     "EMP": "Employment"
+    },
+    "DURATION_UNEMP": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_POP_SUB": "Percentage of population in the same subgroup"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed",
+     "SE": "Standard error"
+    },
+    "WORK_TIME_ARNGMNT": {
+     "_Z": "Not applicable"
+    },
+    "QUESTIONNAIRE": {
+     "NEAC_FIELD": "LSO-NEAC cyclical data collection on field of study"
+    },
+    "FREQ": {
+     "A3": "Triennial"
+    }
+   }
+  },
+  "unemp_rate": {
+   "id": "DSD_EAG_LSO_EA@DF_LSO_NEAC_UNEMP",
+   "version": "1.0",
+   "name": "Unemployment rates of adults, by educational attainment, age group and gender",
+   "dims": [
+    "REF_AREA",
+    "SEX",
+    "AGE",
+    "ATTAINMENT_LEV",
+    "EDUCATION_FIELD",
+    "MEASURE",
+    "INCOME",
+    "BIRTH_PLACE",
+    "MIGRATION_AGE",
+    "EDU_STATUS",
+    "LABOUR_FORCE_STATUS",
+    "DURATION_UNEMP",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "WORK_TIME_ARNGMNT",
+    "QUESTIONNAIRE",
+    "FREQ"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "Y25T34": "From 25 to 34 years",
+     "Y25T64": "From 25 to 64 years",
+     "Y35T44": "From 35 to 44 years",
+     "Y45T54": "From 45 to 54 years",
+     "Y55T64": "From 55 to 64 years"
+    },
+    "ATTAINMENT_LEV": {
+     "_T": "Total",
+     "_Z": "Not applicable",
+     "ISCED11A_0": "Less than primary education",
+     "ISCED11A_0T2": "Below upper secondary education",
+     "ISCED11A_1": "Primary education",
+     "ISCED11A_2": "Lower secondary education",
+     "ISCED11A_242_252": "Lower secondary education, partial level completion and without direct access to upper secondary",
+     "ISCED11A_3": "Upper secondary education",
+     "ISCED11A_3_4": "Upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_3_4_X": "Upper secondary or post-secondary non-tertiary education, orientation not specified",
+     "ISCED11A_3_X": "Upper secondary education (orientation not specified)",
+     "ISCED11A_34": "Upper secondary general education",
+     "ISCED11A_34_44": "General upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_342_352": "Upper secondary education, partial level completion and without direct access to tertiary education",
+     "ISCED11A_35": "Upper secondary vocational education",
+     "ISCED11A_35_45": "Vocational upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_4": "Post-secondary non-tertiary education",
+     "ISCED11A_4_X": "Post secondary non-tertiary education (orientation not specified)",
+     "ISCED11A_44": "Post-secondary non-tertiary general education",
+     "ISCED11A_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11A_5": "Short-cycle tertiary education",
+     "ISCED11A_5_X": "Short-cycle tertiary education (orientation not specified)",
+     "ISCED11A_54": "Short-cycle tertiary general education, sufficient for level completion",
+     "ISCED11A_55": "Short-cycle tertiary vocational education, sufficient for level completion",
+     "ISCED11A_5T8": "Tertiary education",
+     "ISCED11A_6": "Bachelor's or equivalent level",
+     "ISCED11A_6T8": "Bachelor's, master's, doctoral or equivalent level",
+     "ISCED11A_7": "Master’s or equivalent level",
+     "ISCED11A_7_8": "Master's, doctoral or equivalent level",
+     "ISCED11A_8": "Doctoral or equivalent level"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "MEASURE": {
+     "UNEMPLOYMENT": "Unemployment rate"
+    },
+    "INCOME": {
+     "_Z": "Not applicable"
+    },
+    "BIRTH_PLACE": {
+     "_T": "Total"
+    },
+    "MIGRATION_AGE": {
+     "_Z": "Not applicable"
+    },
+    "EDU_STATUS": {
+     "ED_NED": "In education or not in education"
+    },
+    "LABOUR_FORCE_STATUS": {
+     "UNE": "Unemployment"
+    },
+    "DURATION_UNEMP": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_LF_SUB": "Percentage of labour force in the same subgroup"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed",
+     "SE": "Standard error"
+    },
+    "WORK_TIME_ARNGMNT": {
+     "_Z": "Not applicable"
+    },
+    "QUESTIONNAIRE": {
+     "NEAC": "LSO-NEAC regular data collection"
+    },
+    "FREQ": {
+     "A": "Annual"
+    }
+   }
+  },
+  "lf_rate": {
+   "id": "DSD_EAG_LSO_EA@DF_LSO_NEAC_LF",
+   "version": "1.0",
+   "name": "Labour force participation rates of adults, by educational attainment, age group and gender",
+   "dims": [
+    "REF_AREA",
+    "SEX",
+    "AGE",
+    "ATTAINMENT_LEV",
+    "EDUCATION_FIELD",
+    "MEASURE",
+    "INCOME",
+    "BIRTH_PLACE",
+    "MIGRATION_AGE",
+    "EDU_STATUS",
+    "LABOUR_FORCE_STATUS",
+    "DURATION_UNEMP",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "WORK_TIME_ARNGMNT",
+    "QUESTIONNAIRE",
+    "FREQ"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "Y25T34": "From 25 to 34 years",
+     "Y25T64": "From 25 to 64 years",
+     "Y35T44": "From 35 to 44 years",
+     "Y45T54": "From 45 to 54 years",
+     "Y55T64": "From 55 to 64 years"
+    },
+    "ATTAINMENT_LEV": {
+     "_T": "Total",
+     "_Z": "Not applicable",
+     "ISCED11A_0": "Less than primary education",
+     "ISCED11A_0T2": "Below upper secondary education",
+     "ISCED11A_1": "Primary education",
+     "ISCED11A_2": "Lower secondary education",
+     "ISCED11A_242_252": "Lower secondary education, partial level completion and without direct access to upper secondary",
+     "ISCED11A_3": "Upper secondary education",
+     "ISCED11A_3_4": "Upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_3_4_X": "Upper secondary or post-secondary non-tertiary education, orientation not specified",
+     "ISCED11A_3_X": "Upper secondary education (orientation not specified)",
+     "ISCED11A_34": "Upper secondary general education",
+     "ISCED11A_34_44": "General upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_342_352": "Upper secondary education, partial level completion and without direct access to tertiary education",
+     "ISCED11A_35": "Upper secondary vocational education",
+     "ISCED11A_35_45": "Vocational upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_4": "Post-secondary non-tertiary education",
+     "ISCED11A_4_X": "Post secondary non-tertiary education (orientation not specified)",
+     "ISCED11A_44": "Post-secondary non-tertiary general education",
+     "ISCED11A_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11A_5": "Short-cycle tertiary education",
+     "ISCED11A_5_X": "Short-cycle tertiary education (orientation not specified)",
+     "ISCED11A_54": "Short-cycle tertiary general education, sufficient for level completion",
+     "ISCED11A_55": "Short-cycle tertiary vocational education, sufficient for level completion",
+     "ISCED11A_5T8": "Tertiary education",
+     "ISCED11A_6": "Bachelor's or equivalent level",
+     "ISCED11A_6T8": "Bachelor's, master's, doctoral or equivalent level",
+     "ISCED11A_7": "Master’s or equivalent level",
+     "ISCED11A_7_8": "Master's, doctoral or equivalent level",
+     "ISCED11A_8": "Doctoral or equivalent level"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "MEASURE": {
+     "LF_PARTICIPATION": "Labour force participation rate"
+    },
+    "INCOME": {
+     "_Z": "Not applicable"
+    },
+    "BIRTH_PLACE": {
+     "_T": "Total"
+    },
+    "MIGRATION_AGE": {
+     "_Z": "Not applicable"
+    },
+    "EDU_STATUS": {
+     "ED_NED": "In education or not in education"
+    },
+    "LABOUR_FORCE_STATUS": {
+     "LF": "Labour force"
+    },
+    "DURATION_UNEMP": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_POP_SUB": "Percentage of population in the same subgroup"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed",
+     "SE": "Standard error"
+    },
+    "WORK_TIME_ARNGMNT": {
+     "_Z": "Not applicable"
+    },
+    "QUESTIONNAIRE": {
+     "NEAC": "LSO-NEAC regular data collection"
+    },
+    "FREQ": {
+     "A": "Annual"
+    }
+   }
+  },
+  "inactivity": {
+   "id": "DSD_EAG_LSO_EA@DF_LSO_NEAC_INAC",
+   "version": "1.0",
+   "name": "Inactivity rates of adults, by educational attainment, age group and gender",
+   "dims": [
+    "REF_AREA",
+    "SEX",
+    "AGE",
+    "ATTAINMENT_LEV",
+    "EDUCATION_FIELD",
+    "MEASURE",
+    "INCOME",
+    "BIRTH_PLACE",
+    "MIGRATION_AGE",
+    "EDU_STATUS",
+    "LABOUR_FORCE_STATUS",
+    "DURATION_UNEMP",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "WORK_TIME_ARNGMNT",
+    "QUESTIONNAIRE",
+    "FREQ"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "Y25T34": "From 25 to 34 years",
+     "Y25T64": "From 25 to 64 years",
+     "Y35T44": "From 35 to 44 years",
+     "Y45T54": "From 45 to 54 years",
+     "Y55T64": "From 55 to 64 years"
+    },
+    "ATTAINMENT_LEV": {
+     "_T": "Total",
+     "_Z": "Not applicable",
+     "ISCED11A_0": "Less than primary education",
+     "ISCED11A_0T2": "Below upper secondary education",
+     "ISCED11A_1": "Primary education",
+     "ISCED11A_2": "Lower secondary education",
+     "ISCED11A_242_252": "Lower secondary education, partial level completion and without direct access to upper secondary",
+     "ISCED11A_3": "Upper secondary education",
+     "ISCED11A_3_4": "Upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_3_4_X": "Upper secondary or post-secondary non-tertiary education, orientation not specified",
+     "ISCED11A_3_X": "Upper secondary education (orientation not specified)",
+     "ISCED11A_34": "Upper secondary general education",
+     "ISCED11A_34_44": "General upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_342_352": "Upper secondary education, partial level completion and without direct access to tertiary education",
+     "ISCED11A_35": "Upper secondary vocational education",
+     "ISCED11A_35_45": "Vocational upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_4": "Post-secondary non-tertiary education",
+     "ISCED11A_4_X": "Post secondary non-tertiary education (orientation not specified)",
+     "ISCED11A_44": "Post-secondary non-tertiary general education",
+     "ISCED11A_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11A_5": "Short-cycle tertiary education",
+     "ISCED11A_5_X": "Short-cycle tertiary education (orientation not specified)",
+     "ISCED11A_54": "Short-cycle tertiary general education, sufficient for level completion",
+     "ISCED11A_55": "Short-cycle tertiary vocational education, sufficient for level completion",
+     "ISCED11A_5T8": "Tertiary education",
+     "ISCED11A_6": "Bachelor's or equivalent level",
+     "ISCED11A_6T8": "Bachelor's, master's, doctoral or equivalent level",
+     "ISCED11A_7": "Master’s or equivalent level",
+     "ISCED11A_7_8": "Master's, doctoral or equivalent level",
+     "ISCED11A_8": "Doctoral or equivalent level"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "MEASURE": {
+     "INACTIVITY": "Inactivity rate"
+    },
+    "INCOME": {
+     "_Z": "Not applicable"
+    },
+    "BIRTH_PLACE": {
+     "_T": "Total"
+    },
+    "MIGRATION_AGE": {
+     "_Z": "Not applicable"
+    },
+    "EDU_STATUS": {
+     "ED_NED": "In education or not in education"
+    },
+    "LABOUR_FORCE_STATUS": {
+     "OLF": "Outside the labour force"
+    },
+    "DURATION_UNEMP": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_POP_SUB": "Percentage of population in the same subgroup"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed",
+     "SE": "Standard error"
+    },
+    "WORK_TIME_ARNGMNT": {
+     "_Z": "Not applicable"
+    },
+    "QUESTIONNAIRE": {
+     "NEAC": "LSO-NEAC regular data collection"
+    },
+    "FREQ": {
+     "A": "Annual"
+    }
+   }
+  },
+  "neet": {
+   "id": "DSD_EAG_LSO_EA@DF_LSO_TRANS",
+   "version": "1.0",
+   "name": "Distribution of young adults' education and work status, for a given level of educational attainment, age group and gender",
+   "dims": [
+    "REF_AREA",
+    "SEX",
+    "AGE",
+    "ATTAINMENT_LEV",
+    "EDUCATION_FIELD",
+    "MEASURE",
+    "INCOME",
+    "BIRTH_PLACE",
+    "MIGRATION_AGE",
+    "EDU_STATUS",
+    "LABOUR_FORCE_STATUS",
+    "DURATION_UNEMP",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "WORK_TIME_ARNGMNT",
+    "QUESTIONNAIRE",
+    "FREQ"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "Y15T19": "From 15 to 19 years",
+     "Y15T24": "From 15 to 24 years",
+     "Y15T29": "From 15 to 29 years",
+     "Y18T24": "From 18 to 24 years",
+     "Y20T24": "From 20 to 24 years",
+     "Y25T29": "From 25 to 29 years"
+    },
+    "ATTAINMENT_LEV": {
+     "_T": "Total",
+     "ISCED11A_0T2": "Below upper secondary education",
+     "ISCED11A_3_4": "Upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_34_44": "General upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_35_45": "Vocational upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_5T8": "Tertiary education"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "MEASURE": {
+     "POP": "Population"
+    },
+    "INCOME": {
+     "_Z": "Not applicable"
+    },
+    "BIRTH_PLACE": {
+     "_T": "Total"
+    },
+    "MIGRATION_AGE": {
+     "_Z": "Not applicable"
+    },
+    "EDU_STATUS": {
+     "ED": "In education",
+     "ED_E_O": "In education and in other forms of employment",
+     "ED_NED": "In education or not in education",
+     "ED_WS": "In education and in work-study programmes",
+     "NED": "Not in education"
+    },
+    "LABOUR_FORCE_STATUS": {
+     "EMP": "Employment",
+     "NE": "Not in employment",
+     "OLF": "Outside the labour force",
+     "POP": "Population",
+     "UNE": "Unemployment"
+    },
+    "DURATION_UNEMP": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_POP_SUB": "Percentage of population in the same subgroup"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed",
+     "SE": "Standard error"
+    },
+    "WORK_TIME_ARNGMNT": {
+     "_Z": "Not applicable"
+    },
+    "QUESTIONNAIRE": {
+     "TRANS": "LSO-TRANS regular data collection"
+    },
+    "FREQ": {
+     "A": "Annual"
+    }
+   }
+  },
+  "earn_rel": {
+   "id": "DSD_EAG_LSO_EA@DF_LSO_EARN_REL_UPPER",
+   "version": "1.0",
+   "name": "Earnings of workers relative to the earnings of workers with upper secondary educational attainment, by age group, gender and educational attainment level",
+   "dims": [
+    "REF_AREA",
+    "SEX",
+    "AGE",
+    "ATTAINMENT_LEV",
+    "EDUCATION_FIELD",
+    "MEASURE",
+    "INCOME",
+    "BIRTH_PLACE",
+    "MIGRATION_AGE",
+    "EDU_STATUS",
+    "LABOUR_FORCE_STATUS",
+    "DURATION_UNEMP",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "WORK_TIME_ARNGMNT",
+    "QUESTIONNAIRE",
+    "FREQ"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HUN",
+    "IRL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "Y25T34": "From 25 to 34 years",
+     "Y25T64": "From 25 to 64 years",
+     "Y35T44": "From 35 to 44 years",
+     "Y45T54": "From 45 to 54 years",
+     "Y55T64": "From 55 to 64 years"
+    },
+    "ATTAINMENT_LEV": {
+     "ISCED11A_0T2": "Below upper secondary education",
+     "ISCED11A_3": "Upper secondary education",
+     "ISCED11A_3_4": "Upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_34_44": "General upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_35_45": "Vocational upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_4": "Post-secondary non-tertiary education",
+     "ISCED11A_5": "Short-cycle tertiary education",
+     "ISCED11A_5T8": "Tertiary education",
+     "ISCED11A_6": "Bachelor's or equivalent level",
+     "ISCED11A_6T8": "Bachelor's, master's, doctoral or equivalent level",
+     "ISCED11A_7_8": "Master's, doctoral or equivalent level"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "MEASURE": {
+     "EARN_RELATIVE": "Relative earnings"
+    },
+    "INCOME": {
+     "_Z": "Not applicable"
+    },
+    "BIRTH_PLACE": {
+     "_T": "Total"
+    },
+    "MIGRATION_AGE": {
+     "_Z": "Not applicable"
+    },
+    "EDU_STATUS": {
+     "ED_NED": "In education or not in education"
+    },
+    "LABOUR_FORCE_STATUS": {
+     "EMP": "Employment"
+    },
+    "DURATION_UNEMP": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_EARN_WR_ISCED11A_3": "Percentage of earnings of workers with upper secondary educational attainmnent"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed"
+    },
+    "WORK_TIME_ARNGMNT": {
+     "_O": "Other",
+     "_T": "Total",
+     "FT": "Full-time"
+    },
+    "QUESTIONNAIRE": {
+     "EARNINGS": "LSO-EARNINGS regular data collection"
+    },
+    "FREQ": {
+     "A": "Annual"
+    }
+   }
+  },
+  "earn_gender": {
+   "id": "DSD_EAG_LSO_EA@DF_LSO_EARN_REL_MALE",
+   "version": "1.0",
+   "name": "Earnings differences by gender, by age group and educational attainment level",
+   "dims": [
+    "REF_AREA",
+    "SEX",
+    "AGE",
+    "ATTAINMENT_LEV",
+    "EDUCATION_FIELD",
+    "MEASURE",
+    "INCOME",
+    "BIRTH_PLACE",
+    "MIGRATION_AGE",
+    "EDU_STATUS",
+    "LABOUR_FORCE_STATUS",
+    "DURATION_UNEMP",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "WORK_TIME_ARNGMNT",
+    "QUESTIONNAIRE",
+    "FREQ"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HUN",
+    "IRL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "SEX": {
+     "F": "Female"
+    },
+    "AGE": {
+     "Y25T34": "From 25 to 34 years",
+     "Y25T64": "From 25 to 64 years",
+     "Y35T44": "From 35 to 44 years",
+     "Y45T54": "From 45 to 54 years",
+     "Y55T64": "From 55 to 64 years"
+    },
+    "ATTAINMENT_LEV": {
+     "_T": "Total",
+     "ISCED11A_0T2": "Below upper secondary education",
+     "ISCED11A_3": "Upper secondary education",
+     "ISCED11A_3_4": "Upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_34_44": "General upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_35_45": "Vocational upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_4": "Post-secondary non-tertiary education",
+     "ISCED11A_5": "Short-cycle tertiary education",
+     "ISCED11A_5T8": "Tertiary education",
+     "ISCED11A_6": "Bachelor's or equivalent level",
+     "ISCED11A_6T8": "Bachelor's, master's, doctoral or equivalent level",
+     "ISCED11A_7_8": "Master's, doctoral or equivalent level"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "MEASURE": {
+     "EARN_RELATIVE": "Relative earnings"
+    },
+    "INCOME": {
+     "_Z": "Not applicable"
+    },
+    "BIRTH_PLACE": {
+     "_T": "Total"
+    },
+    "MIGRATION_AGE": {
+     "_Z": "Not applicable"
+    },
+    "EDU_STATUS": {
+     "ED_NED": "In education or not in education"
+    },
+    "LABOUR_FORCE_STATUS": {
+     "EMP": "Employment"
+    },
+    "DURATION_UNEMP": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_EARN_WR_M": "Percentage of earnings of men workers"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed"
+    },
+    "WORK_TIME_ARNGMNT": {
+     "_O": "Other",
+     "_T": "Total",
+     "FT": "Full-time"
+    },
+    "QUESTIONNAIRE": {
+     "EARNINGS": "LSO-EARNINGS regular data collection"
+    },
+    "FREQ": {
+     "A": "Annual"
+    }
+   }
+  },
+  "earn_distr": {
+   "id": "DSD_EAG_LSO_EA@DF_LSO_EARN_DISTR_MEDIAN",
+   "version": "1.0",
+   "name": "Earners distribution based on their level of earnings relative to the overall median, by age group, gender and educational attainment level",
+   "dims": [
+    "REF_AREA",
+    "SEX",
+    "AGE",
+    "ATTAINMENT_LEV",
+    "EDUCATION_FIELD",
+    "MEASURE",
+    "INCOME",
+    "BIRTH_PLACE",
+    "MIGRATION_AGE",
+    "EDU_STATUS",
+    "LABOUR_FORCE_STATUS",
+    "DURATION_UNEMP",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "WORK_TIME_ARNGMNT",
+    "QUESTIONNAIRE",
+    "FREQ"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HUN",
+    "IRL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "Y25T64": "From 25 to 64 years",
+     "Y35T44": "From 35 to 44 years",
+     "Y45T54": "From 45 to 54 years",
+     "Y55T64": "From 55 to 64 years"
+    },
+    "ATTAINMENT_LEV": {
+     "_T": "Total",
+     "ISCED11A_0T2": "Below upper secondary education",
+     "ISCED11A_3": "Upper secondary education",
+     "ISCED11A_3_4": "Upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_34_44": "General upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_35_45": "Vocational upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_4": "Post-secondary non-tertiary education",
+     "ISCED11A_5": "Short-cycle tertiary education",
+     "ISCED11A_5T8": "Tertiary education",
+     "ISCED11A_6": "Bachelor's or equivalent level",
+     "ISCED11A_6T8": "Bachelor's, master's, doctoral or equivalent level",
+     "ISCED11A_7_8": "Master's, doctoral or equivalent level"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "MEASURE": {
+     "POP": "Population"
+    },
+    "INCOME": {
+     "_Z": "Not applicable",
+     "MIGT_100": "Above 100% of median income",
+     "MIGT_100_LE150": "Above 100% but at or below 150% of median income",
+     "MIGT_150_LE200": "Above 150% but at or below 200% of median income",
+     "MIGT_200": "Above 200% of median income",
+     "MIGT_50_LE100": "Above 50% but at or below 100% of median income",
+     "MILE_50": "At or below 50% of median income"
+    },
+    "BIRTH_PLACE": {
+     "_T": "Total"
+    },
+    "MIGRATION_AGE": {
+     "_Z": "Not applicable"
+    },
+    "EDU_STATUS": {
+     "ED_NED": "In education or not in education"
+    },
+    "LABOUR_FORCE_STATUS": {
+     "EMP": "Employment"
+    },
+    "DURATION_UNEMP": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_POP_SUB": "Percentage of population in the same subgroup"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed"
+    },
+    "WORK_TIME_ARNGMNT": {
+     "_T": "Total"
+    },
+    "QUESTIONNAIRE": {
+     "EARNINGS": "LSO-EARNINGS regular data collection"
+    },
+    "FREQ": {
+     "A": "Annual"
+    }
+   }
+  },
+  "earn_field": {
+   "id": "DSD_EAG_LSO_EA@DF_LSO_EARN_FIELD",
+   "version": "1.0",
+   "name": "Earnings differences by field of study among tertiary-educated workers, by age group, gender and level of tertiary educational attainment",
+   "dims": [
+    "REF_AREA",
+    "SEX",
+    "AGE",
+    "ATTAINMENT_LEV",
+    "EDUCATION_FIELD",
+    "MEASURE",
+    "INCOME",
+    "BIRTH_PLACE",
+    "MIGRATION_AGE",
+    "EDU_STATUS",
+    "LABOUR_FORCE_STATUS",
+    "DURATION_UNEMP",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "WORK_TIME_ARNGMNT",
+    "QUESTIONNAIRE",
+    "FREQ"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CRI",
+    "DEU",
+    "DNK",
+    "EST",
+    "EU25",
+    "FIN",
+    "G20",
+    "GBR",
+    "KOR",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NOR",
+    "OECD",
+    "PRT",
+    "ROU",
+    "SVN",
+    "SWE",
+    "USA"
+   ],
+   "codes": {
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "Y25T34": "From 25 to 34 years",
+     "Y25T64": "From 25 to 64 years",
+     "Y55T64": "From 55 to 64 years"
+    },
+    "ATTAINMENT_LEV": {
+     "ISCED11A_5": "Short-cycle tertiary education",
+     "ISCED11A_5T8": "Tertiary education",
+     "ISCED11A_6": "Bachelor's or equivalent level",
+     "ISCED11A_7_8": "Master's, doctoral or equivalent level"
+    },
+    "EDUCATION_FIELD": {
+     "_TX_U": "Total (excluding unknown)",
+     "F00": "Generic programmes and qualifications",
+     "F00_08_10": "Generic programmes and qualifications; agriculture, forestry, fisheries and veterinary; services",
+     "F01": "Education (broad field level)",
+     "F02": "Arts and humanities",
+     "F02_03": "Arts, humanities, social sciences, journalism and information",
+     "F021": "Arts",
+     "F022": "Humanities (except languages)",
+     "F022T03": "Humanities (except languages), social sciences, journalism and information",
+     "F03": "Social sciences, journalism and information",
+     "F04": "Business, administration and law",
+     "F041": "Business and administration",
+     "F042": "Law (narrow field level)",
+     "F05": "Natural sciences, mathematics and statistics",
+     "F05T07": "Science, technology, engineering and mathematics",
+     "F06": "Information and Communication Technologies (ICTs) (broad field level)",
+     "F07": "Engineering, manufacturing and construction",
+     "F08": "Agriculture, forestry, fisheries and veterinary",
+     "F09": "Health and welfare (broad field level)",
+     "F0911_0912": "Health (medical & dental)",
+     "F0913T0917": "Health (nursing and associate health fields)",
+     "F10": "Services (broad field level)"
+    },
+    "MEASURE": {
+     "EARN_RELATIVE": "Relative earnings"
+    },
+    "INCOME": {
+     "_Z": "Not applicable"
+    },
+    "BIRTH_PLACE": {
+     "_T": "Total"
+    },
+    "MIGRATION_AGE": {
+     "_Z": "Not applicable"
+    },
+    "EDU_STATUS": {
+     "ED_NED": "In education or not in education"
+    },
+    "LABOUR_FORCE_STATUS": {
+     "EMP": "Employment"
+    },
+    "DURATION_UNEMP": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_EARN_WR_ISCED11A_5T8": "Percentage of earnings of workers with tertiary educational attainment"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed"
+    },
+    "WORK_TIME_ARNGMNT": {
+     "_T": "Total",
+     "FT": "Full-time",
+     "PT": "Part-time"
+    },
+    "QUESTIONNAIRE": {
+     "EARNINGS_FIELD": "LSO-EARNINGS cyclical data collection on field of study"
+    },
+    "FREQ": {
+     "A3": "Triennial"
+    }
+   }
+  },
+  "earn_native": {
+   "id": "DSD_EAG_LSO_EA@DF_LSO_EARN_REL_NATIVE",
+   "version": "1.0",
+   "name": "Earnings differences by country of birth and age at migration, by age group, gender and educational attainment level",
+   "dims": [
+    "REF_AREA",
+    "SEX",
+    "AGE",
+    "ATTAINMENT_LEV",
+    "EDUCATION_FIELD",
+    "MEASURE",
+    "INCOME",
+    "BIRTH_PLACE",
+    "MIGRATION_AGE",
+    "EDU_STATUS",
+    "LABOUR_FORCE_STATUS",
+    "DURATION_UNEMP",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "WORK_TIME_ARNGMNT",
+    "QUESTIONNAIRE",
+    "FREQ"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "IRL",
+    "ISR",
+    "ITA",
+    "LUX",
+    "LVA",
+    "NOR",
+    "NZL",
+    "OECD",
+    "ROU",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "Y25T34": "From 25 to 34 years",
+     "Y25T64": "From 25 to 64 years",
+     "Y35T44": "From 35 to 44 years",
+     "Y45T54": "From 45 to 54 years",
+     "Y55T64": "From 55 to 64 years"
+    },
+    "ATTAINMENT_LEV": {
+     "_T": "Total",
+     "_Z": "Not applicable",
+     "ISCED11A_0T2": "Below upper secondary education",
+     "ISCED11A_3": "Upper secondary education",
+     "ISCED11A_3_4": "Upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_34_44": "General upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_35_45": "Vocational upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_4": "Post-secondary non-tertiary education",
+     "ISCED11A_5": "Short-cycle tertiary education",
+     "ISCED11A_5T8": "Tertiary education",
+     "ISCED11A_6": "Bachelor's or equivalent level",
+     "ISCED11A_6T8": "Bachelor's, master's, doctoral or equivalent level",
+     "ISCED11A_7_8": "Master's, doctoral or equivalent level"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "MEASURE": {
+     "EARN_RELATIVE": "Relative earnings"
+    },
+    "INCOME": {
+     "_Z": "Not applicable"
+    },
+    "BIRTH_PLACE": {
+     "FB": "Foreign-born",
+     "NB": "Native-born"
+    },
+    "MIGRATION_AGE": {
+     "_T": "Total",
+     "_Z": "Not applicable",
+     "Y_GE16": "16 years or over",
+     "Y_LT16": "Less than 16 years"
+    },
+    "EDU_STATUS": {
+     "ED_NED": "In education or not in education"
+    },
+    "LABOUR_FORCE_STATUS": {
+     "EMP": "Employment"
+    },
+    "DURATION_UNEMP": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_EARN_WR_NB": "Percentage of earnings of native-born workers"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed"
+    },
+    "WORK_TIME_ARNGMNT": {
+     "_T": "Total",
+     "FT": "Full-time"
+    },
+    "QUESTIONNAIRE": {
+     "EARNINGS_MIGR": "LSO-EARNINGS cyclical data collection on country of birth and age at migration"
+    },
+    "FREQ": {
+     "A3": "Triennial"
+    }
+   }
+  },
+  "neet_migr": {
+   "id": "DSD_EAG_LSO_EA@DF_LSO_TRANS_MIGR",
+   "version": "1.0",
+   "name": "Share of young adults who are not employment nor in formal education or training (NEET), by country of birth and age at migration",
+   "dims": [
+    "REF_AREA",
+    "SEX",
+    "AGE",
+    "ATTAINMENT_LEV",
+    "EDUCATION_FIELD",
+    "MEASURE",
+    "INCOME",
+    "BIRTH_PLACE",
+    "MIGRATION_AGE",
+    "EDU_STATUS",
+    "LABOUR_FORCE_STATUS",
+    "DURATION_UNEMP",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "WORK_TIME_ARNGMNT",
+    "QUESTIONNAIRE",
+    "FREQ"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "ESP",
+    "EST",
+    "EU25",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HUN",
+    "IRL",
+    "ISR",
+    "ITA",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "USA"
+   ],
+   "codes": {
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "Y15T29": "From 15 to 29 years",
+     "Y18T24": "From 18 to 24 years"
+    },
+    "ATTAINMENT_LEV": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "MEASURE": {
+     "POP": "Population"
+    },
+    "INCOME": {
+     "_Z": "Not applicable"
+    },
+    "BIRTH_PLACE": {
+     "_T": "Total",
+     "_Z": "Not applicable",
+     "FB": "Foreign-born",
+     "NB": "Native-born"
+    },
+    "MIGRATION_AGE": {
+     "_T": "Total",
+     "_Z": "Not applicable",
+     "Y_GE16": "16 years or over",
+     "Y_LT16": "Less than 16 years"
+    },
+    "EDU_STATUS": {
+     "ED": "In education",
+     "ED_NED": "In education or not in education",
+     "NED": "Not in education"
+    },
+    "LABOUR_FORCE_STATUS": {
+     "EMP": "Employment",
+     "NE": "Not in employment",
+     "POP": "Population"
+    },
+    "DURATION_UNEMP": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_POP_SUB": "Percentage of population in the same subgroup"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed",
+     "SE": "Standard error"
+    },
+    "WORK_TIME_ARNGMNT": {
+     "_Z": "Not applicable"
+    },
+    "QUESTIONNAIRE": {
+     "TRANS_MIGR": "LSO-TRANS cyclical data collection on country of birth and age at migration"
+    },
+    "FREQ": {
+     "A3": "Triennial"
+    }
+   }
+  },
+  "unemp_duration": {
+   "id": "DSD_EAG_LSO_EA@DF_LSO_NEAC_DISTR_DURUNEMP",
+   "version": "1.0",
+   "name": "Duration of unemployment distribution among unemployed adults, by educational attainment, age group and gender",
+   "dims": [
+    "REF_AREA",
+    "SEX",
+    "AGE",
+    "ATTAINMENT_LEV",
+    "EDUCATION_FIELD",
+    "MEASURE",
+    "INCOME",
+    "BIRTH_PLACE",
+    "MIGRATION_AGE",
+    "EDU_STATUS",
+    "LABOUR_FORCE_STATUS",
+    "DURATION_UNEMP",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "WORK_TIME_ARNGMNT",
+    "QUESTIONNAIRE",
+    "FREQ"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "RUS",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "Y25T34": "From 25 to 34 years",
+     "Y25T64": "From 25 to 64 years",
+     "Y35T44": "From 35 to 44 years",
+     "Y45T54": "From 45 to 54 years",
+     "Y55T64": "From 55 to 64 years"
+    },
+    "ATTAINMENT_LEV": {
+     "_T": "Total",
+     "ISCED11A_0T2": "Below upper secondary education",
+     "ISCED11A_3_4": "Upper secondary or post-secondary non-tertiary education",
+     "ISCED11A_5T8": "Tertiary education"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "MEASURE": {
+     "POP": "Population",
+     "UNEMPLOYMENT": "Unemployment rate"
+    },
+    "INCOME": {
+     "_Z": "Not applicable"
+    },
+    "BIRTH_PLACE": {
+     "_T": "Total"
+    },
+    "MIGRATION_AGE": {
+     "_Z": "Not applicable"
+    },
+    "EDU_STATUS": {
+     "ED_NED": "In education or not in education"
+    },
+    "LABOUR_FORCE_STATUS": {
+     "UNE": "Unemployment"
+    },
+    "DURATION_UNEMP": {
+     "_T": "Total",
+     "M_GE12": "12 months or more",
+     "M_LE12": "Less than 12 months",
+     "M_LT3": "Less than 3 months",
+     "M3T11": "3-11 months"
+    },
+    "UNIT_MEASURE": {
+     "PT_LF_SUB": "Percentage of labour force in the same subgroup",
+     "PT_UNEMPT_SUB": "Percentage of unemployment in the same subgroup"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed",
+     "SE": "Standard error"
+    },
+    "WORK_TIME_ARNGMNT": {
+     "_Z": "Not applicable"
+    },
+    "QUESTIONNAIRE": {
+     "NEAC_DURUNEMP": "LSO-NEAC cyclical data collection on duration of unemployment"
+    },
+    "FREQ": {
+     "A3": "Triennial"
+    }
+   }
+  },
+  "unemp_field": {
+   "id": "DSD_EAG_LSO_EA@DF_LSO_NEAC_UNEMP_FIELD",
+   "version": "1.0",
+   "name": "Unemployment rates of tertiary-educated adults, by field of study, tertiary educational attainment, age group and gender",
+   "dims": [
+    "REF_AREA",
+    "SEX",
+    "AGE",
+    "ATTAINMENT_LEV",
+    "EDUCATION_FIELD",
+    "MEASURE",
+    "INCOME",
+    "BIRTH_PLACE",
+    "MIGRATION_AGE",
+    "EDU_STATUS",
+    "LABOUR_FORCE_STATUS",
+    "DURATION_UNEMP",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "WORK_TIME_ARNGMNT",
+    "QUESTIONNAIRE",
+    "FREQ"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ITA",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "RUS",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "Y25T34": "From 25 to 34 years",
+     "Y25T64": "From 25 to 64 years",
+     "Y35T44": "From 35 to 44 years",
+     "Y45T54": "From 45 to 54 years",
+     "Y55T64": "From 55 to 64 years"
+    },
+    "ATTAINMENT_LEV": {
+     "ISCED11A_5": "Short-cycle tertiary education",
+     "ISCED11A_5T8": "Tertiary education",
+     "ISCED11A_6": "Bachelor's or equivalent level",
+     "ISCED11A_7_8": "Master's, doctoral or equivalent level"
+    },
+    "EDUCATION_FIELD": {
+     "_TX_U": "Total (excluding unknown)",
+     "F00": "Generic programmes and qualifications",
+     "F00_08_10": "Generic programmes and qualifications; agriculture, forestry, fisheries and veterinary; services",
+     "F01": "Education (broad field level)",
+     "F02": "Arts and humanities",
+     "F02_03": "Arts, humanities, social sciences, journalism and information",
+     "F021": "Arts",
+     "F022": "Humanities (except languages)",
+     "F022T03": "Humanities (except languages), social sciences, journalism and information",
+     "F03": "Social sciences, journalism and information",
+     "F04": "Business, administration and law",
+     "F041": "Business and administration",
+     "F042": "Law (narrow field level)",
+     "F05": "Natural sciences, mathematics and statistics",
+     "F05T07": "Science, technology, engineering and mathematics",
+     "F06": "Information and Communication Technologies (ICTs) (broad field level)",
+     "F07": "Engineering, manufacturing and construction",
+     "F08": "Agriculture, forestry, fisheries and veterinary",
+     "F09": "Health and welfare (broad field level)",
+     "F0911_0912": "Health (medical & dental)",
+     "F0913T0917": "Health (nursing and associate health fields)",
+     "F10": "Services (broad field level)"
+    },
+    "MEASURE": {
+     "UNEMPLOYMENT": "Unemployment rate"
+    },
+    "INCOME": {
+     "_Z": "Not applicable"
+    },
+    "BIRTH_PLACE": {
+     "_T": "Total"
+    },
+    "MIGRATION_AGE": {
+     "_Z": "Not applicable"
+    },
+    "EDU_STATUS": {
+     "ED_NED": "In education or not in education"
+    },
+    "LABOUR_FORCE_STATUS": {
+     "UNE": "Unemployment"
+    },
+    "DURATION_UNEMP": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_LF_SUB": "Percentage of labour force in the same subgroup"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed",
+     "SE": "Standard error"
+    },
+    "WORK_TIME_ARNGMNT": {
+     "_Z": "Not applicable"
+    },
+    "QUESTIONNAIRE": {
+     "NEAC_FIELD": "LSO-NEAC cyclical data collection on field of study"
+    },
+    "FREQ": {
+     "A3": "Triennial"
+    }
+   }
+  },
+  "enrol_rate": {
+   "id": "DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_ENRL_RATE",
+   "version": "1.0",
+   "name": "Enrolment rate by age",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "_T": "Total",
+     "ISCED11_0": "Early childhood education",
+     "ISCED11_01": "Early childhood educational development",
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_2": "Lower secondary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_25": "Lower secondary vocational education",
+     "ISCED11_3": "Upper secondary education",
+     "ISCED11_34": "Upper secondary general education",
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_4": "Post-secondary non-tertiary education",
+     "ISCED11_44": "Post-secondary non-tertiary general education",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_54": "Short-cycle tertiary general education",
+     "ISCED11_55": "Short-cycle tertiary vocational education",
+     "ISCED11_5T8": "Tertiary education",
+     "ISCED11_6": "Bachelor’s or equivalent level",
+     "ISCED11_7": "Master’s or equivalent level",
+     "ISCED11_8": "Doctoral or equivalent level"
+    },
+    "MEASURE": {
+     "ENRL": "Students enrolled"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "GRADE": {
+     "_T": "Total"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "_T": "Total"
+    },
+    "UNIT_MEASURE": {
+     "PT_POP_SUB": "Percentage of population in the same subgroup"
+    },
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "_T": "Total",
+     "_U": "Unknown",
+     "Y_GE65": "65 years or over",
+     "Y_LT2": "Less than 2 years",
+     "Y_LT3": "Less than 3 years",
+     "Y10": "10 years",
+     "Y11": "11 years",
+     "Y12": "12 years",
+     "Y13": "13 years",
+     "Y14": "14 years",
+     "Y15": "15 years",
+     "Y15T19": "From 15 to 19 years",
+     "Y16": "16 years",
+     "Y17": "17 years",
+     "Y18": "18 years",
+     "Y19": "19 years",
+     "Y2": "2 years",
+     "Y20": "20 years",
+     "Y20T24": "From 20 to 24 years",
+     "Y21": "21 years",
+     "Y22": "22 years",
+     "Y23": "23 years",
+     "Y24": "24 years",
+     "Y25": "25 years",
+     "Y25T29": "From 25 to 29 years",
+     "Y26": "26 years",
+     "Y27": "27 years",
+     "Y28": "28 years",
+     "Y29": "29 years",
+     "Y3": "3 years",
+     "Y30": "30 years",
+     "Y30T34": "From 30 to 34 years",
+     "Y31": "31 years",
+     "Y32": "32 years",
+     "Y33": "33 years",
+     "Y34": "34 years",
+     "Y35": "35 years",
+     "Y35T39": "From 35 to 39 years",
+     "Y36": "36 years",
+     "Y37": "37 years",
+     "Y38": "38 years",
+     "Y39": "39 years",
+     "Y3T5": "From 3 to 5 years",
+     "Y4": "4 years",
+     "Y40": "40 years",
+     "Y41": "41 years",
+     "Y42": "42 years",
+     "Y43": "43 years",
+     "Y44": "44 years",
+     "Y45": "45 years",
+     "Y46": "46 years",
+     "Y47": "47 years",
+     "Y48": "48 years",
+     "Y49": "49 years",
+     "Y5": "5 years",
+     "Y50T54": "From 50 to 54 years",
+     "Y55T59": "From 55 to 59 years",
+     "Y6": "6 years",
+     "Y60T64": "From 60 to 64 years",
+     "Y6T14": "From 6 to 14 years",
+     "Y7": "7 years",
+     "Y8": "8 years",
+     "Y9": "9 years"
+    }
+   }
+  },
+  "vet_dist": {
+   "id": "DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_DIST_VET",
+   "version": "1.0",
+   "name": "Distribution of students in vocational education and training programmes by level of education",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_25": "Lower secondary vocational education",
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_55": "Short-cycle tertiary vocational education"
+    },
+    "MEASURE": {
+     "ENRL": "Students enrolled"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "GRADE": {
+     "_T": "Total"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "_T": "Total"
+    },
+    "UNIT_MEASURE": {
+     "PT_ST_SUB": "Percentage of students in the same subgroup"
+    },
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
+  "vet_share": {
+   "id": "DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_VET",
+   "version": "1.0",
+   "name": "Share of students enrolled in school and work-based programmes",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_35SW": "Upper secondary vocational education, school and work-based programmes",
+     "ISCED11_45SW": "Post-secondary non-tertiary vocational education, school and work-based programmes",
+     "ISCED11_55SW": "Short-cycle tertiary vocational education, school and work-based programmes"
+    },
+    "MEASURE": {
+     "ENRL": "Students enrolled"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "GRADE": {
+     "_T": "Total"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "_T": "Total"
+    },
+    "UNIT_MEASURE": {
+     "PT_ST_SUB": "Percentage of students in the same subgroup"
+    },
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
+  "field_share": {
+   "id": "DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_FIELD",
+   "version": "1.0",
+   "name": "Share of new entrants and graduates in each field of education by gender",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_55": "Short-cycle tertiary vocational education",
+     "ISCED11_5T8": "Tertiary education",
+     "ISCED11_6": "Bachelor’s or equivalent level",
+     "ISCED11_7": "Master’s or equivalent level",
+     "ISCED11_746_756_766": "Master’s or equivalent level, long first degree (at least 5 years)",
+     "ISCED11_8": "Doctoral or equivalent level"
+    },
+    "MEASURE": {
+     "GRAD": "Graduates",
+     "NENT": "New entrants"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total",
+     "F00": "Generic programmes and qualifications",
+     "F01": "Education (broad field level)",
+     "F02": "Arts and humanities",
+     "F03": "Social sciences, journalism and information",
+     "F04": "Business, administration and law",
+     "F05": "Natural sciences, mathematics and statistics",
+     "F05T07": "Science, technology, engineering and mathematics",
+     "F06": "Information and Communication Technologies (ICTs) (broad field level)",
+     "F07": "Engineering, manufacturing and construction",
+     "F08": "Agriculture, forestry, fisheries and veterinary",
+     "F09": "Health and welfare (broad field level)",
+     "F10": "Services (broad field level)"
+    },
+    "GRADE": {
+     "_T": "Total"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "_T": "Total",
+     "MOB": "Mobile including homecoming nationals"
+    },
+    "UNIT_MEASURE": {
+     "PT_ST_SUB": "Percentage of students in the same subgroup"
+    },
+    "SEX": {
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
+  "gender_share": {
+   "id": "DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_GENDER",
+   "version": "1.0",
+   "name": "Share of enrolled students, new entrants and graduates by gender",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_2": "Lower secondary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_25": "Lower secondary vocational education",
+     "ISCED11_3": "Upper secondary education",
+     "ISCED11_34": "Upper secondary general education",
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_4": "Post-secondary non-tertiary education",
+     "ISCED11_44": "Post-secondary non-tertiary general education",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_54": "Short-cycle tertiary general education",
+     "ISCED11_55": "Short-cycle tertiary vocational education",
+     "ISCED11_5T7": "Short-cycle tertiary, Bachelor's, Master's or equivalent level",
+     "ISCED11_5T8": "Tertiary education",
+     "ISCED11_6": "Bachelor’s or equivalent level",
+     "ISCED11_646_656_666": "Bachelor's or equivalent level, first long degree (more than 4 years)",
+     "ISCED11_647_657_667": "Second or further degree following successful completion of a Bachelor's or equivalent programme",
+     "ISCED11_7": "Master’s or equivalent level",
+     "ISCED11_746_756_766": "Master’s or equivalent level, long first degree (at least 5 years)",
+     "ISCED11_747_757_767": "Master’s or equivalent level, second or further degree (following a Bachelor's or equivalent programme)",
+     "ISCED11_8": "Doctoral or equivalent level"
+    },
+    "MEASURE": {
+     "ENRL": "Students enrolled",
+     "GRAD": "Graduates",
+     "NENT": "New entrants"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "GRADE": {
+     "_T": "Total"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "_T": "Total",
+     "MOB": "Mobile including homecoming nationals"
+    },
+    "UNIT_MEASURE": {
+     "PT_ST": "Percentage of students"
+    },
+    "SEX": {
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
+  "mobile_share": {
+   "id": "DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_MOB",
+   "version": "1.0",
+   "name": "Share of mobile enrolments, new entrants and graduates",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_5T7": "Short-cycle tertiary, Bachelor's, Master's or equivalent level",
+     "ISCED11_6": "Bachelor’s or equivalent level",
+     "ISCED11_7": "Master’s or equivalent level",
+     "ISCED11_746_756_766": "Master’s or equivalent level, long first degree (at least 5 years)",
+     "ISCED11_8": "Doctoral or equivalent level"
+    },
+    "MEASURE": {
+     "ENRL": "Students enrolled",
+     "GRAD": "Graduates",
+     "NENT": "New entrants"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "GRADE": {
+     "_T": "Total"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "MOB": "Mobile including homecoming nationals"
+    },
+    "UNIT_MEASURE": {
+     "PT_ST": "Percentage of students"
+    },
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
+  "mobile_origin": {
+   "id": "DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_MOB_ORG",
+   "version": "1.0",
+   "name": "Share of mobile students enrolled at tertiary level by country of origin",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_5T8": "Tertiary education"
+    },
+    "MEASURE": {
+     "ENRL": "Students enrolled"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "GRADE": {
+     "_T": "Total"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "A2": "Northern America",
+     "A2_X": "Northern America unspecified",
+     "A9": "Latin America and the Caribbean",
+     "A9_X": "Latin America and the Caribbean unspecified",
+     "ABW": "Aruba",
+     "AFG": "Afghanistan",
+     "AGO": "Angola",
+     "AIA": "Anguilla",
+     "ALB": "Albania",
+     "AND": "Andorra",
+     "ARE": "United Arab Emirates",
+     "ARG": "Argentina",
+     "ARM": "Armenia",
+     "ATG": "Antigua and Barbuda",
+     "AUS": "Australia",
+     "AUT": "Austria",
+     "AZE": "Azerbaijan",
+     "BDI": "Burundi",
+     "BEL": "Belgium",
+     "BEN": "Benin",
+     "BFA": "Burkina Faso",
+     "BGD": "Bangladesh",
+     "BGR": "Bulgaria",
+     "BHR": "Bahrain",
+     "BHS": "Bahamas",
+     "BIH": "Bosnia and Herzegovina",
+     "BLR": "Belarus",
+     "BLZ": "Belize",
+     "BMU": "Bermuda",
+     "BOL": "Bolivia",
+     "BRA": "Brazil",
+     "BRB": "Barbados",
+     "BRN": "Brunei Darussalam",
+     "BTN": "Bhutan",
+     "BWA": "Botswana",
+     "CAF": "Central African Republic",
+     "CAN": "Canada",
+     "CHE": "Switzerland",
+     "CHL": "Chile",
+     "CHN": "China (People’s Republic of)",
+     "CIV": "Côte d’Ivoire",
+     "CMR": "Cameroon",
+     "COD": "Democratic Republic of the Congo",
+     "COG": "Congo",
+     "COK": "Cook Islands",
+     "COL": "Colombia",
+     "COM": "Comoros",
+     "CPV": "Cabo Verde",
+     "CRI": "Costa Rica",
+     "CUB": "Cuba",
+     "CUW": "Curaçao",
+     "CYM": "Cayman Islands",
+     "CYP": "Cyprus",
+     "CZE": "Czechia",
+     "DEU": "Germany",
+     "DJI": "Djibouti",
+     "DMA": "Dominica",
+     "DNK": "Denmark",
+     "DOM": "Dominican Republic",
+     "DZA": "Algeria",
+     "E": "Europe",
+     "E_X": "Europe unspecified",
+     "ECU": "Ecuador",
+     "EGY": "Egypt",
+     "ERI": "Eritrea",
+     "ESP": "Spain",
+     "EST": "Estonia",
+     "ETH": "Ethiopia",
+     "F": "Africa",
+     "F_X": "Africa unspecified",
+     "FIN": "Finland",
+     "FJI": "Fiji",
+     "FRA": "France",
+     "FSM": "Micronesia",
+     "GAB": "Gabon",
+     "GBR": "United Kingdom",
+     "GEO": "Georgia",
+     "GHA": "Ghana",
+     "GIB": "Gibraltar",
+     "GIN": "Guinea",
+     "GMB": "Gambia",
+     "GNB": "Guinea-Bissau",
+     "GNQ": "Equatorial Guinea",
+     "GRC": "Greece",
+     "GRD": "Grenada",
+     "GTM": "Guatemala",
+     "GUY": "Guyana",
+     "HKG": "Hong Kong (China)",
+     "HND": "Honduras",
+     "HRV": "Croatia",
+     "HTI": "Haiti",
+     "HUN": "Hungary",
+     "IDN": "Indonesia",
+     "IND": "India",
+     "IRL": "Ireland",
+     "IRN": "Iran",
+     "IRQ": "Iraq",
+     "ISL": "Iceland",
+     "ISR": "Israel",
+     "ITA": "Italy",
+     "JAM": "Jamaica",
+     "JOR": "Jordan",
+     "JPN": "Japan",
+     "KAZ": "Kazakhstan",
+     "KEN": "Kenya",
+     "KGZ": "Kyrgyzstan",
+     "KHM": "Cambodia",
+     "KIR": "Kiribati",
+     "KNA": "Saint Kitts and Nevis",
+     "KOR": "Korea",
+     "KWT": "Kuwait",
+     "LAO": "Lao People’s Democratic Republic",
+     "LBN": "Lebanon",
+     "LBR": "Liberia",
+     "LBY": "Libya",
+     "LCA": "Saint Lucia",
+     "LIE": "Liechtenstein",
+     "LKA": "Sri Lanka",
+     "LSO": "Lesotho",
+     "LTU": "Lithuania",
+     "LUX": "Luxembourg",
+     "LVA": "Latvia",
+     "MAC": "Macau (China)",
+     "MAR": "Morocco",
+     "MCO": "Monaco",
+     "MDA": "Moldova",
+     "MDG": "Madagascar",
+     "MDV": "Maldives",
+     "MEX": "Mexico",
+     "MHL": "Marshall Islands",
+     "MKD": "North Macedonia",
+     "MLI": "Mali",
+     "MLT": "Malta",
+     "MMR": "Myanmar",
+     "MNE": "Montenegro",
+     "MNG": "Mongolia",
+     "MOZ": "Mozambique",
+     "MRT": "Mauritania",
+     "MSR": "Montserrat",
+     "MUS": "Mauritius",
+     "MWI": "Malawi",
+     "MYS": "Malaysia",
+     "NAM": "Namibia",
+     "NER": "Niger",
+     "NGA": "Nigeria",
+     "NIC": "Nicaragua",
+     "NIU": "Niue",
+     "NLD": "Netherlands",
+     "NOR": "Norway",
+     "NPL": "Nepal",
+     "NRU": "Nauru",
+     "NZL": "New Zealand",
+     "O": "Oceania",
+     "O_X": "Oceania unspecified",
+     "OMN": "Oman",
+     "PAK": "Pakistan",
+     "PAN": "Panama",
+     "PER": "Peru",
+     "PHL": "Philippines",
+     "PLW": "Palau",
+     "PNG": "Papua New Guinea",
+     "POL": "Poland",
+     "PRI": "Puerto Rico",
+     "PRK": "Democratic People’s Republic of Korea",
+     "PRT": "Portugal",
+     "PRY": "Paraguay",
+     "PSE": "Palestinian Authority or West Bank and Gaza Strip",
+     "QAT": "Qatar",
+     "ROU": "Romania",
+     "RUS": "Russia",
+     "RWA": "Rwanda",
+     "S": "Asia",
+     "S_X": "Asia unspecified",
+     "SAU": "Saudi Arabia",
+     "SDN": "Sudan",
+     "SEN": "Senegal",
+     "SGP": "Singapore",
+     "SLB": "Solomon Islands",
+     "SLE": "Sierra Leone",
+     "SLV": "El Salvador",
+     "SMR": "San Marino",
+     "SOM": "Somalia",
+     "SRB": "Serbia",
+     "SSD": "South Sudan",
+     "STP": "Sao Tome and Principe",
+     "SUR": "Suriname",
+     "SVK": "Slovak Republic",
+     "SVN": "Slovenia",
+     "SWE": "Sweden",
+     "SWZ": "Eswatini",
+     "SXM": "Sint Maarten",
+     "SYC": "Seychelles",
+     "SYR": "Syrian Arab Republic",
+     "TCA": "Turks and Caicos Islands",
+     "TCD": "Chad",
+     "TGO": "Togo",
+     "THA": "Thailand",
+     "TJK": "Tajikistan",
+     "TKL": "Tokelau",
+     "TKM": "Turkmenistan",
+     "TLS": "Timor-Leste",
+     "TON": "Tonga",
+     "TTO": "Trinidad and Tobago",
+     "TUN": "Tunisia",
+     "TUR": "Türkiye",
+     "TUV": "Tuvalu",
+     "TZA": "Tanzania",
+     "UGA": "Uganda",
+     "UKR": "Ukraine",
+     "URY": "Uruguay",
+     "USA": "United States",
+     "UZB": "Uzbekistan",
+     "VAT": "Holy See",
+     "VCT": "Saint Vincent and the Grenadines",
+     "VEN": "Venezuela",
+     "VGB": "British Virgin Islands",
+     "VNM": "Viet Nam",
+     "VUT": "Vanuatu",
+     "W": "World",
+     "W_O_X": "Other countries unspecified",
+     "WSM": "Samoa",
+     "XKV": "Kosovo",
+     "YEM": "Yemen",
+     "ZAF": "South Africa",
+     "ZMB": "Zambia",
+     "ZWE": "Zimbabwe"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "MOB": "Mobile including homecoming nationals"
+    },
+    "UNIT_MEASURE": {
+     "PT_ST": "Percentage of students"
+    },
+    "SEX": {
+     "_T": "Total"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
+  "mobile_dest": {
+   "id": "DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_MOB_DEST",
+   "version": "1.0",
+   "name": "Share of mobile students enrolled at tertiary level by country of destination",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_5T8": "Tertiary education"
+    },
+    "MEASURE": {
+     "ENRL": "Students enrolled"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "GRADE": {
+     "_T": "Total"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "A2": "Northern America",
+     "A2_X": "Northern America unspecified",
+     "A9": "Latin America and the Caribbean",
+     "A9_X": "Latin America and the Caribbean unspecified",
+     "ABW": "Aruba",
+     "AFG": "Afghanistan",
+     "AGO": "Angola",
+     "AIA": "Anguilla",
+     "ALB": "Albania",
+     "AND": "Andorra",
+     "ARE": "United Arab Emirates",
+     "ARG": "Argentina",
+     "ARM": "Armenia",
+     "ATG": "Antigua and Barbuda",
+     "AUS": "Australia",
+     "AUT": "Austria",
+     "AZE": "Azerbaijan",
+     "BDI": "Burundi",
+     "BEL": "Belgium",
+     "BEN": "Benin",
+     "BFA": "Burkina Faso",
+     "BGD": "Bangladesh",
+     "BGR": "Bulgaria",
+     "BHR": "Bahrain",
+     "BHS": "Bahamas",
+     "BIH": "Bosnia and Herzegovina",
+     "BLR": "Belarus",
+     "BLZ": "Belize",
+     "BMU": "Bermuda",
+     "BOL": "Bolivia",
+     "BRA": "Brazil",
+     "BRB": "Barbados",
+     "BRN": "Brunei Darussalam",
+     "BTN": "Bhutan",
+     "BWA": "Botswana",
+     "CAF": "Central African Republic",
+     "CAN": "Canada",
+     "CHE": "Switzerland",
+     "CHL": "Chile",
+     "CHN": "China (People’s Republic of)",
+     "CIV": "Côte d’Ivoire",
+     "CMR": "Cameroon",
+     "COD": "Democratic Republic of the Congo",
+     "COG": "Congo",
+     "COK": "Cook Islands",
+     "COL": "Colombia",
+     "COM": "Comoros",
+     "CPV": "Cabo Verde",
+     "CRI": "Costa Rica",
+     "CUB": "Cuba",
+     "CUW": "Curaçao",
+     "CYM": "Cayman Islands",
+     "CYP": "Cyprus",
+     "CZE": "Czechia",
+     "DEU": "Germany",
+     "DJI": "Djibouti",
+     "DMA": "Dominica",
+     "DNK": "Denmark",
+     "DOM": "Dominican Republic",
+     "DZA": "Algeria",
+     "E": "Europe",
+     "E_X": "Europe unspecified",
+     "ECU": "Ecuador",
+     "EGY": "Egypt",
+     "ERI": "Eritrea",
+     "ESP": "Spain",
+     "EST": "Estonia",
+     "ETH": "Ethiopia",
+     "F": "Africa",
+     "F_X": "Africa unspecified",
+     "FIN": "Finland",
+     "FJI": "Fiji",
+     "FRA": "France",
+     "FSM": "Micronesia",
+     "GAB": "Gabon",
+     "GBR": "United Kingdom",
+     "GEO": "Georgia",
+     "GHA": "Ghana",
+     "GIB": "Gibraltar",
+     "GIN": "Guinea",
+     "GMB": "Gambia",
+     "GNB": "Guinea-Bissau",
+     "GNQ": "Equatorial Guinea",
+     "GRC": "Greece",
+     "GRD": "Grenada",
+     "GTM": "Guatemala",
+     "GUY": "Guyana",
+     "HKG": "Hong Kong (China)",
+     "HND": "Honduras",
+     "HRV": "Croatia",
+     "HTI": "Haiti",
+     "HUN": "Hungary",
+     "IDN": "Indonesia",
+     "IND": "India",
+     "IRL": "Ireland",
+     "IRN": "Iran",
+     "IRQ": "Iraq",
+     "ISL": "Iceland",
+     "ISR": "Israel",
+     "ITA": "Italy",
+     "JAM": "Jamaica",
+     "JOR": "Jordan",
+     "JPN": "Japan",
+     "KAZ": "Kazakhstan",
+     "KEN": "Kenya",
+     "KGZ": "Kyrgyzstan",
+     "KHM": "Cambodia",
+     "KIR": "Kiribati",
+     "KNA": "Saint Kitts and Nevis",
+     "KOR": "Korea",
+     "KWT": "Kuwait",
+     "LAO": "Lao People’s Democratic Republic",
+     "LBN": "Lebanon",
+     "LBR": "Liberia",
+     "LBY": "Libya",
+     "LCA": "Saint Lucia",
+     "LIE": "Liechtenstein",
+     "LKA": "Sri Lanka",
+     "LSO": "Lesotho",
+     "LTU": "Lithuania",
+     "LUX": "Luxembourg",
+     "LVA": "Latvia",
+     "MAC": "Macau (China)",
+     "MAR": "Morocco",
+     "MCO": "Monaco",
+     "MDA": "Moldova",
+     "MDG": "Madagascar",
+     "MDV": "Maldives",
+     "MEX": "Mexico",
+     "MHL": "Marshall Islands",
+     "MKD": "North Macedonia",
+     "MLI": "Mali",
+     "MLT": "Malta",
+     "MMR": "Myanmar",
+     "MNE": "Montenegro",
+     "MNG": "Mongolia",
+     "MOZ": "Mozambique",
+     "MRT": "Mauritania",
+     "MSR": "Montserrat",
+     "MUS": "Mauritius",
+     "MWI": "Malawi",
+     "MYS": "Malaysia",
+     "NAM": "Namibia",
+     "NER": "Niger",
+     "NGA": "Nigeria",
+     "NIC": "Nicaragua",
+     "NIU": "Niue",
+     "NLD": "Netherlands",
+     "NOR": "Norway",
+     "NPL": "Nepal",
+     "NRU": "Nauru",
+     "NZL": "New Zealand",
+     "O": "Oceania",
+     "O_X": "Oceania unspecified",
+     "OMN": "Oman",
+     "PAK": "Pakistan",
+     "PAN": "Panama",
+     "PER": "Peru",
+     "PHL": "Philippines",
+     "PLW": "Palau",
+     "PNG": "Papua New Guinea",
+     "POL": "Poland",
+     "PRI": "Puerto Rico",
+     "PRK": "Democratic People’s Republic of Korea",
+     "PRT": "Portugal",
+     "PRY": "Paraguay",
+     "PSE": "Palestinian Authority or West Bank and Gaza Strip",
+     "QAT": "Qatar",
+     "ROU": "Romania",
+     "RWA": "Rwanda",
+     "S": "Asia",
+     "S_X": "Asia unspecified",
+     "SAU": "Saudi Arabia",
+     "SDN": "Sudan",
+     "SEN": "Senegal",
+     "SGP": "Singapore",
+     "SLB": "Solomon Islands",
+     "SLE": "Sierra Leone",
+     "SLV": "El Salvador",
+     "SMR": "San Marino",
+     "SOM": "Somalia",
+     "SRB": "Serbia",
+     "SSD": "South Sudan",
+     "STP": "Sao Tome and Principe",
+     "SUR": "Suriname",
+     "SVK": "Slovak Republic",
+     "SVN": "Slovenia",
+     "SWE": "Sweden",
+     "SWZ": "Eswatini",
+     "SXM": "Sint Maarten",
+     "SYC": "Seychelles",
+     "SYR": "Syrian Arab Republic",
+     "TCA": "Turks and Caicos Islands",
+     "TCD": "Chad",
+     "TGO": "Togo",
+     "THA": "Thailand",
+     "TJK": "Tajikistan",
+     "TKL": "Tokelau",
+     "TKM": "Turkmenistan",
+     "TLS": "Timor-Leste",
+     "TON": "Tonga",
+     "TTO": "Trinidad and Tobago",
+     "TUN": "Tunisia",
+     "TUR": "Türkiye",
+     "TUV": "Tuvalu",
+     "TZA": "Tanzania",
+     "UGA": "Uganda",
+     "UKR": "Ukraine",
+     "URY": "Uruguay",
+     "USA": "United States",
+     "UZB": "Uzbekistan",
+     "VAT": "Holy See",
+     "VCT": "Saint Vincent and the Grenadines",
+     "VEN": "Venezuela",
+     "VGB": "British Virgin Islands",
+     "VNM": "Viet Nam",
+     "VUT": "Vanuatu",
+     "W": "World",
+     "W_O_X": "Other countries unspecified",
+     "WSM": "Samoa",
+     "XKV": "Kosovo",
+     "YEM": "Yemen",
+     "ZAF": "South Africa",
+     "ZMB": "Zambia",
+     "ZWE": "Zimbabwe"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "MOB": "Mobile including homecoming nationals"
+    },
+    "UNIT_MEASURE": {
+     "PT_ST": "Percentage of students"
+    },
+    "SEX": {
+     "_T": "Total"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
+  "grad_field": {
+   "id": "DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_DIST_FIELD",
+   "version": "1.0",
+   "name": "Distribution of enrolled students, new entrants and graduates by field of education",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_5T8": "Tertiary education",
+     "ISCED11_6": "Bachelor’s or equivalent level",
+     "ISCED11_7": "Master’s or equivalent level",
+     "ISCED11_746_756_766": "Master’s or equivalent level, long first degree (at least 5 years)",
+     "ISCED11_8": "Doctoral or equivalent level"
+    },
+    "MEASURE": {
+     "ENRL": "Students enrolled",
+     "GRAD": "Graduates",
+     "NENT": "New entrants"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_TX_U": "Total (excluding unknown)",
+     "F00": "Generic programmes and qualifications",
+     "F01": "Education (broad field level)",
+     "F02": "Arts and humanities",
+     "F03": "Social sciences, journalism and information",
+     "F04": "Business, administration and law",
+     "F05": "Natural sciences, mathematics and statistics",
+     "F05T07": "Science, technology, engineering and mathematics",
+     "F06": "Information and Communication Technologies (ICTs) (broad field level)",
+     "F07": "Engineering, manufacturing and construction",
+     "F08": "Agriculture, forestry, fisheries and veterinary",
+     "F09": "Health and welfare (broad field level)",
+     "F10": "Services (broad field level)"
+    },
+    "GRADE": {
+     "_T": "Total"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "_T": "Total",
+     "MOB": "Mobile including homecoming nationals",
+     "NMOB": "Non-mobile"
+    },
+    "UNIT_MEASURE": {
+     "PT_ST": "Percentage of students"
+    },
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
+  "students_abroad": {
+   "id": "DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_NAT_MOB",
+   "version": "1.0",
+   "name": "Share of national tertiary students enrolled abroad",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_5T8": "Tertiary education"
+    },
+    "MEASURE": {
+     "ENRL": "Students enrolled"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "GRADE": {
+     "_T": "Total"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "W": "World"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "NMOB": "Non-mobile"
+    },
+    "UNIT_MEASURE": {
+     "PT_ST": "Percentage of students"
+    },
+    "SEX": {
+     "_T": "Total"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
+  "first_time_tert": {
+   "id": "DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_FIRST",
+   "version": "1.0",
+   "name": "Share of new entrants to and first-time graduates at tertiary education",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_6": "Bachelor’s or equivalent level",
+     "ISCED11_7": "Master’s or equivalent level"
+    },
+    "MEASURE": {
+     "GRAD": "Graduates",
+     "NENT": "New entrants"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "GRADE": {
+     "_T": "Total"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "_T": "Total",
+     "MOB": "Mobile including homecoming nationals"
+    },
+    "UNIT_MEASURE": {
+     "PT_ST_SUB": "Percentage of students in the same subgroup"
+    },
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
+  "ptft_share": {
+   "id": "DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_PT_FT",
+   "version": "1.0",
+   "name": "Share of enrolled part-time and full-time students",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_3": "Upper secondary education",
+     "ISCED11_34": "Upper secondary general education",
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_4": "Post-secondary non-tertiary education",
+     "ISCED11_44": "Post-secondary non-tertiary general education",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_54": "Short-cycle tertiary general education",
+     "ISCED11_55": "Short-cycle tertiary vocational education",
+     "ISCED11_6": "Bachelor’s or equivalent level",
+     "ISCED11_7": "Master’s or equivalent level",
+     "ISCED11_8": "Doctoral or equivalent level"
+    },
+    "MEASURE": {
+     "ENRL": "Students enrolled"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "FT": "Full-time",
+     "PT": "Part-time"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "GRADE": {
+     "_T": "Total"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "_T": "Total"
+    },
+    "UNIT_MEASURE": {
+     "PT_ST": "Percentage of students"
+    },
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
+  "inst_share": {
+   "id": "DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_INST",
+   "version": "1.0",
+   "name": "Distribution of enrolled students and graduates by type of institution",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_0": "Early childhood education",
+     "ISCED11_01": "Early childhood educational development",
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_2": "Lower secondary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_25": "Lower secondary vocational education",
+     "ISCED11_3": "Upper secondary education",
+     "ISCED11_34": "Upper secondary general education",
+     "ISCED11_341": "Upper secondary general education, insufficient for level completion or partial level completion, without direct access to tertiary education",
+     "ISCED11_342": "Upper secondary general education, sufficient for partial level completion, without direct access to tertiary education",
+     "ISCED11_343": "Upper secondary general education, sufficient for level completion, without direct access to tertiary education",
+     "ISCED11_344": "Upper secondary general education, sufficient for level completion, with direct access to tertiary education",
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_351": "Upper secondary vocational education, insufficient for level completion or partial level completion, without direct access to tertiary education",
+     "ISCED11_352": "Upper secondary vocational education, sufficient for partial level completion, without direct access to tertiary education",
+     "ISCED11_353": "Upper secondary vocational education, sufficient for level completion, without direct access to tertiary education",
+     "ISCED11_354": "Upper secondary vocational education, sufficient for level completion, with direct access to tertiary education",
+     "ISCED11_35SW": "Upper secondary vocational education, school and work-based programmes",
+     "ISCED11_4": "Post-secondary non-tertiary education",
+     "ISCED11_44": "Post-secondary non-tertiary general education",
+     "ISCED11_441": "Post-secondary non-tertiary general education, insufficient for level completion, without direct access to tertiary education",
+     "ISCED11_443": "Post-secondary non-tertiary general education, sufficient for level completion, without direct access to tertiary education",
+     "ISCED11_444": "Post-secondary non-tertiary general education, sufficient for level completion, with direct access to tertiary education",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_451": "Post-secondary non-tertiary vocational education, insufficient for level completion, without direct access to tertiary education",
+     "ISCED11_453": "Post-secondary non-tertiary vocational education, sufficient for level completion, without direct access to tertiary education",
+     "ISCED11_454": "Post-secondary non-tertiary vocational education, sufficient for level completion, with direct access to tertiary education",
+     "ISCED11_45SW": "Post-secondary non-tertiary vocational education, school and work-based programmes",
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_54": "Short-cycle tertiary general education",
+     "ISCED11_541": "Short-cycle tertiary general education, insufficient for level completion",
+     "ISCED11_544": "Short-cycle tertiary general education, sufficient for level completion",
+     "ISCED11_55": "Short-cycle tertiary vocational education",
+     "ISCED11_551": "Short-cycle tertiary vocational education, insufficient for level completion",
+     "ISCED11_554": "Short-cycle tertiary vocational education, sufficient for level completion",
+     "ISCED11_55SW": "Short-cycle tertiary vocational education, school and work-based programmes",
+     "ISCED11_6": "Bachelor’s or equivalent level",
+     "ISCED11_646_656_666": "Bachelor's or equivalent level, first long degree (more than 4 years)",
+     "ISCED11_647_657_667": "Second or further degree following successful completion of a Bachelor's or equivalent programme",
+     "ISCED11_7": "Master’s or equivalent level",
+     "ISCED11_746_756_766": "Master’s or equivalent level, long first degree (at least 5 years)",
+     "ISCED11_747_757_767": "Master’s or equivalent level, second or further degree (following a Bachelor's or equivalent programme)",
+     "ISCED11_8": "Doctoral or equivalent level"
+    },
+    "MEASURE": {
+     "ENRL": "Students enrolled",
+     "GRAD": "Graduates"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "GRADE": {
+     "_T": "Total"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions",
+     "INST_EDU_PRIV": "Private educational institutions",
+     "INST_EDU_PRIV_GOV": "Government dependent private educational institutions",
+     "INST_EDU_PRIV_IND": "Independent private educational institutions",
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "MOBILITY": {
+     "_T": "Total"
+    },
+    "UNIT_MEASURE": {
+     "PT_ST": "Percentage of students"
+    },
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
+  "repeaters": {
+   "id": "DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_RPTR",
+   "version": "1.0",
+   "name": "Share of repeaters by gender and level of education",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_1": "Primary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_34": "Upper secondary general education"
+    },
+    "MEASURE": {
+     "RPTR": "Repeaters"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "GRADE": {
+     "_T": "Total"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "_T": "Total"
+    },
+    "UNIT_MEASURE": {
+     "PT_ST_SUB": "Percentage of students in the same subgroup"
+    },
+    "SEX": {
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
+  "mean_age": {
+   "id": "DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_MEAN_AGE",
+   "version": "1.0",
+   "name": "Mean age of enrolled students, new entrants and graduates",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_2": "Lower secondary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_25": "Lower secondary vocational education",
+     "ISCED11_3": "Upper secondary education",
+     "ISCED11_34": "Upper secondary general education",
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_4": "Post-secondary non-tertiary education",
+     "ISCED11_44": "Post-secondary non-tertiary general education",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_5T7": "Short-cycle tertiary, Bachelor's, Master's or equivalent level",
+     "ISCED11_6": "Bachelor’s or equivalent level",
+     "ISCED11_7": "Master’s or equivalent level",
+     "ISCED11_746_756_766": "Master’s or equivalent level, long first degree (at least 5 years)",
+     "ISCED11_8": "Doctoral or equivalent level"
+    },
+    "MEASURE": {
+     "ENRL": "Students enrolled",
+     "GRAD": "Graduates",
+     "NENT": "New entrants"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "GRADE": {
+     "_T": "Total"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "_T": "Total",
+     "MOB": "Mobile including homecoming nationals"
+    },
+    "UNIT_MEASURE": {
+     "Y": "Years"
+    },
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
+  "exp_per_student": {
+   "id": "DSD_EAG_UOE_FIN@DF_UOE_INDIC_FIN_PERSTUD",
+   "version": "3.1",
+   "name": "Expenditure on educational institutions per full-time equivalent student",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "EDUCATION_LEV",
+    "EXP_SOURCE",
+    "EXP_DESTINATION",
+    "EXPENDITURE_TYPE",
+    "PRICE_BASE",
+    "UNIT_MEASURE",
+    "Q_SHEET"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "FIN_PERSTUD": "Expenditure per full-time equivalent student"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_0": "Early childhood education",
+     "ISCED11_01": "Early childhood educational development",
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_1T4": "Primary to post-secondary non-tertiary education",
+     "ISCED11_1T8": "Primary to tertiary education",
+     "ISCED11_2": "Lower secondary education",
+     "ISCED11_2_3": "Secondary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_25": "Lower secondary vocational education",
+     "ISCED11_3": "Upper secondary education",
+     "ISCED11_3_4": "Upper secondary and post-secondary non-tertiary all programmes",
+     "ISCED11_34": "Upper secondary general education",
+     "ISCED11_34_44": "Upper secondary and post-secondary non-tertiary general programmes",
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_35_45": "Upper secondary and post-secondary non-tertiary vocational programmes",
+     "ISCED11_4": "Post-secondary non-tertiary education",
+     "ISCED11_44": "Post-secondary non-tertiary general education",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_5T8": "Tertiary education",
+     "ISCED11_6T8": "Bachelor's, Master's and Doctoral or equivalent level"
+    },
+    "EXP_SOURCE": {
+     "_T": "Total",
+     "S13": "General government",
+     "S14": "Households",
+     "S1D_NON_EDU": "Private sector (households and other non-educational private entities)",
+     "S1D_NON_EDU_O": "Other non-educational private sector",
+     "S2": "Rest of the world"
+    },
+    "EXP_DESTINATION": {
+     "INST_EDU": "All educational institutions",
+     "INST_EDU_PRIV": "Private educational institutions",
+     "INST_EDU_PRIV_GOV": "Government dependent private educational institutions",
+     "INST_EDU_PRIV_IND": "Independent private educational institutions",
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EXPENDITURE_TYPE": {
+     "ASERV": "Expenditure for ancillary services",
+     "CORE": "Expenditure for core services",
+     "DIR_EXP": "Expenditure for educational institutions",
+     "NORD": "Excluding research and development (R&D)",
+     "RD": "Expenditure for R&D in educational institutions"
+    },
+    "PRICE_BASE": {
+     "_Z": "Not applicable",
+     "Q": "Constant prices",
+     "V": "Current prices"
+    },
+    "UNIT_MEASURE": {
+     "PT_B1GQ_POP": "Percentage of GDP per capita",
+     "USD_PPP_ST": "US dollars per student, PPP converted",
+     "XDC_ST": "National currency per student"
+    },
+    "Q_SHEET": {
+     "_Z": "Not applicable"
+    }
+   }
+  },
+  "exp_gdp": {
+   "id": "DSD_EAG_UOE_FIN@DF_UOE_INDIC_FIN_GDP",
+   "version": "1.0",
+   "name": "Expenditure on educational institutions as a percentage of GDP",
+   "dims": [
+    "MEASURE",
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "EXP_SOURCE",
+    "EXP_DESTINATION",
+    "EXPENDITURE_TYPE",
+    "PRICE_BASE",
+    "UNIT_MEASURE"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "EXP": "Expenditure on education"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_0": "Early childhood education",
+     "ISCED11_01": "Early childhood educational development",
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_1T4": "Primary to post-secondary non-tertiary education",
+     "ISCED11_1T8": "Primary to tertiary education",
+     "ISCED11_2": "Lower secondary education",
+     "ISCED11_2_3": "Secondary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_25": "Lower secondary vocational education",
+     "ISCED11_3": "Upper secondary education",
+     "ISCED11_3_4": "Upper secondary and post-secondary non-tertiary all programmes",
+     "ISCED11_34": "Upper secondary general education",
+     "ISCED11_34_44": "Upper secondary and post-secondary non-tertiary general programmes",
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_35_45": "Upper secondary and post-secondary non-tertiary vocational programmes",
+     "ISCED11_4": "Post-secondary non-tertiary education",
+     "ISCED11_44": "Post-secondary non-tertiary general education",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_5T8": "Tertiary education",
+     "ISCED11_6T8": "Bachelor's, Master's and Doctoral or equivalent level"
+    },
+    "EXP_SOURCE": {
+     "_T": "Total",
+     "S13": "General government",
+     "S1D_NON_EDU": "Private sector (households and other non-educational private entities)",
+     "S2": "Rest of the world"
+    },
+    "EXP_DESTINATION": {
+     "INST_EDU": "All educational institutions",
+     "INST_EDU_PRIV": "Private educational institutions",
+     "INST_EDU_PRIV_GOV": "Government dependent private educational institutions",
+     "INST_EDU_PRIV_IND": "Independent private educational institutions",
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EXPENDITURE_TYPE": {
+     "DIR_EXP": "Expenditure for educational institutions"
+    },
+    "PRICE_BASE": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_B1GQ": "Percentage of GDP"
+    }
+   }
+  },
+  "fund_source": {
+   "id": "DSD_EAG_UOE_FIN@DF_UOE_FIN_SOURCE_GV_PR_NDOM",
+   "version": "3.1",
+   "name": "Distribution of government, private and non-domestic expenditure on educational institutions",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "EDUCATION_LEV",
+    "EXP_SOURCE",
+    "EXP_DESTINATION",
+    "EXPENDITURE_TYPE",
+    "PRICE_BASE",
+    "UNIT_MEASURE",
+    "Q_SHEET"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "EXP": "Expenditure on education"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_0": "Early childhood education",
+     "ISCED11_01": "Early childhood educational development",
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_1T4": "Primary to post-secondary non-tertiary education",
+     "ISCED11_1T8": "Primary to tertiary education",
+     "ISCED11_2": "Lower secondary education",
+     "ISCED11_2_3": "Secondary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_25": "Lower secondary vocational education",
+     "ISCED11_3": "Upper secondary education",
+     "ISCED11_3_4": "Upper secondary and post-secondary non-tertiary all programmes",
+     "ISCED11_34": "Upper secondary general education",
+     "ISCED11_34_44": "Upper secondary and post-secondary non-tertiary general programmes",
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_35_45": "Upper secondary and post-secondary non-tertiary vocational programmes",
+     "ISCED11_4": "Post-secondary non-tertiary education",
+     "ISCED11_44": "Post-secondary non-tertiary general education",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_5T8": "Tertiary education",
+     "ISCED11_6T8": "Bachelor's, Master's and Doctoral or equivalent level"
+    },
+    "EXP_SOURCE": {
+     "_T": "Total",
+     "S13": "General government",
+     "S14": "Households",
+     "S1D_NON_EDU": "Private sector (households and other non-educational private entities)",
+     "S1D_NON_EDU_O": "Other non-educational private sector",
+     "S2": "Rest of the world"
+    },
+    "EXP_DESTINATION": {
+     "INST_EDU": "All educational institutions",
+     "INST_EDU_PRIV": "Private educational institutions",
+     "INST_EDU_PRIV_GOV": "Government dependent private educational institutions",
+     "INST_EDU_PRIV_IND": "Independent private educational institutions",
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EXPENDITURE_TYPE": {
+     "DIR_EXP": "Expenditure for educational institutions"
+    },
+    "PRICE_BASE": {
+     "_Z": "Not applicable",
+     "Q": "Constant prices",
+     "V": "Current prices"
+    },
+    "UNIT_MEASURE": {
+     "PT_B1GQ": "Percentage of GDP",
+     "PT_EXP": "Percentage of expenditure",
+     "USD_PPP": "US dollars, PPP converted",
+     "XDC": "National currency"
+    },
+    "Q_SHEET": {
+     "_Z": "Not applicable",
+     "SOURCE": "FIN1-SOURCE - Source of expenditure on education"
+    }
+   }
+  },
+  "gov_exp_share": {
+   "id": "DSD_EAG_UOE_FIN@DF_UOE_FIN_INDIC_SHARE_EDU_GOV",
+   "version": "3.1",
+   "name": "Share of total government expenditure on education",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "EDUCATION_LEV",
+    "EXP_SOURCE",
+    "EXP_DESTINATION",
+    "EXPENDITURE_TYPE",
+    "PRICE_BASE",
+    "UNIT_MEASURE",
+    "Q_SHEET"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "EXP": "Expenditure on education"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_0": "Early childhood education",
+     "ISCED11_01": "Early childhood educational development",
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_1T4": "Primary to post-secondary non-tertiary education",
+     "ISCED11_1T8": "Primary to tertiary education",
+     "ISCED11_2": "Lower secondary education",
+     "ISCED11_2_3": "Secondary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_25": "Lower secondary vocational education",
+     "ISCED11_3": "Upper secondary education",
+     "ISCED11_3_4": "Upper secondary and post-secondary non-tertiary all programmes",
+     "ISCED11_34": "Upper secondary general education",
+     "ISCED11_34_44": "Upper secondary and post-secondary non-tertiary general programmes",
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_35_45": "Upper secondary and post-secondary non-tertiary vocational programmes",
+     "ISCED11_4": "Post-secondary non-tertiary education",
+     "ISCED11_44": "Post-secondary non-tertiary general education",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_5T8": "Tertiary education",
+     "ISCED11_6T8": "Bachelor's, Master's and Doctoral or equivalent level"
+    },
+    "EXP_SOURCE": {
+     "S13": "General government"
+    },
+    "EXP_DESTINATION": {
+     "_T": "Total"
+    },
+    "EXPENDITURE_TYPE": {
+     "_T": "Total - all expenditure types"
+    },
+    "PRICE_BASE": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_OTE_S13": "Percentage of general government expenditure"
+    },
+    "Q_SHEET": {
+     "_Z": "Not applicable"
+    }
+   }
+  },
+  "exp_staff": {
+   "id": "DSD_EAG_UOE_FIN@DF_UOE_FIN_NATURE_STAFF",
+   "version": "3.1",
+   "name": "Expenditure on staff compensation in educational institutions (from all sources)",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "EDUCATION_LEV",
+    "EXP_SOURCE",
+    "EXP_DESTINATION",
+    "EXPENDITURE_TYPE",
+    "PRICE_BASE",
+    "UNIT_MEASURE",
+    "Q_SHEET"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "EXP": "Expenditure on education"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_0": "Early childhood education",
+     "ISCED11_01": "Early childhood educational development",
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_1T4": "Primary to post-secondary non-tertiary education",
+     "ISCED11_1T8": "Primary to tertiary education",
+     "ISCED11_2": "Lower secondary education",
+     "ISCED11_2_3": "Secondary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_25": "Lower secondary vocational education",
+     "ISCED11_3": "Upper secondary education",
+     "ISCED11_3_4": "Upper secondary and post-secondary non-tertiary all programmes",
+     "ISCED11_34": "Upper secondary general education",
+     "ISCED11_34_44": "Upper secondary and post-secondary non-tertiary general programmes",
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_35_45": "Upper secondary and post-secondary non-tertiary vocational programmes",
+     "ISCED11_4": "Post-secondary non-tertiary education",
+     "ISCED11_44": "Post-secondary non-tertiary general education",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_5T8": "Tertiary education",
+     "ISCED11_6T8": "Bachelor's, Master's and Doctoral or equivalent level"
+    },
+    "EXP_SOURCE": {
+     "_T": "Total"
+    },
+    "EXP_DESTINATION": {
+     "INST_EDU": "All educational institutions",
+     "INST_EDU_PRIV": "Private educational institutions",
+     "INST_EDU_PRIV_GOV": "Government dependent private educational institutions",
+     "INST_EDU_PRIV_IND": "Independent private educational institutions",
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EXPENDITURE_TYPE": {
+     "CUR_COMP": "Current expenditure on staff compensation (teaching and non-teaching staff)",
+     "CUR_COMPO": "Current expenditure for compensation of non-teaching staff",
+     "CUR_COMPT": "Current expenditure for compensation of teaching staff",
+     "CUR_LC": "Current expenditure for salaries",
+     "CUR_NLC": "Current expenditure for other non-salary compensation",
+     "CUR_RET": "Current expenditure for retirement pensions"
+    },
+    "PRICE_BASE": {
+     "Q": "Constant prices",
+     "V": "Current prices"
+    },
+    "UNIT_MEASURE": {
+     "USD_PPP": "US dollars, PPP converted",
+     "XDC": "National currency"
+    },
+    "Q_SHEET": {
+     "NATURE": "FIN2-NATURE - Nature of expenditure in educational institutions"
+    }
+   }
+  },
+  "exp_cur_cap": {
+   "id": "DSD_EAG_UOE_FIN@DF_UOE_FIN_NATURE_CUR_CAP",
+   "version": "3.1",
+   "name": "Capital and total current expenditure on education (from all sources)",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "EDUCATION_LEV",
+    "EXP_SOURCE",
+    "EXP_DESTINATION",
+    "EXPENDITURE_TYPE",
+    "PRICE_BASE",
+    "UNIT_MEASURE",
+    "Q_SHEET"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "EXP": "Expenditure on education"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_0": "Early childhood education",
+     "ISCED11_01": "Early childhood educational development",
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_1T4": "Primary to post-secondary non-tertiary education",
+     "ISCED11_1T8": "Primary to tertiary education",
+     "ISCED11_2": "Lower secondary education",
+     "ISCED11_2_3": "Secondary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_25": "Lower secondary vocational education",
+     "ISCED11_3": "Upper secondary education",
+     "ISCED11_3_4": "Upper secondary and post-secondary non-tertiary all programmes",
+     "ISCED11_34": "Upper secondary general education",
+     "ISCED11_34_44": "Upper secondary and post-secondary non-tertiary general programmes",
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_35_45": "Upper secondary and post-secondary non-tertiary vocational programmes",
+     "ISCED11_4": "Post-secondary non-tertiary education",
+     "ISCED11_44": "Post-secondary non-tertiary general education",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_5T8": "Tertiary education",
+     "ISCED11_6T8": "Bachelor's, Master's and Doctoral or equivalent level"
+    },
+    "EXP_SOURCE": {
+     "_T": "Total"
+    },
+    "EXP_DESTINATION": {
+     "INST_EDU": "All educational institutions",
+     "INST_EDU_PRIV": "Private educational institutions",
+     "INST_EDU_PRIV_GOV": "Government dependent private educational institutions",
+     "INST_EDU_PRIV_IND": "Independent private educational institutions",
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EXPENDITURE_TYPE": {
+     "CAP": "Capital expenditure",
+     "CUR": "Current expenditure"
+    },
+    "PRICE_BASE": {
+     "Q": "Constant prices",
+     "V": "Current prices"
+    },
+    "UNIT_MEASURE": {
+     "USD_PPP": "US dollars, PPP converted",
+     "XDC": "National currency"
+    },
+    "Q_SHEET": {
+     "NATURE": "FIN2-NATURE - Nature of expenditure in educational institutions"
+    }
+   }
+  },
+  "stu_teacher_ratio": {
+   "id": "DSD_EAG_UOE_NON_FIN_PERS@DF_UOE_NF_PERS_STR",
+   "version": "1.0",
+   "name": "Ratio of students to teaching staff by type of institution",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_0": "Early childhood education",
+     "ISCED11_01": "Early childhood educational development",
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_2": "Lower secondary education",
+     "ISCED11_3": "Upper secondary education",
+     "ISCED11_34": "Upper secondary general education",
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_4": "Post-secondary non-tertiary education",
+     "ISCED11_44": "Post-secondary non-tertiary general education",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_5T8": "Tertiary education",
+     "ISCED11_6T8": "Bachelor's, Master's and Doctoral or equivalent level"
+    },
+    "MEASURE": {
+     "STU_PERS": "Students adjusted to personnel"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_Z": "Not applicable"
+    },
+    "GRADE": {
+     "_Z": "Not applicable"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions",
+     "INST_EDU_PRIV": "Private educational institutions",
+     "INST_EDU_PRIV_GOV": "Government dependent private educational institutions",
+     "INST_EDU_PRIV_IND": "Independent private educational institutions",
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "MOBILITY": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "ST_TCHR": "Students per teacher"
+    },
+    "SEX": {
+     "_T": "Total"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
+  "class_size": {
+   "id": "DSD_EAG_UOE_NON_FIN_PERS@DF_UOE_NF_PERS_CLS",
+   "version": "1.0",
+   "name": "Average class size",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_1": "Primary education",
+     "ISCED11_2": "Lower secondary education"
+    },
+    "MEASURE": {
+     "CLS": "Student classes"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_Z": "Not applicable"
+    },
+    "GRADE": {
+     "_Z": "Not applicable"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions",
+     "INST_EDU_PRIV": "Private educational institutions",
+     "INST_EDU_PRIV_GOV": "Government dependent private educational institutions",
+     "INST_EDU_PRIV_IND": "Independent private educational institutions",
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "MOBILITY": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "ST_CL": "Students per class"
+    },
+    "SEX": {
+     "_T": "Total"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
+  "teacher_gender": {
+   "id": "DSD_EAG_UOE_NON_FIN_PERS@DF_UOE_NF_PERS_SEX",
+   "version": "1.0",
+   "name": "Share of teachers by gender and age range",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_0": "Early childhood education",
+     "ISCED11_01": "Early childhood educational development",
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_2": "Lower secondary education",
+     "ISCED11_3": "Upper secondary education",
+     "ISCED11_34": "Upper secondary general education",
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_4": "Post-secondary non-tertiary education",
+     "ISCED11_44": "Post-secondary non-tertiary general education",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_5T8": "Tertiary education",
+     "ISCED11_6T8": "Bachelor's, Master's and Doctoral or equivalent level"
+    },
+    "MEASURE": {
+     "TEACH": "Classroom teachers (ISCED 0-4) and academic staff (ISCED 5-8)"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_Z": "Not applicable"
+    },
+    "GRADE": {
+     "_Z": "Not applicable"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_ST_SUB": "Percentage of students in the same subgroup"
+    },
+    "SEX": {
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "_T": "Total",
+     "Y_GE50": "50 years or over",
+     "Y_GE65": "65 years or over",
+     "Y_LT25": "Less than 25 years",
+     "Y_LT30": "Less than 30 years",
+     "Y25T29": "From 25 to 29 years",
+     "Y30T34": "From 30 to 34 years",
+     "Y30T49": "From 30 to 49 years",
+     "Y35T39": "From 35 to 39 years",
+     "Y40T44": "From 40 to 44 years",
+     "Y45T49": "From 45 to 49 years",
+     "Y50T54": "From 50 to 54 years",
+     "Y55T59": "From 55 to 59 years",
+     "Y60T64": "From 60 to 64 years"
+    }
+   }
+  },
+  "teacher_age": {
+   "id": "DSD_EAG_UOE_NON_FIN_PERS@DF_UOE_NF_PERS_AGE",
+   "version": "1.0",
+   "name": "Share of teachers by age range",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_0": "Early childhood education",
+     "ISCED11_01": "Early childhood educational development",
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_2": "Lower secondary education",
+     "ISCED11_3": "Upper secondary education",
+     "ISCED11_34": "Upper secondary general education",
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_4": "Post-secondary non-tertiary education",
+     "ISCED11_44": "Post-secondary non-tertiary general education",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_5T8": "Tertiary education",
+     "ISCED11_6T8": "Bachelor's, Master's and Doctoral or equivalent level"
+    },
+    "MEASURE": {
+     "TEACH": "Classroom teachers (ISCED 0-4) and academic staff (ISCED 5-8)"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_Z": "Not applicable"
+    },
+    "GRADE": {
+     "_Z": "Not applicable"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "PT_ST": "Percentage of students"
+    },
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "Y_GE50": "50 years or over",
+     "Y_GE65": "65 years or over",
+     "Y_LT25": "Less than 25 years",
+     "Y_LT30": "Less than 30 years",
+     "Y25T29": "From 25 to 29 years",
+     "Y30T34": "From 30 to 34 years",
+     "Y30T49": "From 30 to 49 years",
+     "Y35T39": "From 35 to 39 years",
+     "Y40T44": "From 40 to 44 years",
+     "Y45T49": "From 45 to 49 years",
+     "Y50T54": "From 50 to 54 years",
+     "Y55T59": "From 55 to 59 years",
+     "Y60T64": "From 60 to 64 years"
+    }
+   }
+  },
+  "sal_statutory": {
+   "id": "DSD_EAG_SAL_STA@DF_TCH",
+   "version": "2.1",
+   "name": "Teachers' statutory salaries",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "INST_TYPE_EDU",
+    "EDUCATION_LEV",
+    "PERS_TYPE",
+    "PERS_QUAL_LEV",
+    "PERS_EXP_LEV"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEFL",
+    "BEFR",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "UKB",
+    "UKM",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "SAL_STA": "Statutory salaries"
+    },
+    "UNIT_MEASURE": {
+     "USD_PPP": "US dollars, PPP converted",
+     "XDC": "National currency"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_34": "Upper secondary general education"
+    },
+    "PERS_TYPE": {
+     "TE": "Teacher"
+    },
+    "PERS_QUAL_LEV": {
+     "MAX": "Maximum qualification",
+     "MAX_EXP": "Maximum qualification at this stage of career",
+     "MIN": "Minimum qualification",
+     "MIN_EXP": "Minimum qualification at this stage of career",
+     "TYP": "Most prevalent qualification",
+     "TYP_EXP": "Most prevalent qualification at this stage of career"
+    },
+    "PERS_EXP_LEV": {
+     "EXP0": "At the start of the career",
+     "EXP10": "After 10 years of experience",
+     "EXP15": "After 15 years of experience",
+     "EXPMAX": "At top of the salary scale"
+    }
+   }
+  },
+  "sal_sta_rel": {
+   "id": "DSD_EAG_SAL_STA@DF_TCH_REL",
+   "version": "2.1",
+   "name": "Teachers' statutory salaries relative to workers' earnings",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "INST_TYPE_EDU",
+    "EDUCATION_LEV",
+    "PERS_TYPE",
+    "PERS_QUAL_LEV",
+    "PERS_EXP_LEV"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEFL",
+    "BEFR",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "UKB",
+    "UKM",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "SAL_STA_REL_SIM": "Statutory salaries relative to earnings of similarly educated workers",
+     "SAL_STA_REL_TER": "Statutory salaries relative to earnings of tertiary-educated workers"
+    },
+    "UNIT_MEASURE": {
+     "FCTR_EARN_FT_SIM": "Factor of earnings for full-time, full-year similarly educated workers",
+     "FCTR_EARN_FT_TER": "Factor of earnings for full-time, full-year tertiary-educated workers"
+    },
+    "STATISTICAL_OPERATION": {
+     "OBS": "Observed"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_34": "Upper secondary general education"
+    },
+    "PERS_TYPE": {
+     "TE": "Teacher"
+    },
+    "PERS_QUAL_LEV": {
+     "TYP": "Most prevalent qualification",
+     "TYP_EXP": "Most prevalent qualification at this stage of career"
+    },
+    "PERS_EXP_LEV": {
+     "EXP0": "At the start of the career",
+     "EXP10": "After 10 years of experience",
+     "EXP15": "After 15 years of experience",
+     "EXPMAX": "At top of the salary scale"
+    }
+   }
+  },
+  "sal_sta_change": {
+   "id": "DSD_EAG_SAL_STA@DF_TCH_CHG",
+   "version": "2.1",
+   "name": "Change in teachers' statutory salaries over the career",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "INST_TYPE_EDU",
+    "EDUCATION_LEV",
+    "PERS_TYPE",
+    "PERS_QUAL_LEV",
+    "PERS_EXP_LEV"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEFL",
+    "BEFR",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "UKB",
+    "UKM",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "SAL_STA_COM_RANGE": "Ratio of salary at the top of salary scale to salary at the start of the career",
+     "SAL_STA_COM_YRTOP": "Years to reach salary at the top of salary scale from the start of the career"
+    },
+    "UNIT_MEASURE": {
+     "FCTR_SAL_EXP0": "Factor of salary at the start of the career",
+     "Y": "Years"
+    },
+    "STATISTICAL_OPERATION": {
+     "MEAN": "Arithmetic mean",
+     "OBS": "Observed"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_34": "Upper secondary general education"
+    },
+    "PERS_TYPE": {
+     "TE": "Teacher"
+    },
+    "PERS_QUAL_LEV": {
+     "MIN": "Minimum qualification",
+     "TYP": "Most prevalent qualification"
+    },
+    "PERS_EXP_LEV": {
+     "EXPMAX": "At top of the salary scale"
+    }
+   }
+  },
+  "sal_actual": {
+   "id": "DSD_EAG_SAL_ACT@DF_TCH",
+   "version": "2.1",
+   "name": "Teachers' actual salaries",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "UNIT_MEASURE",
+    "INST_TYPE_EDU",
+    "EDUCATION_LEV",
+    "AGE",
+    "SEX",
+    "PERS_TYPE"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEFL",
+    "BEFR",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "UKB",
+    "UKM",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "SAL_ACT": "Actual salaries"
+    },
+    "UNIT_MEASURE": {
+     "USD_PPP": "US dollars, PPP converted",
+     "XDC": "National currency"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_34": "Upper secondary general education"
+    },
+    "AGE": {
+     "Y25T34": "From 25 to 34 years",
+     "Y25T64": "From 25 to 64 years",
+     "Y35T44": "From 35 to 44 years",
+     "Y45T54": "From 45 to 54 years",
+     "Y55T64": "From 55 to 64 years"
+    },
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "PERS_TYPE": {
+     "TE": "Teacher"
+    }
+   }
+  },
+  "sal_act_rel": {
+   "id": "DSD_EAG_SAL_ACT@DF_TCH_REL",
+   "version": "2.1",
+   "name": "Teachers' actual salaries relative to workers' earnings",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "UNIT_MEASURE",
+    "INST_TYPE_EDU",
+    "EDUCATION_LEV",
+    "AGE",
+    "SEX",
+    "PERS_TYPE"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEFL",
+    "BEFR",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "UKB",
+    "UKM",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "SAL_ACT_REL_SIM": "Actual salaries relative to earnings of similarly educated workers",
+     "SAL_ACT_REL_TER": "Actual salaries relative to earnings of tertiary-educated workers"
+    },
+    "UNIT_MEASURE": {
+     "FCTR_EARN_FT_SIM": "Factor of earnings for full-time, full-year similarly educated workers",
+     "FCTR_EARN_FT_TER": "Factor of earnings for full-time, full-year tertiary-educated workers"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_34": "Upper secondary general education"
+    },
+    "AGE": {
+     "Y25T34": "From 25 to 34 years",
+     "Y25T64": "From 25 to 64 years",
+     "Y35T44": "From 35 to 44 years",
+     "Y45T54": "From 45 to 54 years",
+     "Y55T64": "From 55 to 64 years"
+    },
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "PERS_TYPE": {
+     "TE": "Teacher"
+    }
+   }
+  },
+  "sal_head_sta": {
+   "id": "DSD_EAG_SAL_STA@DF_SCH",
+   "version": "2.1",
+   "name": "School heads' statutory salaries",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "UNIT_MEASURE",
+    "STATISTICAL_OPERATION",
+    "INST_TYPE_EDU",
+    "EDUCATION_LEV",
+    "PERS_TYPE",
+    "PERS_QUAL_LEV",
+    "PERS_EXP_LEV"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEFL",
+    "BEFR",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "UKB",
+    "UKM",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "SAL_STA": "Statutory salaries",
+     "SAL_STA_COM_MINMAX": "Ratio of maximum salary to minimum salary"
+    },
+    "UNIT_MEASURE": {
+     "FCTR_SAL_MIN": "Factor of minimum salary",
+     "USD_PPP": "US dollars, PPP converted",
+     "XDC": "National currency"
+    },
+    "STATISTICAL_OPERATION": {
+     "MAX": "Maximum",
+     "MIN": "Minimum",
+     "OBS": "Observed"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_34": "Upper secondary general education"
+    },
+    "PERS_TYPE": {
+     "SH": "School head"
+    },
+    "PERS_QUAL_LEV": {
+     "MIN": "Minimum qualification"
+    },
+    "PERS_EXP_LEV": {
+     "_T": "All levels of experience"
+    }
+   }
+  },
+  "sal_head_act": {
+   "id": "DSD_EAG_SAL_ACT@DF_SCH",
+   "version": "2.1",
+   "name": "School heads' actual salaries",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "UNIT_MEASURE",
+    "INST_TYPE_EDU",
+    "EDUCATION_LEV",
+    "AGE",
+    "SEX",
+    "PERS_TYPE"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEFL",
+    "BEFR",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "UKB",
+    "UKM",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "SAL_ACT": "Actual salaries"
+    },
+    "UNIT_MEASURE": {
+     "USD_PPP": "US dollars, PPP converted",
+     "XDC": "National currency"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_34": "Upper secondary general education"
+    },
+    "AGE": {
+     "Y25T34": "From 25 to 34 years",
+     "Y25T64": "From 25 to 64 years",
+     "Y35T44": "From 35 to 44 years",
+     "Y45T54": "From 45 to 54 years",
+     "Y55T64": "From 55 to 64 years"
+    },
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "PERS_TYPE": {
+     "SH": "School head"
+    }
+   }
+  },
+  "sal_trend_sta": {
+   "id": "DSD_EAG_SAL_TREND@DF_TCH_STA",
+   "version": "2.1",
+   "name": "Trends in teachers’ statutory salaries since 2000",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "UNIT_MEASURE",
+    "INST_TYPE_EDU",
+    "EDUCATION_LEV",
+    "AGE",
+    "SEX",
+    "PERS_TYPE",
+    "PERS_QUAL_LEV",
+    "PERS_EXP_LEV",
+    "PRICE_BASE"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEFL",
+    "BEFR",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "OECD_REP",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "UKB",
+    "UKM",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "SAL_STA": "Statutory salaries"
+    },
+    "UNIT_MEASURE": {
+     "IX": "Index",
+     "XDC": "National currency"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_34": "Upper secondary general education"
+    },
+    "AGE": {
+     "_T": "Total"
+    },
+    "SEX": {
+     "_T": "Total"
+    },
+    "PERS_TYPE": {
+     "TE": "Teacher"
+    },
+    "PERS_QUAL_LEV": {
+     "MIN_EXP": "Minimum qualification at this stage of career",
+     "TYP_EXP": "Most prevalent qualification at this stage of career"
+    },
+    "PERS_EXP_LEV": {
+     "EXP0": "At the start of the career",
+     "EXP15": "After 15 years of experience"
+    },
+    "PRICE_BASE": {
+     "_Z": "Not applicable",
+     "V": "Current prices"
+    }
+   }
+  },
+  "sal_trend_act": {
+   "id": "DSD_EAG_SAL_TREND@DF_TCH_ACT",
+   "version": "2.1",
+   "name": "Trends in teachers’ actual salaries since 2000",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "UNIT_MEASURE",
+    "INST_TYPE_EDU",
+    "EDUCATION_LEV",
+    "AGE",
+    "SEX",
+    "PERS_TYPE",
+    "PERS_QUAL_LEV",
+    "PERS_EXP_LEV",
+    "PRICE_BASE"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEFL",
+    "BEFR",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "OECD_REP",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "UKB",
+    "UKM",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "SAL_ACT": "Actual salaries"
+    },
+    "UNIT_MEASURE": {
+     "IX": "Index",
+     "XDC": "National currency"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_34": "Upper secondary general education"
+    },
+    "AGE": {
+     "Y25T64": "From 25 to 64 years"
+    },
+    "SEX": {
+     "_T": "Total"
+    },
+    "PERS_TYPE": {
+     "TE": "Teacher"
+    },
+    "PERS_QUAL_LEV": {
+     "_Z": "Not applicable"
+    },
+    "PERS_EXP_LEV": {
+     "_Z": "Not applicable"
+    },
+    "PRICE_BASE": {
+     "_Z": "Not applicable",
+     "V": "Current prices"
+    }
+   }
+  },
+  "teach_time_sta": {
+   "id": "DSD_EAG_WT@DF_STA_TCH",
+   "version": "2.0",
+   "name": "Teachers' statutory teaching and working time",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "UNIT_MEASURE",
+    "INST_TYPE_EDU",
+    "EDUCATION_LEV",
+    "PERS_TYPE"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEFL",
+    "BEFR",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "UKB",
+    "UKM",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "WKT_STA_TCH": "Statutory teaching time",
+     "WKT_STA_WKS": "Statutory working time required at school",
+     "WKT_STA_WKT": "Total statutory working time"
+    },
+    "UNIT_MEASURE": {
+     "D_Y": "Days per year",
+     "H_Y": "Hours per year",
+     "WK_Y": "Weeks per year"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_25": "Lower secondary vocational education",
+     "ISCED11_34": "Upper secondary general education",
+     "ISCED11_35": "Upper secondary vocational education"
+    },
+    "PERS_TYPE": {
+     "TE": "Teacher"
+    }
+   }
+  },
+  "teach_time_act": {
+   "id": "DSD_EAG_WT@DF_ACT_TCH",
+   "version": "2.0",
+   "name": "Teachers' actual teaching time",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "UNIT_MEASURE",
+    "INST_TYPE_EDU",
+    "EDUCATION_LEV",
+    "PERS_TYPE"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEFL",
+    "BEFR",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "FIN",
+    "FRA",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "UKB",
+    "UKM",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "WKT_ACT_TCH": "Actual teaching time"
+    },
+    "UNIT_MEASURE": {
+     "H_Y": "Hours per year"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_25": "Lower secondary vocational education",
+     "ISCED11_34": "Upper secondary general education",
+     "ISCED11_35": "Upper secondary vocational education"
+    },
+    "PERS_TYPE": {
+     "TE": "Teacher"
+    }
+   }
+  },
+  "teach_time_trend": {
+   "id": "DSD_EAG_WT_TREND@DF_ALL",
+   "version": "2.0",
+   "name": "Trends in teachers' statutory teaching time since 2000",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "UNIT_MEASURE",
+    "INST_TYPE_EDU",
+    "EDUCATION_LEV",
+    "PERS_TYPE"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEFL",
+    "BEFR",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "UKB",
+    "UKM",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "WKT_STA_TCH": "Statutory teaching time"
+    },
+    "UNIT_MEASURE": {
+     "H_Y": "Hours per year"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_34": "Upper secondary general education"
+    },
+    "PERS_TYPE": {
+     "TE": "Teacher"
+    }
+   }
+  },
+  "instr_time": {
+   "id": "DSD_EAG_IT@DF_EAG_IT_ISCED",
+   "version": "1.1",
+   "name": "Instruction time in compulsory general education",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "UNIT_MEASURE",
+    "INST_TYPE_EDU",
+    "EDUCATION_LEV",
+    "AGE",
+    "SUBJ_TYPE"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BFL",
+    "BFR",
+    "BGR",
+    "BRA",
+    "CA10",
+    "CA11",
+    "CA12",
+    "CA13",
+    "CA24",
+    "CA35",
+    "CA46",
+    "CA47",
+    "CA48",
+    "CA59",
+    "CA60",
+    "CA61",
+    "CA62",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ES11",
+    "ES12",
+    "ES13",
+    "ES21",
+    "ES22",
+    "ES23",
+    "ES24",
+    "ES30",
+    "ES41",
+    "ES42",
+    "ES43",
+    "ES51",
+    "ES52",
+    "ES53",
+    "ES61",
+    "ES62",
+    "ES63",
+    "ES64",
+    "ES70",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "UKB",
+    "UKM",
+    "US01",
+    "US02",
+    "US04",
+    "US05",
+    "US06",
+    "US08",
+    "US09",
+    "US10",
+    "US11",
+    "US12",
+    "US13",
+    "US15",
+    "US16",
+    "US17",
+    "US18",
+    "US19",
+    "US20",
+    "US21",
+    "US22",
+    "US23",
+    "US24",
+    "US25",
+    "US26",
+    "US27",
+    "US28",
+    "US29",
+    "US30",
+    "US31",
+    "US32",
+    "US33",
+    "US34",
+    "US35",
+    "US36",
+    "US37",
+    "US38",
+    "US39",
+    "US40",
+    "US41",
+    "US42",
+    "US44",
+    "US45",
+    "US46",
+    "US47",
+    "US48",
+    "US49",
+    "US50",
+    "US51",
+    "US53",
+    "US54",
+    "US55",
+    "US56",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "INT_TIME": "Instruction time"
+    },
+    "UNIT_MEASURE": {
+     "H": "Hours",
+     "H_Y": "Hours per year"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_1": "Primary education",
+     "ISCED11_1_2": "Primary and lower secondary education (basic education)",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_34": "Upper secondary general education"
+    },
+    "AGE": {
+     "_Z": "Not applicable"
+    },
+    "SUBJ_TYPE": {
+     "COMPUL": "Compulsory curriculum",
+     "INTEND": "Intended instruction time",
+     "NCOMPUL": "Non compulsory curriculum"
+    }
+   }
+  },
+  "instr_time_subj": {
+   "id": "DSD_EAG_IT@DF_EAG_IT_SUBJ_ISCED",
+   "version": "1.1",
+   "name": "Instruction time per subject by level of education",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "UNIT_MEASURE",
+    "INST_TYPE_EDU",
+    "EDUCATION_LEV",
+    "AGE",
+    "SUBJ_TYPE"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BFL",
+    "BFR",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "UKB",
+    "UKM",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "INT_TIME": "Instruction time"
+    },
+    "UNIT_MEASURE": {
+     "PT_INST_COM": "Percentage of compulsory instruction time"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_1": "Primary education",
+     "ISCED11_24": "Lower secondary general education"
+    },
+    "AGE": {
+     "_Z": "Not applicable"
+    },
+    "SUBJ_TYPE": {
+     "ARTS": "Arts",
+     "FXTM": "Subjects with flexible timetable",
+     "ICTS": "Information and communication technologies (ICT)",
+     "MATH": "Mathematics",
+     "NCOMPUL": "Non compulsory curriculum",
+     "NSCI": "Natural sciences",
+     "OLAN": "Other languages",
+     "OSCH": "Flexible subjects chosen by schools",
+     "OSTU": "Options chosen by the students",
+     "OSUB": "Other subjects",
+     "PHED": "Physical education and health",
+     "READ": "Reading, writing and literature",
+     "RELI": "Religion/ Ethics/ Moral education",
+     "SLAN": "Second language",
+     "SSCI": "Social sciences",
+     "TECH": "Technology",
+     "VOCS": "Practical and vocational skills"
+    }
+   }
+  },
+  "school_org": {
+   "id": "DSD_EAG_IT@DF_EAG_IT_ORG",
+   "version": "1.1",
+   "name": "Organisation of compulsory general education",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "UNIT_MEASURE",
+    "INST_TYPE_EDU",
+    "EDUCATION_LEV",
+    "AGE",
+    "SUBJ_TYPE"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BFL",
+    "BFR",
+    "BGR",
+    "BRA",
+    "CA10",
+    "CA11",
+    "CA12",
+    "CA13",
+    "CA24",
+    "CA35",
+    "CA46",
+    "CA47",
+    "CA48",
+    "CA59",
+    "CA60",
+    "CA61",
+    "CA62",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ES11",
+    "ES12",
+    "ES13",
+    "ES21",
+    "ES22",
+    "ES23",
+    "ES24",
+    "ES30",
+    "ES41",
+    "ES42",
+    "ES43",
+    "ES51",
+    "ES52",
+    "ES53",
+    "ES61",
+    "ES62",
+    "ES63",
+    "ES64",
+    "ES70",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "UKB",
+    "UKM",
+    "US01",
+    "US02",
+    "US04",
+    "US05",
+    "US06",
+    "US08",
+    "US09",
+    "US10",
+    "US11",
+    "US12",
+    "US13",
+    "US15",
+    "US16",
+    "US17",
+    "US18",
+    "US19",
+    "US20",
+    "US21",
+    "US22",
+    "US23",
+    "US24",
+    "US25",
+    "US26",
+    "US27",
+    "US28",
+    "US29",
+    "US30",
+    "US31",
+    "US32",
+    "US33",
+    "US34",
+    "US35",
+    "US36",
+    "US37",
+    "US38",
+    "US39",
+    "US40",
+    "US41",
+    "US42",
+    "US44",
+    "US45",
+    "US46",
+    "US47",
+    "US48",
+    "US49",
+    "US50",
+    "US51",
+    "US53",
+    "US54",
+    "US55",
+    "US56",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "INT_AGE": "Theoretical starting age",
+     "INT_GRA": "Grades",
+     "INT_TIME": "Instruction time"
+    },
+    "UNIT_MEASURE": {
+     "D_Y": "Days per year",
+     "GRDS": "Grades",
+     "Y": "Years"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU_PUB": "Public educational institutions"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_1": "Primary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_34": "Upper secondary general education"
+    },
+    "AGE": {
+     "_Z": "Not applicable"
+    },
+    "SUBJ_TYPE": {
+     "COMPUL": "Compulsory curriculum"
+    }
+   }
+  }
+ }
+}

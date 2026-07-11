@@ -1,0 +1,8 @@
+# Keep the build context small: only app code is copied in the Dockerfile.
+cache/
+tools/
+*.png
+README.md
+PORTING_GUIDE.md
+IT-deployment-request.md
+.gitignore

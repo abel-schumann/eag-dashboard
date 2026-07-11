@@ -1,0 +1,178 @@
+# R/sdmx.R — SDMX data pipeline: key building, fetch + CSV parse + cache, shaping.
+# Port of js/sdmx.js. Server-side R fetches the OECD API directly with a browser-ish
+# User-Agent (curl-style requests pass Cloudflare's bot management far more easily than
+# cross-origin browser fetches, so no proxy is needed here). Successful responses are
+# cached on disk (7 days) so revisits and shared sessions are free.
+
+# Dims that get a default when present in a flow and not specified by the caller.
+DIM_DEFAULTS <- list(STATISTICAL_OPERATION = "OBS")
+
+flow_meta <- function(flow_key) {
+  f <- FLOWS[[flow_key]]
+  if (is.null(f)) stop(sprintf("Unknown flow key: %s", flow_key))
+  f
+}
+
+# Build the dotted SDMX key from a filters list list(DIM = code | c(codes)).
+# Unspecified dims: auto-pin if the flow only ever uses one code, else wildcard.
+build_key <- function(flow_key, filters = list()) {
+  f <- flow_meta(flow_key)
+  dims <- unlist(f$dims)
+  parts <- vapply(dims, function(d) {
+    v <- filters[[d]]
+    if (is.null(v)) v <- DIM_DEFAULTS[[d]]
+    if (!is.null(v)) {
+      codes <- if (d == "REF_AREA") unlist(f$areas) else names(f$codes[[d]])
+      if (length(v) > 1) return(paste(v[v %in% codes], collapse = "+"))
+      return(if (v %in% codes) v else "")
+    }
+    if (d != "REF_AREA") {
+      codes <- names(f$codes[[d]])
+      if (length(codes) == 1) return(codes[[1]])
+    }
+    ""
+  }, character(1))
+  paste(parts, collapse = ".")
+}
+
+# ── disk cache (cachem, ships with memoise); 7-day TTL ──
+.CACHE_DIR <- file.path(APP_DIR, "cache")
+dir.create(.CACHE_DIR, showWarnings = FALSE, recursive = TRUE)
+.sdmx_cache <- cachem::cache_disk(dir = .CACHE_DIR, max_age = 7 * 24 * 3600,
+                                  max_size = 200 * 1024^2)
+.cache_key <- function(url) paste0("q_", substr(rlang::hash(url), 1, 24))
+
+# Low-level fetch of one CSV url. Returns character(1) body ("" for 404 = no data),
+# or stops on a persistent rate-limit / error. Cached on success only.
+.fetch_csv <- function(url) {
+  ck <- .cache_key(url)
+  hit <- .sdmx_cache$get(ck)
+  if (!inherits(hit, "key_missing")) return(hit)
+
+  UA <- paste("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+              "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+  max_try <- 3
+  for (attempt in seq_len(max_try)) {
+    resp <- tryCatch(
+      httr2::request(url) |>
+        httr2::req_user_agent(UA) |>
+        httr2::req_timeout(45) |>
+        httr2::req_error(is_error = function(r) FALSE) |>
+        httr2::req_perform(),
+      error = function(e) NULL
+    )
+    if (is.null(resp)) {                       # network / connection error
+      if (attempt == max_try) stop("OECD API unreachable — check your connection and retry")
+      Sys.sleep(if (attempt == 1) 3 else 8); next
+    }
+    st <- httr2::resp_status(resp)
+    if (st == 404) { .sdmx_cache$set(ck, ""); return("") }      # no data for this key
+    if (st == 429) {
+      if (attempt == max_try) stop("OECD API rate limit (HTTP 429) — wait a minute and press Retry")
+      ra <- suppressWarnings(as.numeric(httr2::resp_header(resp, "Retry-After")))
+      Sys.sleep(if (!is.na(ra)) ra else if (attempt == 1) 3 else 12); next
+    }
+    if (st >= 400) stop(sprintf("OECD API error %d", st))
+    body <- httr2::resp_body_string(resp)
+    .sdmx_cache$set(ck, body)
+    return(body)
+  }
+}
+
+# fetch_data(flow_key, filters, start, end) -> data.frame of rows.
+# Columns are the CSV headers (REF_AREA, TIME_PERIOD, OBS_VALUE, plus <DIM>_LABEL).
+fetch_data <- function(flow_key, filters = list(), start = "2010", end = "2025") {
+  f <- flow_meta(flow_key)
+  key <- build_key(flow_key, filters)
+  path <- sprintf("data/%s,%s,%s/%s?format=csvfilewithlabels&startPeriod=%s&endPeriod=%s",
+                  AGENCY, f$id, f$version, key, start, end)
+  url <- paste0(SDMX_BASE, "/", path)
+  message(sprintf("[sdmx] %s %s", flow_key, url))
+  body <- .fetch_csv(url)
+  rows <- parse_csv(body)
+  message(sprintf("[sdmx] %s %d rows", flow_key, nrow(rows)))
+  rows
+}
+
+# ── CSV (csvfilewithlabels: each code column followed by its label column) ──
+parse_csv <- function(txt) {
+  if (is.null(txt) || !nzchar(txt)) return(data.frame())
+  df <- tryCatch(
+    utils::read.csv(text = txt, check.names = FALSE, colClasses = "character",
+                    stringsAsFactors = FALSE, na.strings = character(0)),
+    error = function(e) data.frame()
+  )
+  if (!nrow(df)) return(df)
+  h <- names(df)
+  # Label columns follow a code column and are not all-caps codes: expose as <CODE>_LABEL.
+  is_code <- function(x) grepl("^[A-Z0-9_]+$", x)
+  for (i in seq_along(h)[-1]) {
+    if (is_code(h[i - 1]) && !is_code(h[i])) h[i] <- paste0(h[i - 1], "_LABEL")
+  }
+  names(df) <- h
+  # Some flows (e.g. teachers' salaries DSD_EAG_SAL_ACT) carry the year in REF_PERIOD
+  # instead of a TIME_PERIOD dimension. Normalise so shaping helpers work uniformly.
+  if (!("TIME_PERIOD" %in% names(df)) && "REF_PERIOD" %in% names(df))
+    df$TIME_PERIOD <- df$REF_PERIOD
+  df
+}
+
+# ── shaping helpers (mirror js/sdmx.js) ──
+
+# Numeric OBS_VALUE column (NA where missing / non-finite).
+val_col <- function(rows) {
+  if (!nrow(rows) || is.null(rows$OBS_VALUE)) return(numeric(0))
+  v <- suppressWarnings(as.numeric(rows$OBS_VALUE))
+  v[!is.finite(v)] <- NA_real_
+  v
+}
+
+# Most recent row per REF_AREA -> data.frame(code, value, year, + all original cols).
+latest_by_area <- function(rows) {
+  if (!nrow(rows)) return(data.frame(code = character(0), value = numeric(0),
+                                     year = character(0), stringsAsFactors = FALSE))
+  rows$.val <- val_col(rows)
+  rows <- rows[!is.na(rows$.val), , drop = FALSE]
+  if (!nrow(rows)) return(data.frame(code = character(0), value = numeric(0),
+                                     year = character(0), stringsAsFactors = FALSE))
+  ord <- order(rows$REF_AREA, rows$TIME_PERIOD)
+  rows <- rows[ord, , drop = FALSE]
+  keep <- !duplicated(rows$REF_AREA, fromLast = TRUE)   # last = highest year per area
+  out <- rows[keep, , drop = FALSE]
+  out$code  <- out$REF_AREA
+  out$value <- out$.val
+  out$year  <- out$TIME_PERIOD
+  out$.val  <- NULL
+  rownames(out) <- out$code
+  out
+}
+
+# Look up a single area's latest value / year from a latest_by_area() frame.
+lba_value <- function(latest, code) {
+  if (is.null(code) || !nrow(latest)) return(NA_real_)
+  i <- match(code, latest$code); if (is.na(i)) NA_real_ else latest$value[i]
+}
+lba_year <- function(latest, code) {
+  if (is.null(code) || !nrow(latest)) return(NA_character_)
+  i <- match(code, latest$code); if (is.na(i)) NA_character_ else latest$year[i]
+}
+# Values aligned to a vector of codes (NA where an area is missing) — mirrors
+# codes.map(c => val(m.get(c))).
+lba_pick <- function(latest, codes) {
+  vapply(codes, function(c) lba_value(latest, c), numeric(1))
+}
+
+# Time series for one area: list(years, values), year-sorted.
+by_year <- function(rows, area) {
+  if (!nrow(rows)) return(list(years = character(0), values = numeric(0)))
+  rows$.val <- val_col(rows)
+  sub <- rows[rows$REF_AREA == area & !is.na(rows$.val), , drop = FALSE]
+  if (!nrow(sub)) return(list(years = character(0), values = numeric(0)))
+  sub <- sub[order(sub$TIME_PERIOD), , drop = FALSE]
+  list(years = sub$TIME_PERIOD, values = sub$.val)
+}
+
+uniq <- function(rows, col) {
+  if (!nrow(rows) || is.null(rows[[col]])) return(character(0))
+  u <- unique(rows[[col]]); u[nzchar(u)]
+}

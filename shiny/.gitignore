@@ -1,0 +1,4 @@
+# Local API response cache (regenerated on demand)
+cache/
+# Dev screenshots / scratch produced by tools/
+tools/shot_*.png
