@@ -90,9 +90,8 @@ local({
     # Trend line: highlight vs compare vs OECD/EU.
     output$ch_ov_trend <- renderChart({
       co <- rv$country; cc <- rv$country2
-      areas <- unique(c(co, cc, "OECD", "EU25"))
       rows <- fetch_data("attainment",
-        list(REF_AREA = areas, SEX = "_T", AGE = "Y25T34", ATTAINMENT_LEV = "ISCED11A_5T8"),
+        list(SEX = "_T", AGE = "Y25T34", ATTAINMENT_LEV = "ISCED11A_5T8"),
         start = "2000")
       mine <- by_year(rows, co); oecd <- by_year(rows, "OECD"); eu <- by_year(rows, "EU25")
       cmp  <- if (!is.null(cc) && cc != co) by_year(rows, cc) else NULL
@@ -107,17 +106,18 @@ local({
       lineChart(years, series, list(unit = "%"))
     })
 
-    # NEET + salary hero stats (own light queries).
+    # NEET + salary hero stats (all-areas queries so the snapshot covers every country;
+    # A2 / D3 reuse the same queries, so these are free after the first page).
     output$st_neet <- renderStat({
       rows <- fetch_data("neet",
-        list(REF_AREA = rv$country, SEX = "_T", AGE = "Y18T24", ATTAINMENT_LEV = "_T",
+        list(SEX = "_T", AGE = "Y18T24", ATTAINMENT_LEV = "_T",
              EDU_STATUS = "NED", LABOUR_FORCE_STATUS = "NE"), start = "2015")
       v <- lba_value(latest_by_area(rows), rv$country); if (is.na(v)) "—" else paste0(fmt(v, 1), " %")
     })
 
     output$st_sal <- renderStat({
       rows <- fetch_data("sal_actual",
-        list(REF_AREA = rv$country, UNIT_MEASURE = "USD_PPP",
+        list(UNIT_MEASURE = "USD_PPP",
              EDUCATION_LEV = "ISCED11_24", AGE = "Y25T64", SEX = "_T"), start = "2015")
       v <- lba_value(latest_by_area(rows), rv$country); if (is.na(v)) "—" else fmt(v, 0)
     })

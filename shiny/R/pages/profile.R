@@ -269,6 +269,52 @@ local({
       area_label(co), joined)
   }
 
+  # Self-contained HTML country brief (no external dependencies beyond an optional
+  # webfont): header + indicator cards + narrative + peers, styled with an inlined
+  # subset of the app's .pf-* CSS. Card onclick handlers are stripped — the brief is
+  # a document, not an app.
+  brief_html <- function(res, co, cc) {
+    cards <- paste0(vapply(res, function(r) card(r$ind, r$a, co, cc), character(1)), collapse = "")
+    body <- paste0(
+      '<header><div class="b-pub">Education at a Glance — Country Brief</div><h1>',
+      area_label(co), if (!is.null(cc)) paste0(" <span class='b-vs'>compared with</span> ", area_label(cc)), '</h1></header>',
+      '<h2>Headline indicators</h2><div class="pf-grid">', cards, '</div>',
+      '<h2>What stands out</h2>', standout_html(res, co),
+      '<h2>Closest education systems</h2>', similar_html(res, co),
+      '<footer>Generated ', format(Sys.Date(), "%d %B %Y"),
+      ' · Data: OECD Data Explorer (SDMX API, agency OECD.EDU.IMEP) · Unofficial companion to the annual <em>Education at a Glance</em>.</footer>')
+    body <- gsub(' onclick="[^"]*"', '', body)
+    paste0('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">',
+      '<title>EAG Country Brief — ', area_label(co), '</title>',
+      '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&display=swap">',
+      '<style>
+        body{font-family:"Source Sans 3",system-ui,sans-serif;color:#1A2733;margin:0;padding:0 0 40px;background:#fff}
+        header{background:#003865;color:#fff;padding:26px 40px;margin-bottom:26px}
+        .b-pub{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.75;margin-bottom:6px}
+        h1{margin:0;font-size:28px} .b-vs{font-weight:400;font-size:17px;opacity:.75}
+        h2{font-size:15px;color:#003865;text-transform:uppercase;letter-spacing:.06em;margin:28px 40px 12px}
+        .pf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin:0 40px}
+        .pf-card{border:1px solid #E1E5EA;border-radius:6px;padding:12px 14px 10px;display:flex;flex-direction:column;gap:4px;break-inside:avoid}
+        .pf-label{font-size:11.5px;font-weight:700;color:#6D6E71;text-transform:uppercase;letter-spacing:.05em;line-height:1.3}
+        .pf-valrow{display:flex;align-items:baseline;gap:8px}
+        .pf-val{font-size:24px;font-weight:800;color:#003865;font-variant-numeric:tabular-nums}
+        .pf-year{font-size:11px;color:#8493A0}
+        .pf-comparow{display:flex;gap:10px;font-size:12px;min-height:16px} .pf-oecd{color:#6D6E71}
+        .pf-bottomrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
+        .pf-rank{font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px;white-space:nowrap}
+        .pf-rank-top{background:#E3F2EC;color:#00694A}.pf-rank-mid{background:#EEF1F4;color:#45525E}.pf-rank-bottom{background:#FBEAE5;color:#B7472A}
+        .pf-nospark{color:#C6CDD4;font-size:12px} .pf-unitnote{font-size:10.5px;color:#8493A0}
+        .pf-duel{display:flex;flex-direction:column;gap:2px} .pf-duelrow{display:flex;align-items:baseline;gap:8px}
+        .pf-duelname{font-size:12px;font-weight:600;min-width:72px;color:#45525E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .pf-duel .pf-val{font-size:19px} .pf-val-a{color:#E87722}.pf-val-b{color:#00877A}
+        .pf-standout{margin:0 40px;padding-left:18px} .pf-standout li{font-size:13.5px;line-height:1.55;margin-bottom:10px}
+        .pf-golink{color:#0070CC;font-weight:600;font-size:12px;white-space:nowrap}
+        .pf-similar{font-size:14px;line-height:1.6;margin:0 40px} .pf-none{color:#6D6E71;font-size:13px;margin:0 40px}
+        footer{margin:34px 40px 0;padding-top:14px;border-top:1px solid #E1E5EA;font-size:11.5px;color:#8493A0}
+        @media print{.pf-grid{grid-template-columns:repeat(3,1fr)}}
+      </style></head><body>', body, '</body></html>')
+  }
+
   ui <- function() {
     tagList(
       uiOutput("pf_head"),
@@ -279,7 +325,8 @@ local({
             h3(class = "panel-title", textOutput("pf_title", inline = TRUE)),
             div(class = "panel-note", "Click any card to open the full indicator page. Sparklines show the trend since 2005.")
           ),
-          tags$button(class = "pbtn pf-print", onclick = "window.print()", "Print country brief")
+          downloadLink("pf_brief", "Download country brief", class = "pbtn pf-print"),
+          tags$button(class = "pbtn", onclick = "window.print()", "Print")
         ),
         div(class = "panel-body",
           shinycssloaders::withSpinner(
@@ -367,6 +414,19 @@ local({
       if (!length(res)) return(HTML('<p class="pf-none">Not enough overlapping data.</p>'))
       HTML(similar_html(res, rv$country))
     })
+
+    # Self-contained HTML country brief (openable anywhere, prints cleanly to PDF).
+    output$pf_brief <- downloadHandler(
+      filename = function() {
+        paste0("eag-country-brief-", tolower(rv$country),
+               if (!is.null(rv$country2)) paste0("-vs-", tolower(rv$country2)), ".html")
+      },
+      content = function(file) {
+        con <- file(file, open = "w", encoding = "UTF-8")
+        on.exit(close(con))
+        writeLines(brief_html(results(), rv$country, rv$country2), con)
+      }
+    )
   }
 
   PAGES[["profile"]] <<- list(

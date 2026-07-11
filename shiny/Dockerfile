@@ -16,23 +16,30 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # R packages the app needs (shiny is already in the base image).
 RUN install2.r --error --skipinstalled \
-      echarts4r jsonlite httr2 memoise shinycssloaders
+      echarts4r jsonlite httr2 shinycssloaders
 
 # Serve this single app at the server root (see shiny-server.conf).
 COPY shiny-server.conf /etc/shiny-server/shiny-server.conf
 
-# App code. Copy only what the app needs (not tools/, cache/, docs).
+# App code + the snapshot tooling (build_snapshot.R / refresh_snapshot.R).
 RUN rm -rf /srv/shiny-server/*
 COPY global.R ui.R server.R /srv/shiny-server/
-COPY R    /srv/shiny-server/R
-COPY www  /srv/shiny-server/www
-COPY data /srv/shiny-server/data
+COPY R     /srv/shiny-server/R
+COPY www   /srv/shiny-server/www
+COPY data  /srv/shiny-server/data
+COPY tools /srv/shiny-server/tools
 
-# Writable directory for the on-disk SDMX response cache (owned by the shiny user).
-RUN mkdir -p /srv/shiny-server/cache && \
+# Writable snapshot store. The app serves data from here (offline-first) and spawns a
+# daily refresh; a snapshot miss falls back to a live fetch. Mount a volume at this
+# path so the snapshot survives container restarts:
+#   docker run -v eag-snapshot:/srv/shiny-server/data/snapshot -p 3838:3838 eag-dashboard
+# To pre-warm every page once after first deploy (recommended; ~15-25 min):
+#   docker exec <container> Rscript /srv/shiny-server/tools/build_snapshot.R
+RUN mkdir -p /srv/shiny-server/data/snapshot && \
     chown -R shiny:shiny /srv/shiny-server
 
 EXPOSE 3838
 
-# NOTE: the server must be allowed OUTBOUND HTTPS to https://sdmx.oecd.org (the app
-# fetches its data there on demand). The base image's CMD launches Shiny Server.
+# NOTE: the server needs OUTBOUND HTTPS to https://sdmx.oecd.org for the snapshot
+# build/refresh and cache misses; with a warm snapshot the app itself runs offline.
+# The base image's CMD launches Shiny Server.

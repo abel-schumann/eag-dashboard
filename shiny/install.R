@@ -2,11 +2,10 @@
 # no compilation required on Windows/macOS.
 #   Rscript install.R
 pkgs <- c(
-  "shiny",            # web framework
+  "shiny",            # web framework (brings later + rlang, used by the snapshot layer)
   "echarts4r",        # interactive charts (bar / stacked / grouped / line)
   "jsonlite",         # read the generated catalog.json
   "httr2",            # SDMX API requests
-  "memoise",          # ships cachem (disk cache for API responses)
   "shinycssloaders"   # per-panel loading spinners
 )
 have <- rownames(installed.packages())

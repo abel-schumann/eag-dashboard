@@ -8,7 +8,7 @@ suppressPackageStartupMessages({
   library(jsonlite)
   library(httr2)
   library(shinycssloaders)
-})
+})   # later + rlang come in as shiny dependencies
 
 APP_DIR <- normalizePath(".", winslash = "/")
 
@@ -88,4 +88,29 @@ if (!exists("SKIP_PAGE_AUTOLOAD") || !isTRUE(SKIP_PAGE_AUTOLOAD)) {
   for (f in list.files(file.path(APP_DIR, "R", "pages"), pattern = "\\.R$", full.names = TRUE)) {
     source(f, local = FALSE)
   }
+}
+
+# ── daily snapshot refresh ──
+# Spawn a DETACHED Rscript (so the single-threaded app never blocks on it) that
+# re-fetches every snapshot entry, whenever the stamp is older than ~20 h; checked
+# hourly while the app runs. The stamp is touched before spawning so multiple app
+# processes/replicas don't stampede the OECD API.
+.refresh_stamp <- file.path(SNAP_DIR, ".last_refresh")
+.maybe_refresh_snapshot <- function() {
+  age_h <- if (file.exists(.refresh_stamp))
+    as.numeric(difftime(Sys.time(), file.mtime(.refresh_stamp), units = "hours")) else Inf
+  if (age_h < 20 || !length(list.files(SNAP_DIR, pattern = "^q_.*\\.rds$"))) return(invisible())
+  file.create(.refresh_stamp)
+  try(system2(file.path(R.home("bin"), "Rscript"),
+              shQuote(file.path(APP_DIR, "tools", "refresh_snapshot.R")),
+              stdout = FALSE, stderr = FALSE, wait = FALSE), silent = TRUE)
+  invisible()
+}
+.schedule_refresh <- function() {
+  later::later(function() { try(.maybe_refresh_snapshot(), silent = TRUE); .schedule_refresh() },
+               delay = 3600)
+}
+if (!isTRUE(getOption("eag.no_refresh"))) {   # batch tools set this to opt out
+  .maybe_refresh_snapshot()
+  .schedule_refresh()
 }

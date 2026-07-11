@@ -1038,3 +1038,7 @@ body {
 .recalculating { opacity: 0.55; transition: opacity 0.2s; }
 
 /* Profile print button + narrative blocks reuse existing classes. */
+
+/* downloadLink styled as a pbtn (it's an <a>, not a <button>) */
+a.pbtn { text-decoration: none; color: #45525E; display: inline-flex; align-items: center; }
+a.pbtn:hover { text-decoration: none; }

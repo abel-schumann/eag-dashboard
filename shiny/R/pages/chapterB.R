@@ -46,7 +46,7 @@ local({
       age <- input[["b1-trend-age"]] %||% "Y15T19"
       co <- rv$country; cc <- rv$country2
       rows <- fetch_data("enrol_rate",
-        list(REF_AREA = unique(c(co, cc, "OECD")), EDUCATION_LEV = "_T", SEX = "_T", AGE = age),
+        list(EDUCATION_LEV = "_T", SEX = "_T", AGE = age),
         start = "2000")
       mine <- by_year(rows, co); oecd <- by_year(rows, "OECD")
       cmp  <- if (!is.null(cc) && cc != co) by_year(rows, cc) else NULL
@@ -321,8 +321,7 @@ local({
       co <- rv$country; cc <- rv$country2
       cmp_code <- if (!is.null(cc) && cc != co) cc else NULL
       rows <- fetch_data("grad_field",
-        list(REF_AREA = unique(c(co, cc, "OECD")),
-             EDUCATION_LEV = "ISCED11_5T8", MEASURE = measure, MOBILITY = "_T", SEX = "_T"),
+        list(EDUCATION_LEV = "ISCED11_5T8", MEASURE = measure, MOBILITY = "_T", SEX = "_T"),
         start = "2015")
 
       fCty  <- latest_by_field(rows, co)
@@ -468,8 +467,10 @@ local({
     })
 
     # mobile_origin: REF_AREA = destination (highlight country); ORIGIN = source country.
+    # Fetch all destinations (country-independent for the snapshot); filter in R.
     output$ch_b5_origin <- renderChart({
-      rows <- fetch_data("mobile_origin", list(REF_AREA = rv$country), start = "2015")
+      rows <- fetch_data("mobile_origin", list(), start = "2015")
+      rows <- rows[rows$REF_AREA == rv$country, , drop = FALSE]
       items <- top10_by_dim(rows, "ORIGIN")
       if (!nrow(items)) stop(paste("No origin data available for", area_label(rv$country)))
       barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
@@ -477,7 +478,8 @@ local({
 
     # mobile_dest: REF_AREA = highlight country; DESTINATION = where they go.
     output$ch_b5_dest <- renderChart({
-      rows <- fetch_data("mobile_dest", list(REF_AREA = rv$country), start = "2015")
+      rows <- fetch_data("mobile_dest", list(), start = "2015")
+      rows <- rows[rows$REF_AREA == rv$country, , drop = FALSE]
       items <- top10_by_dim(rows, "DESTINATION")
       if (!nrow(items)) stop(paste("No destination data available for", area_label(rv$country)))
       barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)

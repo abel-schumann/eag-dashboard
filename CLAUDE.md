@@ -4,10 +4,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A zero-build, static web dashboard for the OECD's *Education at a Glance* (EAG), fetching all
-data live from the OECD SDMX API (agency `OECD.EDU.IMEP`). ES modules, Chart.js 4 from CDN, no
-package.json, no bundler, no tests. `eag_dashboard.html` is an older single-file prototype kept
-for reference — the real app is `index.html` + `js/` + `css/`.
+A dashboard for the OECD's *Education at a Glance* (EAG) in two editions:
+
+- **`shiny/` — the R Shiny edition. THIS IS THE PRIMARY EDITION: all new development
+  happens here.** Offline-first (data snapshot under `shiny/data/snapshot/`, refreshed
+  daily by the app; see `shiny/README.md`), echarts4r charts, same page map and design
+  system as the JS app. Read `shiny/README.md` + `shiny/PORTING_GUIDE.md` first.
+  R 4.6.1 lives at `C:\Program Files\R\R-4.6.1\bin` (packages in the user library
+  `%LOCALAPPDATA%\R\win-library\4.6`); multi-line inline `Rscript -e` segfaults on this
+  machine — use script files. Keep queries **country-independent** (fetch all areas,
+  filter in R) so the snapshot covers every country.
+- The repository root — the original zero-build, static JS edition (`index.html` + `js/`
+  + `css/`), fetching live from the OECD SDMX API (agency `OECD.EDU.IMEP`). ES modules,
+  Chart.js 4 from CDN, no bundler. **Preserved as-is: maintenance fixes only, no new
+  features.** `eag_dashboard.html` is an older single-file prototype kept for reference.
+
+The rest of this file describes the JS edition; most of the SDMX knowledge applies to both.
 
 `v3/` is the **Data Finder Edition** — a separate copy (compare at `/` vs `/v3/`) adding a
 chatbot that finds ANY education dataset on the OECD Data Explorer (all 142 OECD.EDU.IMEP +

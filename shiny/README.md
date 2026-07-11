@@ -1,60 +1,78 @@
 # Education at a Glance — R Shiny edition
 
-An R Shiny port of the static OECD *Education at a Glance* dashboard (the `../` app built
-in vanilla JS + Chart.js). It mirrors that app page-for-page: the same OECD design system,
-the same chapters and indicator pages, live data from the same OECD SDMX API, a highlight
-country + compare country, and interactive charts.
+**This is the primary edition of the dashboard** — all new development happens here.
+(The static JS app in the repository root is preserved as-is.)
 
-Charts use **echarts4r** (interactive tooltips, PNG/data export via each chart's toolbox)
-in place of Chart.js. Everything else — attainment, NEET, earnings, enrolment, finance,
-teacher salaries, the automated Country Profile — is reproduced.
+An R Shiny dashboard for the OECD's *Education at a Glance*: educational attainment,
+NEET rates, earnings, enrolment, education finance, teacher salaries and more, across
+24 indicator pages plus an automated per-country profile. Charts are interactive
+(echarts4r); a highlight country and an optional compare country are emphasised in
+every chart; URLs carry the full view state and are shareable.
+
+## Data architecture: offline-first snapshot, refreshed daily
+
+The app does **not** hit the OECD API per page view. Every SDMX query result lives in a
+local snapshot (`data/snapshot/*.rds`), so pages render instantly, the app works without
+internet, and the OECD rate limiter can't blank panels. Freshness comes from a **daily
+refresh**: while the app runs it spawns a detached refresh process (at most once per
+~20 h) that re-fetches every snapshot entry in place — failures keep the previous copy.
+A query missing from the snapshot falls back to a paced live fetch and is added.
+
+- `tools/build_snapshot.R` — builds/tops up the snapshot by executing every page's
+  server logic through every toggle combination (~15–25 min cold; idempotent; run once
+  after install and after adding pages).
+- `tools/refresh_snapshot.R` — re-fetches every entry (spawned daily by the app;
+  can also be cron'd). Writes `data/snapshot/refresh.log`.
 
 ## Run it
 
 ```bash
-# 1. install the R packages (once)
-Rscript install.R
-
-# 2. launch (from this shiny/ directory)
+Rscript install.R                        # once: install R packages
+Rscript tools/build_snapshot.R           # once: pre-warm the data snapshot (recommended)
 Rscript -e 'shiny::runApp(".", port = 8100, launch.browser = TRUE)'
 ```
 
-Or run it as a container (bundles R, the packages, and Shiny Server):
+Or as a container (bundles R, packages, Shiny Server; see notes in the Dockerfile):
 
 ```bash
 docker build -t eag-dashboard shiny/
-docker run --rm -p 3838:3838 eag-dashboard      # then open http://localhost:3838/
+docker run -v eag-snapshot:/srv/shiny-server/data/snapshot -p 3838:3838 eag-dashboard
+docker exec <container> Rscript /srv/shiny-server/tools/build_snapshot.R   # pre-warm once
 ```
 
-Then open http://127.0.0.1:8100/ (or :3838 for Docker). The URL is shareable/bookmarkable — it carries the current
-page and country selection (`?page=A1&country=DEU&compare=FRA`), and the per-panel **Link**
-button copies it.
+## Features beyond the JS edition
 
-Data is fetched live from `https://sdmx.oecd.org` and cached on disk under `cache/` for 7
-days, so revisits are instant. The OECD API rate-limits aggressively; if a panel shows a
-rate-limit message, wait a minute — cached panels keep working.
+- **Offline-first snapshot** (above) — instant pages, no rate-limit failures.
+- **Downloadable country brief** — the Country Profile page exports a self-contained,
+  print-ready HTML document (cards, narrative, peers) per country / country pair.
+- **Per-panel CSV** of the plotted data + PNG/data-view via each chart's toolbox.
+- Event markers (2008 crisis / COVID-19) on time-series charts, per-bar reference years
+  in tooltips, geolocated default country — at parity with the JS edition.
 
 ## Layout
 
 ```
-global.R            catalog + constants + sources everything (loaded once at startup)
-ui.R                app shell: header, control bar, sidebar, main (mirrors ../index.html)
+global.R            catalog + constants + module sourcing + daily-refresh scheduler
+ui.R                app shell: header, control bar, sidebar, main (mirrors the JS app)
 server.R            reactive state (page/country/compare), URL routing, page wiring
-R/sdmx.R            SDMX pipeline: key builder, fetch + CSV parse + disk cache, shaping helpers
+R/sdmx.R            SDMX pipeline: key builder, snapshot store, paced fetch, shaping
 R/charts.R          echarts4r factories: barH / groupedH / stackedH / lineChart
 R/ui_helpers.R      panel(), pbtn_group(), sidebar, page chrome, render* helpers
-R/pages/*.R         one module per chapter (overview, profile, chapterA..D) — the pages
+R/pages/*.R         one module per chapter (overview, profile, chapterA..D)
 data/catalog.json   AUTO-GENERATED dataflow catalog (FLOWS + AREA_NAMES)
-www/style.css       OECD design system (ported from ../css/style.css)
-www/app.js          client glue: nav routing, toggles, sidebar filter, copy-link
-tools/              catalog generator + verification harnesses (see below)
-PORTING_GUIDE.md    the JS→R page-porting contract used to build the page modules
+data/snapshot/      the data snapshot (gitignored; built + refreshed by tools/)
+www/                style.css (OECD design system) + app.js (client glue)
+tools/              snapshot build/refresh + verification harnesses
+PORTING_GUIDE.md    the JS→R page contract used to build the page modules
 ```
+
+All queries are **country-independent** (they fetch every area and filter in R), so one
+snapshot serves every highlight/compare selection — keep it that way when adding pages.
 
 ## Regenerating the catalog
 
-`data/catalog.json` is generated from the JS app's `../js/catalog.js` (itself generated by
-`../tools/build_catalog.py` from the OECD SDMX structure metadata):
+`data/catalog.json` derives from the JS app's `../js/catalog.js` (generated by
+`../tools/build_catalog.py` from SDMX structure metadata):
 
 ```bash
 python tools/catalog_to_json.py
@@ -62,8 +80,8 @@ python tools/catalog_to_json.py
 
 ## Verifying
 
-- `Rscript tools/test_boot.R` — loads the whole app, renders every page's UI (no network).
+- `Rscript tools/test_boot.R` — loads the whole app, renders every page's UI (offline).
+- `Rscript tools/test_improvements.R` — unit checks: chart markers, tooltips, snapshot store.
 - `Rscript tools/check_page.R R/pages/chapterB.R` — structural check of one page in isolation.
-- `Rscript tools/smoke.R` — live smoke test: fetches one query per page (paced for the rate limit).
-- `Rscript tools/shoot.R <url> <out.png> [wait_s]` — headless screenshot (needs the `chromote`
-  package + Chrome), used to eyeball rendered pages.
+- `Rscript tools/sweep.R` — paced browser sweep of pages (screenshots + DOM probe).
+- `Rscript tools/shoot.R <url> <out.png> [wait_s]` — headless screenshot (needs chromote).

@@ -65,7 +65,7 @@ local({
     output$ch_a1_trend <- renderChart({
       co <- rv$country; cc <- rv$country2
       rows <- fetch_data("attainment",
-        list(REF_AREA = unique(c(co, cc, "OECD", "EU25")), SEX = "_T", AGE = "Y25T34",
+        list(SEX = "_T", AGE = "Y25T34",
              ATTAINMENT_LEV = "ISCED11A_5T8"), start = "2000")
       mine <- by_year(rows, co); oecd <- by_year(rows, "OECD"); eu <- by_year(rows, "EU25")
       cmp  <- if (!is.null(cc) && cc != co) by_year(rows, cc) else NULL
@@ -406,13 +406,12 @@ local({
   server <- function(input, output, session, rv) {
 
     # Employment rate by field: highlight country vs compare vs OECD.
+    # (Queries fetch all areas — country-independent so the snapshot covers every country.)
     output$ch_a5_emp <- renderChart({
       co <- rv$country; cc <- rv$country2
       cmp_code <- if (!is.null(cc) && cc != co) cc else NULL
-      areas <- unique(c(co, cc, "OECD"))
-      areas <- areas[areas %in% unlist(flow_meta("emp_rate_field")$areas)]
       rows <- fetch_data("emp_rate_field",
-        list(REF_AREA = areas, SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = "ISCED11A_5T8",
+        list(SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = "ISCED11A_5T8",
              EDUCATION_FIELD = BROAD_FIELDS), start = "2010")
       items <- field_items(build_field_map(rows, co, cmp_code))
       if (!nrow(items)) stop(paste("No field-level data for", area_label(co)))
@@ -427,10 +426,8 @@ local({
     output$ch_a5_unemp <- renderChart({
       co <- rv$country; cc <- rv$country2
       cmp_code <- if (!is.null(cc) && cc != co) cc else NULL
-      areas <- unique(c(co, cc, "OECD"))
-      areas <- areas[areas %in% unlist(flow_meta("unemp_field")$areas)]
       rows <- fetch_data("unemp_field",
-        list(REF_AREA = areas, SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = "ISCED11A_5T8",
+        list(SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = "ISCED11A_5T8",
              EDUCATION_FIELD = BROAD_FIELDS), start = "2010")
       items <- field_items(build_field_map(rows, co, cmp_code))
       if (!nrow(items)) stop(paste("No unemployment-by-field data for", area_label(co)))
@@ -445,10 +442,8 @@ local({
     output$ch_a5_field_att <- renderChart({
       co <- rv$country; cc <- rv$country2
       cmp_code <- if (!is.null(cc) && cc != co) cc else NULL
-      areas <- unique(c(co, cc, "OECD"))
-      areas <- areas[areas %in% unlist(flow_meta("attainment_field")$areas)]
       rows <- fetch_data("attainment_field",
-        list(REF_AREA = areas, SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = "ISCED11A_5T8",
+        list(SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = "ISCED11A_5T8",
              EDUCATION_FIELD = BROAD_FIELDS), start = "2010")
       items <- field_items(build_field_map(rows, co, cmp_code))
       if (!nrow(items)) stop(paste("No field distribution data for", area_label(co)))
@@ -464,10 +459,11 @@ local({
       co <- rv$country
       target_area <- if (co %in% unlist(flow_meta("earn_field")$areas)) co else "OECD"
       rows <- fetch_data("earn_field",
-        list(REF_AREA = target_area, SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = "ISCED11A_5T8",
+        list(SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = "ISCED11A_5T8",
              EDUCATION_FIELD = BROAD_FIELDS, WORK_TIME_ARNGMNT = "_T"), start = "2010")
       rows$.val <- val_col(rows)
-      rows <- rows[!is.na(rows$.val) & rows$EDUCATION_FIELD %in% BROAD_FIELDS, , drop = FALSE]
+      rows <- rows[rows$REF_AREA == target_area &
+                   !is.na(rows$.val) & rows$EDUCATION_FIELD %in% BROAD_FIELDS, , drop = FALSE]
       if (!nrow(rows)) stop(paste("No earnings-by-field data for", area_label(target_area)))
       ord <- order(rows$EDUCATION_FIELD, rows$TIME_PERIOD)
       rows <- rows[ord, , drop = FALSE]
@@ -595,11 +591,10 @@ local({
         list(code = "ISCED11A_5T8", label = "Tertiary")
       )
       cmp_code <- if (!is.null(cc) && cc != co) cc else NULL
-      areas <- unique(c(co, cc, "OECD"))
 
       maps <- lapply(att_levels, function(lev) {
         rows <- fetch_data("earn_gender",
-          list(REF_AREA = areas, AGE = "Y25T64", ATTAINMENT_LEV = lev$code, WORK_TIME_ARNGMNT = "_T"), start = "2015")
+          list(AGE = "Y25T64", ATTAINMENT_LEV = lev$code, WORK_TIME_ARNGMNT = "_T"), start = "2015")
         latest_by_area(rows)
       })
       labels <- vapply(att_levels, function(l) l$label, character(1))

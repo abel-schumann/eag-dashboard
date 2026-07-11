@@ -64,9 +64,8 @@ local({
 
     output$ch_c1_trend <- renderChart({
       co <- rv$country; cc <- rv$country2
-      areas <- unique(c(co, cc, "OECD"))
       rows <- fetch_data("exp_gdp", list(
-        REF_AREA = areas, EDUCATION_LEV = "ISCED11_1T8", EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU"
+        EDUCATION_LEV = "ISCED11_1T8", EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU"
       ), start = "2000")
       mine <- by_year(rows, co); oecd <- by_year(rows, "OECD")
       cmp  <- if (!is.null(cc) && cc != co) by_year(rows, cc) else NULL
@@ -434,9 +433,8 @@ local({
 
     output$ch_c5_trend <- renderChart({
       co <- rv$country; cc <- rv$country2
-      areas <- unique(c(co, cc, "OECD"))
       rows <- fetch_data("exp_gdp", list(
-        REF_AREA = areas, EDUCATION_LEV = "ISCED11_5T8", EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU"
+        EDUCATION_LEV = "ISCED11_5T8", EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU"
       ), start = "2000")
       mine <- by_year(rows, co); oecd <- by_year(rows, "OECD")
       cmp  <- if (!is.null(cc) && cc != co) by_year(rows, cc) else NULL

@@ -42,16 +42,16 @@ chk("formatter embeds years array", grepl('"2024"', fmt_js) && grepl('"2023"', f
 chk("NA year becomes empty string", !grepl('"NA"', fmt_js))
 chk("array-robust value extraction", grepl("Array.isArray", fmt_js, fixed = TRUE))
 
-cat("== 3. stale-cache fallback ==\n")
+cat("== 3. snapshot store ==\n")
+APP_DIR <- file.path(tempdir(), "snaptest")    # isolated store, not the real snapshot
 source("R/sdmx.R")
-url <- "http://example.invalid/stale-test"
-.sdmx_cache$set(.cache_key(url), list(t = 0, body = "HDR\nA,1"))     # expired entry
+url <- "http://example.invalid/hit"
+saveRDS(list(url = url, t = 0, body = "HDR\nA,1"), .snap_path(url))
 .fetch_csv_network <- function(url) stop("simulated outage")          # override in global env
 got <- tryCatch(.fetch_csv(url), error = function(e) paste("ERROR:", conditionMessage(e)))
-chk("expired copy served on network failure", identical(got, "HDR\nA,1"))
-url2 <- "http://example.invalid/no-cache"
-got2 <- tryCatch(.fetch_csv(url2), error = function(e) "propagated")
-chk("error propagates when nothing cached", identical(got2, "propagated"))
+chk("snapshot entry served regardless of age", identical(got, "HDR\nA,1"))
+got2 <- tryCatch(.fetch_csv("http://example.invalid/miss"), error = function(e) "propagated")
+chk("miss + network failure propagates", identical(got2, "propagated"))
 
 cat(if (ok) "ALL PASS\n" else "SOME FAILURES\n")
 if (!ok) quit(status = 1)

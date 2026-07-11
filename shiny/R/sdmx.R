@@ -35,44 +35,45 @@ build_key <- function(flow_key, filters = list()) {
   paste(parts, collapse = ".")
 }
 
-# ── disk cache (cachem, ships with memoise) ──
-# Entries are stored as list(t = <epoch>, body = <csv>) with NO cachem max_age:
-# freshness (7 days) is checked manually so an EXPIRED copy survives on disk and can
-# be served as a stale fallback when every network attempt fails (mirrors js/sdmx.js).
-.CACHE_DIR <- file.path(APP_DIR, "cache")
-dir.create(.CACHE_DIR, showWarnings = FALSE, recursive = TRUE)
-.sdmx_cache <- cachem::cache_disk(dir = .CACHE_DIR, max_size = 200 * 1024^2)
-.cache_key <- function(url) paste0("q_", substr(rlang::hash(url), 1, 24))
-.CACHE_TTL <- 7 * 24 * 3600
+# ── snapshot store ──
+# The app is offline-first: every SDMX response lives as an .rds under data/snapshot/
+# (list(url, t, body)). A file on disk is ALWAYS served — regardless of age — so pages
+# render instantly and never depend on the OECD API being reachable or willing.
+# Freshness comes from the refresh cycle (tools/refresh_snapshot.R, spawned daily by
+# global.R), which re-fetches every entry in place. A cache miss (a query the snapshot
+# has never seen) falls through to a live fetch and is added to the snapshot.
+SNAP_DIR <- file.path(APP_DIR, "data", "snapshot")
+dir.create(SNAP_DIR, showWarnings = FALSE, recursive = TRUE)
+.snap_path <- function(url) file.path(SNAP_DIR, paste0("q_", substr(rlang::hash(url), 1, 24), ".rds"))
 
-# Minimum gap between network request starts — bursts are what trip the OECD
-# rate limiter (mirrors the JS app's 250 ms throttle).
+# In-memory memo (1 h) so repeated panel loads skip the disk read, while still picking
+# up files rewritten by the daily refresh process within the hour.
+.memo <- new.env(parent = emptyenv())
+
+# Minimum gap between network request starts — bursts are what trip the OECD rate
+# limiter. Batch jobs (snapshot build/refresh) set options(eag.pace = 2) or slower.
 .last_req <- 0
-.pace <- function(gap = 0.35) {
+.pace <- function(gap = getOption("eag.pace", 0.35)) {
   wait <- .last_req + gap - as.numeric(Sys.time())
   if (wait > 0) Sys.sleep(wait)
   .last_req <<- as.numeric(Sys.time())
 }
 
 # Low-level fetch of one CSV url. Returns character(1) body ("" for 404 = no data).
-# Fresh cache hit -> return; otherwise fetch; on total failure serve the stale copy
-# if one exists, else propagate the error to the panel.
 .fetch_csv <- function(url) {
-  ck <- .cache_key(url)
-  hit <- .sdmx_cache$get(ck)
-  if (inherits(hit, "key_missing")) hit <- NULL
-  if (!is.null(hit) && !is.list(hit)) hit <- list(t = 0, body = hit)   # legacy plain-string entry
-  if (!is.null(hit) && as.numeric(Sys.time()) - hit$t < .CACHE_TTL) return(hit$body)
-
-  body <- tryCatch(.fetch_csv_network(url), error = function(e) e)
-  if (inherits(body, "error")) {
-    if (!is.null(hit)) {                       # expired copy beats an error panel
-      message("[sdmx] ", conditionMessage(body), " — serving stale cached copy")
-      return(hit$body)
+  m <- .memo[[url]]
+  if (!is.null(m) && as.numeric(Sys.time()) - m$t < 3600) return(m$body)
+  p <- .snap_path(url)
+  if (file.exists(p)) {
+    e <- tryCatch(readRDS(p), error = function(err) NULL)
+    if (!is.null(e)) {
+      .memo[[url]] <- list(t = as.numeric(Sys.time()), body = e$body)
+      return(e$body)
     }
-    stop(body)
   }
-  .sdmx_cache$set(ck, list(t = as.numeric(Sys.time()), body = body))
+  body <- .fetch_csv_network(url)              # snapshot miss → live fetch (errors reach the panel)
+  saveRDS(list(url = url, t = as.numeric(Sys.time()), body = body), p)
+  .memo[[url]] <- list(t = as.numeric(Sys.time()), body = body)
   body
 }
 

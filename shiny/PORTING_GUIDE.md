@@ -1,9 +1,29 @@
-# Porting a JS page module to R Shiny
+# Writing / porting a page module
 
-This app is an R Shiny port of a static JS dashboard. Your job: port ONE JS page
-module (`../js/pages/<file>.js`) to R (`R/pages/<file>.R`), following the already-working
-reference implementations **`R/pages/overview.R`** and **`R/pages/chapterA.R`** (page A1).
-Read those two files first — they show every pattern you need.
+This guide is the contract for page modules in the R Shiny edition (the primary edition
+of this dashboard). It was written for the original JS→R port and doubles as the spec
+for NEW pages. Follow the working reference implementations **`R/pages/overview.R`**
+and **`R/pages/chapterA.R`** (page A1) — read those two files first.
+
+## Snapshot rules (data architecture — MUST follow)
+
+The app is offline-first: every `fetch_data()` result is served from a local snapshot
+(`data/snapshot/`), pre-built by `tools/build_snapshot.R` and refreshed daily. Two rules
+keep that working:
+
+1. **Queries must be country-independent.** Never put `rv$country` / `rv$country2` (or
+   any per-user value) into `fetch_data()` filters — no `REF_AREA` filter at all. Fetch
+   ALL areas and select in R afterwards (`by_year(rows, rv$country)`,
+   `rows[rows$REF_AREA == rv$country, ]`, `lba_value(lat, rv$country)`, …). A
+   country-dependent query can't be enumerated by the snapshot builder, so those users
+   would fall through to slow live fetches.
+2. **Toggle values must come from `pbtn_group`** (the builder discovers toggle
+   combinations from the rendered UI's `data-input`/`data-value` attributes and executes
+   every combination). If a `fetch_data` filter depends on an input that is not a
+   pbtn_group value, the builder won't know to snapshot it.
+
+After adding or changing pages, run `Rscript tools/build_snapshot.R` (idempotent) to top
+up the snapshot.
 
 ## The page-module contract
 

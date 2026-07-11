@@ -38,6 +38,35 @@ function eagFilterNav(q) {
   });
 }
 
+// Download the plotted data of the panel's chart as CSV (parity with the JS edition's
+// per-panel CSV: what's on screen, labels x series). Reads the live echarts option.
+function eagPanelCsv(btn) {
+  const el = btn.closest('.panel').querySelector('.echarts4r');
+  const inst = el && window.echarts && echarts.getInstanceByDom(el);
+  if (!inst) return;
+  const opt = inst.getOption();
+  const xa = (opt.xAxis && opt.xAxis[0]) || {};
+  const ya = (opt.yAxis && opt.yAxis[0]) || {};
+  const cats = (ya.type === 'category' ? ya.data : xa.data) || [];
+  const series = (opt.series || []).filter(s => s.type === 'bar' || s.type === 'line');
+  const num = v => {
+    if (v && typeof v === 'object' && 'value' in v) v = v.value;
+    if (Array.isArray(v)) v = v.find(x => typeof x === 'number');
+    return (v == null || isNaN(v)) ? '' : v;
+  };
+  const esc = s => '"' + String(s).replace(/"/g, '""') + '"';
+  const lines = [['label', ...series.map(s => esc(s.name || 'value'))].join(',')];
+  cats.forEach((c, i) => {
+    lines.push([esc(c), ...series.map(s => num((s.data || [])[i]))].join(','));
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'oecd-eag-' + ((el.id || 'chart').replace(/^ch_/, '')) + '.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
 function eagCopyLink(btn) {
   navigator.clipboard.writeText(location.href).then(() => {
     const old = btn.textContent;

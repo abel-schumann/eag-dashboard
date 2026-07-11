@@ -1,0 +1,70 @@
+# Build (or top up) the data snapshot: execute every page's server function through
+# every toggle combination so each fetch_data() call fires once and lands in
+# data/snapshot/. All queries are country-independent, so one build serves every
+# highlight/compare country. Idempotent — already-snapshotted queries are skipped.
+#
+#   Rscript tools/build_snapshot.R          (run from the shiny/ app dir; ~10-20 min cold)
+#
+# Paced at ~2 s per network request — the OECD limiter blocks bursts hard.
+options(eag.pace = 2.2, eag.no_refresh = TRUE)
+setwd(normalizePath(file.path(dirname(sub("--file=", "", grep("--file=", commandArgs(FALSE), value = TRUE)[1])), "..")))
+source("global.R")
+
+n_before <- length(list.files(SNAP_DIR, pattern = "^q_.*\\.rds$"))
+cat(sprintf("Snapshot entries before: %d\n", n_before))
+
+# Toggle map from a page's rendered UI: every pbtn carries data-input / data-value.
+toggles_of <- function(html) {
+  m <- gregexpr('data-input="([^"]+)" data-value="([^"]+)"', html)[[1]]
+  if (m[1] == -1) return(list())
+  pairs <- regmatches(html, gregexpr('data-input="[^"]+" data-value="[^"]+"', html))[[1]]
+  ids  <- sub('.*data-input="([^"]+)".*', "\\1", pairs)
+  vals <- sub('.*data-value="([^"]+)".*', "\\1", pairs)
+  split(vals, ids)
+}
+
+# Output ids from the rendered UI: echarts charts (ch_*) and the profile's HTML grid.
+outputs_of <- function(html) {
+  ids <- unique(unlist(regmatches(html, gregexpr('id="(ch_[a-z0-9_]+|pf_grid)"', html))))
+  sub('^id="', "", sub('"$', "", ids))
+}
+
+errors <- character(0)
+for (pid in names(PAGES)) {
+  pg <- PAGES[[pid]]
+  html <- as.character(pg$ui())
+  tg   <- toggles_of(html)
+  outs <- outputs_of(html)
+  if (!length(outs)) next
+  combos <- if (length(tg)) expand.grid(tg, stringsAsFactors = FALSE) else data.frame(row.names = 1)
+  if (nrow(combos) > 64) combos <- combos[seq_len(64), , drop = FALSE]
+  cat(sprintf("%-9s %d output(s) x %d combo(s)\n", pid, length(outs), nrow(combos)))
+  # testServer(args=) only supports modules; wrap the page server so `rv` is closed over.
+  rv <- reactiveValues(country = "DEU", country2 = "FRA")
+  wrapper <- local({
+    srv <- pg$server; rv_ <- rv
+    function(input, output, session) srv(input, output, session, rv_)
+  })
+  shiny::testServer(wrapper, {
+    for (ci in seq_len(nrow(combos))) {
+      if (ncol(combos)) do.call(session$setInputs, as.list(combos[ci, , drop = FALSE]))
+      for (o in outs) {
+        tryCatch(invisible(output[[o]]),
+          error = function(e) {
+            msg <- conditionMessage(e)
+            if (!grepl("No (data|.*data)", msg))    # expected "no data" validations are fine
+              errors <<- c(errors, sprintf("%s/%s [combo %d]: %s", pid, o, ci, msg))
+          })
+      }
+    }
+  })
+}
+
+n_after <- length(list.files(SNAP_DIR, pattern = "^q_.*\\.rds$"))
+sz <- sum(file.info(list.files(SNAP_DIR, pattern = "\\.rds$", full.names = TRUE))$size)
+cat(sprintf("\nSnapshot entries after: %d (+%d), %.1f MB\n", n_after, n_after - n_before, sz / 1024^2))
+if (length(errors)) {
+  cat("Output errors (rerun the builder to retry failed fetches):\n")
+  for (e in unique(errors)) cat("  -", e, "\n")
+} else cat("BUILD CLEAN\n")
+file.create(file.path(SNAP_DIR, ".last_refresh"))

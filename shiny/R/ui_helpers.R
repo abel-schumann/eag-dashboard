@@ -39,6 +39,8 @@ panel <- function(id, title, kicker = NULL, note = NULL, source = NULL,
     div(class = "panel-foot",
       div(class = "panel-src", if (!is.null(source)) paste0("Source: ", source) else ""),
       div(class = "panel-tools",
+        tags$button(class = "ptool", `data-act` = "csv",
+                    onclick = "eagPanelCsv(this)", title = "Download plotted data as CSV", "CSV"),
         tags$button(class = "ptool", `data-act` = "link",
                     onclick = "eagCopyLink(this)", title = "Copy link to this view", "Link"))
     )
@@ -140,12 +142,17 @@ build_sidebar <- function() {
 # ── reactive render helpers used by page modules ─────────────────
 # renderChart({ ... }) — like renderEcharts4r but any error (e.g. an API rate-limit)
 # becomes a friendly in-panel message instead of a red stack trace.
+# NB: shiny::validate MUST be namespace-qualified — jsonlite (attached after shiny in
+# global.R) also exports validate(), which silently RETURNS a logical instead of
+# raising, and htmlwidgets then chokes on it ("$ operator is invalid for atomic
+# vectors" in every error panel).
 renderChart <- function(expr) {
   q <- substitute(expr)
   penv <- parent.frame()
   echarts4r::renderEcharts4r({
     tryCatch(eval(q, penv),
-      error = function(e) validate(need(FALSE, paste0("⚠ ", conditionMessage(e)))))
+      error = function(e)
+        shiny::validate(shiny::need(FALSE, paste0("⚠ ", conditionMessage(e)))))
   })
 }
 

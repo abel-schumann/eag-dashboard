@@ -226,18 +226,17 @@ local({
     output$ch_d3_trend <- renderChart({
       type <- input[["d3-trend-type"]] %||% "sta"
       co <- rv$country; cc <- rv$country2
-      areas <- unique(c(co, cc, "OECD"))
       rows <- if (type == "sta") {
         # sal_trend_sta: UNIT_MEASURE (2) — pin IX; PERS_QUAL_LEV (2) — pin TYP_EXP
         # PERS_EXP_LEV (2) — pin EXP15; PRICE_BASE (2) — pin _Z
         fetch_data("sal_trend_sta", list(
-          REF_AREA = areas, UNIT_MEASURE = "IX", EDUCATION_LEV = "ISCED11_24",
+          UNIT_MEASURE = "IX", EDUCATION_LEV = "ISCED11_24",
           PERS_QUAL_LEV = "TYP_EXP", PERS_EXP_LEV = "EXP15", PRICE_BASE = "_Z"), start = "2000")
       } else {
         # sal_trend_act: UNIT_MEASURE (2) — pin IX; PRICE_BASE (2) — pin _Z
         # AGE/SEX/PERS_TYPE/PERS_QUAL_LEV/PERS_EXP_LEV all single-code (auto-pinned)
         fetch_data("sal_trend_act", list(
-          REF_AREA = areas, UNIT_MEASURE = "IX", EDUCATION_LEV = "ISCED11_24",
+          UNIT_MEASURE = "IX", EDUCATION_LEV = "ISCED11_24",
           PRICE_BASE = "_Z"), start = "2000")
       }
       mine <- by_year(rows, co); oecd <- by_year(rows, "OECD")
@@ -444,8 +443,8 @@ local({
     # group by SUBJ_TYPE and pick the most recent year per subject (all rows share one country,
     # so latest_by_area — which keys on REF_AREA — doesn't apply here).
     output$ch_d5_subj <- renderChart({
-      rows <- fetch_data("instr_time_subj", list(
-        REF_AREA = rv$country, EDUCATION_LEV = "ISCED11_1"), start = "2015")
+      rows <- fetch_data("instr_time_subj", list(EDUCATION_LEV = "ISCED11_1"), start = "2015")
+      rows <- rows[rows$REF_AREA == rv$country, , drop = FALSE]
       rows$.val <- val_col(rows)
       rows <- rows[!is.na(rows$.val), , drop = FALSE]
       if (!nrow(rows)) stop(paste0("No subject data for ", area_label(rv$country), " at primary level."))
@@ -473,11 +472,10 @@ local({
     output$ch_d5_ttrend <- renderChart({
       lev <- input[["d5-ttrend-lev"]] %||% "ISCED11_1"
       co <- rv$country; cc <- rv$country2
-      areas <- unique(c(co, cc, "OECD"))
       # teach_time_trend: all dims single-code except EDUCATION_LEV (4: incl. ISCED11_02)
       # MEASURE: [pinned] WKT_STA_TCH; UNIT_MEASURE: [pinned] H_Y
       # INST_TYPE_EDU: [pinned] INST_EDU_PUB; PERS_TYPE: [pinned] TE
-      rows <- fetch_data("teach_time_trend", list(REF_AREA = areas, EDUCATION_LEV = lev), start = "2000")
+      rows <- fetch_data("teach_time_trend", list(EDUCATION_LEV = lev), start = "2000")
       mine <- by_year(rows, co); oecd <- by_year(rows, "OECD")
       cmp  <- if (!is.null(cc) && cc != co) by_year(rows, cc) else NULL
       years <- sort(unique(c(mine$years, oecd$years, if (!is.null(cmp)) cmp$years)))

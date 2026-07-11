@@ -14,8 +14,9 @@ exactly what it requires below so you can tell me the best way to host it here.
 
 ## What it is
 - An interactive dashboard (charts + tables) for OECD *Education at a Glance* data.
-- Built in **R / Shiny**. It pulls data live from a public OECD API and renders charts
-  in the browser.
+- Built in **R / Shiny**. It serves data from a **local snapshot** (files on disk) that a
+  background job refreshes **once a day** from a public OECD API — so normal usage does
+  not depend on the API being reachable.
 - No database, no login/user accounts of its own, no personal or sensitive data, no
   secrets/API keys to manage.
 - Intended audience: internal only (not public). Roughly [N] concurrent users expected.
@@ -36,12 +37,13 @@ Any one of these works; they're listed easiest-first:
 - **R packages** (installed from CRAN — all binary, no compilation): `shiny`, `echarts4r`,
   `jsonlite`, `httr2`, `memoise`, `shinycssloaders`, plus their dependencies. I include an
   `install.R` script that installs them in one step.
-- **Outbound HTTPS access from the server to `https://sdmx.oecd.org` (port 443).** This is
-  essential — the app fetches its data from the OECD API on demand. If our egress firewall
-  blocks it, the app will show empty charts. (This is the only external system the server
-  needs to reach.)
-- **A small writable directory** for the app's on-disk response cache (`cache/`, a few
-  hundred MB max; can be ephemeral — it just speeds up repeat views).
+- **Outbound HTTPS access from the server to `https://sdmx.oecd.org` (port 443)** for the
+  daily data refresh (and one initial ~20-minute snapshot build at deploy time). This is
+  the only external system the server needs to reach; with a warm snapshot the app itself
+  serves entirely from local files.
+- **A small persistent writable directory** for the data snapshot (`data/snapshot/`,
+  tens of MB). In Docker: mount a volume at `/srv/shiny-server/data/snapshot` so the
+  snapshot survives restarts.
 - **A port to serve on** (Shiny's default is 3838) exposed via our normal internal
   reverse proxy / DNS name, ideally over HTTPS.
 
