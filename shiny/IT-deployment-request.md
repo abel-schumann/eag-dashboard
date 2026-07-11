@@ -48,9 +48,10 @@ Any one of these works; they're listed easiest-first:
 ## Resources / sizing
 - Modest: roughly **1 vCPU and 1–2 GB RAM per concurrent worker process**. A single small
   VM/container is plenty for a handful of users.
-- Note on concurrency: each Shiny session runs single-threaded, so for multiple simultaneous
-  users we should run **several worker processes** (Shiny Server / Posit Connect do this
-  automatically; for a bare Docker container we'd size the worker count to expected users).
+- Note on concurrency: Shiny runs single-threaded per R process. **Posit Connect** spins up
+  multiple processes automatically; **open-source Shiny Server (and the provided Docker
+  image) run ONE R process per app** — fine for a handful of simultaneous users, but for
+  more we should run 2–3 container replicas behind the reverse proxy.
 - No GPU, no persistent database, no scheduled jobs.
 
 ## Access control / security

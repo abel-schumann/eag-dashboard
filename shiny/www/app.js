@@ -63,9 +63,27 @@ function eagClearCompare() {
   if (sel) { sel.value = ''; Shiny.setInputValue('compare', '', { priority: 'event' }); }
 }
 
+// Default the highlight country to the visitor's own country (parity with the JS app's
+// geolocateDefault): only when the URL doesn't pin one; any failure silently keeps DEU.
+function eagGeolocate() {
+  if (new URLSearchParams(location.search).get('country')) return;
+  fetch('https://ipapi.co/json/')
+    .then(r => (r.ok ? r.json() : null))
+    .then(j => {
+      const code = j && j.country_code_iso3;
+      const sel = document.getElementById('selCountry');
+      if (!code || !sel || !sel.querySelector('option[value="' + code + '"]')) return;
+      sel.value = code;
+      Shiny.setInputValue('country', code, { priority: 'event' });
+    })
+    .catch(() => {});
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   const btn = document.getElementById('btnMenu');
   if (btn) btn.addEventListener('click', () => document.body.classList.toggle('nav-open'));
+  // jQuery is guaranteed by Shiny at DOMContentLoaded; shiny:connected fires after it.
+  if (window.jQuery) jQuery(document).on('shiny:connected', eagGeolocate);
 });
 
 // Server pushes: reflect active page, and initialise the control-bar selects from

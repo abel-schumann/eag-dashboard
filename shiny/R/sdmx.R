@@ -35,24 +35,53 @@ build_key <- function(flow_key, filters = list()) {
   paste(parts, collapse = ".")
 }
 
-# ── disk cache (cachem, ships with memoise); 7-day TTL ──
+# ── disk cache (cachem, ships with memoise) ──
+# Entries are stored as list(t = <epoch>, body = <csv>) with NO cachem max_age:
+# freshness (7 days) is checked manually so an EXPIRED copy survives on disk and can
+# be served as a stale fallback when every network attempt fails (mirrors js/sdmx.js).
 .CACHE_DIR <- file.path(APP_DIR, "cache")
 dir.create(.CACHE_DIR, showWarnings = FALSE, recursive = TRUE)
-.sdmx_cache <- cachem::cache_disk(dir = .CACHE_DIR, max_age = 7 * 24 * 3600,
-                                  max_size = 200 * 1024^2)
+.sdmx_cache <- cachem::cache_disk(dir = .CACHE_DIR, max_size = 200 * 1024^2)
 .cache_key <- function(url) paste0("q_", substr(rlang::hash(url), 1, 24))
+.CACHE_TTL <- 7 * 24 * 3600
 
-# Low-level fetch of one CSV url. Returns character(1) body ("" for 404 = no data),
-# or stops on a persistent rate-limit / error. Cached on success only.
+# Minimum gap between network request starts — bursts are what trip the OECD
+# rate limiter (mirrors the JS app's 250 ms throttle).
+.last_req <- 0
+.pace <- function(gap = 0.35) {
+  wait <- .last_req + gap - as.numeric(Sys.time())
+  if (wait > 0) Sys.sleep(wait)
+  .last_req <<- as.numeric(Sys.time())
+}
+
+# Low-level fetch of one CSV url. Returns character(1) body ("" for 404 = no data).
+# Fresh cache hit -> return; otherwise fetch; on total failure serve the stale copy
+# if one exists, else propagate the error to the panel.
 .fetch_csv <- function(url) {
   ck <- .cache_key(url)
   hit <- .sdmx_cache$get(ck)
-  if (!inherits(hit, "key_missing")) return(hit)
+  if (inherits(hit, "key_missing")) hit <- NULL
+  if (!is.null(hit) && !is.list(hit)) hit <- list(t = 0, body = hit)   # legacy plain-string entry
+  if (!is.null(hit) && as.numeric(Sys.time()) - hit$t < .CACHE_TTL) return(hit$body)
 
+  body <- tryCatch(.fetch_csv_network(url), error = function(e) e)
+  if (inherits(body, "error")) {
+    if (!is.null(hit)) {                       # expired copy beats an error panel
+      message("[sdmx] ", conditionMessage(body), " — serving stale cached copy")
+      return(hit$body)
+    }
+    stop(body)
+  }
+  .sdmx_cache$set(ck, list(t = as.numeric(Sys.time()), body = body))
+  body
+}
+
+.fetch_csv_network <- function(url) {
   UA <- paste("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
               "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
   max_try <- 3
   for (attempt in seq_len(max_try)) {
+    .pace()
     resp <- tryCatch(
       httr2::request(url) |>
         httr2::req_user_agent(UA) |>
@@ -66,16 +95,14 @@ dir.create(.CACHE_DIR, showWarnings = FALSE, recursive = TRUE)
       Sys.sleep(if (attempt == 1) 3 else 8); next
     }
     st <- httr2::resp_status(resp)
-    if (st == 404) { .sdmx_cache$set(ck, ""); return("") }      # no data for this key
+    if (st == 404) return("")                  # no data for this key
     if (st == 429) {
-      if (attempt == max_try) stop("OECD API rate limit (HTTP 429) — wait a minute and press Retry")
+      if (attempt == max_try) stop("OECD API rate limit (HTTP 429) — wait a minute and retry")
       ra <- suppressWarnings(as.numeric(httr2::resp_header(resp, "Retry-After")))
       Sys.sleep(if (!is.na(ra)) ra else if (attempt == 1) 3 else 12); next
     }
     if (st >= 400) stop(sprintf("OECD API error %d", st))
-    body <- httr2::resp_body_string(resp)
-    .sdmx_cache$set(ck, body)
-    return(body)
+    return(httr2::resp_body_string(resp))
   }
 }
 

@@ -2,3 +2,4 @@
 cache/
 # Dev screenshots / scratch produced by tools/
 tools/shot_*.png
+tools/sweep_*.png

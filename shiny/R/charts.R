@@ -42,18 +42,35 @@ bar_color <- function(code, country, country2, default = BAR_COLOR) {
     hl, HL_COLOR, cmp %||% "", CMP_COLOR, AXIS_COLOR))
 }
 
+# Event markers drawn on time-series charts (year -> label), mirrors js/charts.js.
+EVENT_YEARS <- c("2008" = "Financial crisis", "2020" = "COVID-19")
+
+# echarts data points can be scalars or [category, value] arrays depending on how the
+# series was built — pick the numeric element either way.
+.JS_NUMVAL <- "function(val){return Array.isArray(val)?val.find(function(x){return typeof x==='number';}):val;}"
+
 # Shared tooltip value formatter (JS): "12,345.7 unit".
 .value_formatter <- function(unit = "", dec = 1, per_series = FALSE) {
   u <- if (nzchar(unit)) paste0(" ", unit) else ""
   if (per_series) {
     htmlwidgets::JS(sprintf(
-      "function(p){var s='';p.forEach(function(d){var v=(d.value==null||isNaN(d.value))?'\\u2014':Number(d.value).toLocaleString('en',{minimumFractionDigits:%d,maximumFractionDigits:%d});s+='<div>'+d.marker+' '+d.seriesName+': <b>'+v+'%s</b></div>';});return '<b>'+p[0].axisValueLabel+'</b>'+s;}",
-      dec, dec, u))
+      "function(p){var num=%s;var s='';p.forEach(function(d){var raw=num(d.value);var v=(raw==null||isNaN(raw))?'\\u2014':Number(raw).toLocaleString('en',{minimumFractionDigits:%d,maximumFractionDigits:%d});s+='<div>'+d.marker+' '+d.seriesName+': <b>'+v+'%s</b></div>';});return '<b>'+p[0].axisValueLabel+'</b>'+s;}",
+      .JS_NUMVAL, dec, dec, u))
   } else {
     htmlwidgets::JS(sprintf(
-      "function(p){var v=(p.value==null||isNaN(p.value))?'\\u2014':Number(p.value).toLocaleString('en',{minimumFractionDigits:%d,maximumFractionDigits:%d});return '<b>'+p.name+'</b><br/>'+v+'%s';}",
-      dec, dec, u))
+      "function(p){var num=%s;var raw=num(p.value);var v=(raw==null||isNaN(raw))?'\\u2014':Number(raw).toLocaleString('en',{minimumFractionDigits:%d,maximumFractionDigits:%d});return '<b>'+p.name+'</b><br/>'+v+'%s';}",
+      .JS_NUMVAL, dec, dec, u))
   }
+}
+
+# Item tooltip for barH: value + unit + the bar's reference year, which may differ by
+# country (data-vintage transparency, mirrors the JS barH tooltip).
+.barh_formatter <- function(unit = "", dec = 1, years = character(0)) {
+  u <- if (nzchar(unit)) paste0(" ", unit) else ""
+  years <- as.character(years); years[is.na(years)] <- ""
+  htmlwidgets::JS(sprintf(
+    "function(p){var num=%s;var yrs=%s;var raw=num(p.value);var v=(raw==null||isNaN(raw))?'\\u2014':Number(raw).toLocaleString('en',{minimumFractionDigits:%d,maximumFractionDigits:%d});var y=yrs[p.dataIndex]||'';return '<b>'+p.name+'</b><br/>'+v+'%s'+(y?' ('+y+')':'');}",
+    .JS_NUMVAL, jsonlite::toJSON(years), dec, dec, u))
 }
 
 # Common echarts styling: axis colors, grid, font, toolbox (PNG + data view = CSV-ish).
@@ -85,6 +102,7 @@ barH <- function(items, opts = list(), country = "DEU", country2 = NULL) {
   # echarts category axis runs bottom->top, so reverse to put the top-ranked bar on top.
   s <- s[nrow(s):1, , drop = FALSE]
   s$label <- factor(s$label, levels = unique(s$label))
+  yrs <- if (is.null(s$year)) rep("", nrow(s)) else s$year
 
   hl  <- area_label(country)
   cmp <- if (!is.null(country2)) area_label(country2) else NULL
@@ -97,7 +115,7 @@ barH <- function(items, opts = list(), country = "DEU", country2 = NULL) {
     e_y_axis(axisLabel = list(color = .axislabel_color(hl, cmp), fontSize = 11.5),
              axisTick = list(show = FALSE), axisLine = list(show = FALSE)) |>
     e_x_axis(max = opts$max %||% NULL) |>
-    e_tooltip(trigger = "item", formatter = .value_formatter(unit, dec),
+    e_tooltip(trigger = "item", formatter = .barh_formatter(unit, dec, yrs),
               backgroundColor = "#14324E", textStyle = list(color = "#fff")) |>
     .style(unit) |>
     e_legend(show = FALSE)
@@ -165,7 +183,7 @@ lineChart <- function(labels, series, opts = list()) {
   cols <- vapply(series, function(s) s$color %||% PALETTE[1], character(1))
   e <- df |> e_charts(x)
   for (s in series) e <- e |> e_line_(s$label, smooth = TRUE, connectNulls = TRUE)
-  e |>
+  e <- e |>
     e_color(cols) |>
     e_y_axis(min = opts$min %||% NULL,
              axisLabel = list(color = AXIS_COLOR, fontSize = 11.5),
@@ -178,4 +196,17 @@ lineChart <- function(labels, series, opts = list()) {
     e_text_style(fontFamily = "Source Sans 3, sans-serif") |>
     e_toolbox_feature(feature = "saveAsImage", title = "PNG", name = "oecd-eag-chart") |>
     e_legend(show = TRUE, top = 4, right = 10)
+  # Event markers: dashed vertical line + small label at 2008 / 2020 when in range.
+  # Repeated e_mark_line calls merge into ONE markLine (data appends, top-level options
+  # from the first call win) — so the label must live on each data item, not the markLine.
+  for (y in intersect(names(EVENT_YEARS), as.character(labels))) {
+    e <- e |> e_mark_line(
+      serie = series[[1]]$label,
+      data = list(xAxis = y,
+                  label = list(formatter = EVENT_YEARS[[y]], position = "insideEndTop",
+                               fontSize = 10, color = "#6D6E71")),
+      symbol = "none", silent = TRUE,
+      lineStyle = list(type = "dashed", color = "rgba(109,110,113,0.45)", width = 1))
+  }
+  e
 }
