@@ -1,0 +1,50 @@
+# CI for the EAG dashboard. shiny/ is the primary edition (see CLAUDE.md); the JS app
+# at the repo root is frozen, so only the Shiny suite runs here.
+name: ci
+
+on:
+  push:
+    branches: [main, shiny-edition]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # Offline test suite for the Shiny edition: app boot across all pages, chart-factory
+  # regressions (incl. the label/value pairing test), and the snapshot-store/tooltip
+  # unit checks. No OECD API calls — live behaviour is exercised locally before push.
+  shiny-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: shiny
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true   # binary CRAN packages — fast installs
+      - name: Install R packages
+        run: Rscript install.R
+      - name: Boot test (all pages render)
+        run: Rscript tools/test_boot.R
+      - name: Chart factory regressions
+        run: Rscript tools/test_charts.R
+      - name: Snapshot store + tooltip units
+        run: Rscript tools/test_improvements.R
+
+  # The Dockerfile has never been built on the dev machine (no Docker there) — build it
+  # here so IT receives a proven image recipe.
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t eag-dashboard-test shiny/
+      - name: Smoke-run (server comes up)
+        run: |
+          docker run -d --name eag -p 3838:3838 eag-dashboard-test
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3838/ || true)
+            [ "$code" = "200" ] && { echo "UP after ${i}s"; exit 0; }
+            sleep 2
+          done
+          echo "server did not come up"; docker logs eag; exit 1

@@ -93,8 +93,33 @@ const INDICATORS = [
   {
     id: 'vet', label: 'VET share, upper secondary',
     unit: '%', dec: 1, dir: 'neutral', page: 'B2',
-    flow: 'vet_dist',
-    filters: { EDUCATION_LEV: 'ISCED11_35', SEX: '_T' },
+    noteUnit: '% of upper-secondary students in vocational programmes',
+    // Derived: ENRL(vocational upper-sec) / ENRL(upper-sec), joined by area+year so
+    // ranks and sparklines work (no ready-made within-level VET-share flow exists).
+    async fetch() {
+      const rows = await fetchData('enrol_counts', {
+        EDUCATION_LEV: ['ISCED11_35', 'ISCED11_3'],
+        MEASURE: 'ENRL',
+        MOBILITY: '_T',
+        SEX: '_T',
+      }, { start: '2005' });
+      const voc = new Map(), tot = new Map();
+      for (const r of rows) {
+        const v = val(r);
+        if (v == null) continue;
+        const key = r.REF_AREA + '|' + r.TIME_PERIOD;
+        if (r.EDUCATION_LEV === 'ISCED11_35') voc.set(key, v);
+        else if (r.EDUCATION_LEV === 'ISCED11_3') tot.set(key, v);
+      }
+      const out = [];
+      for (const [key, nVoc] of voc) {
+        const nTot = tot.get(key);
+        if (nTot == null || nTot <= 0) continue;
+        const [REF_AREA, TIME_PERIOD] = key.split('|');
+        out.push({ REF_AREA, TIME_PERIOD, OBS_VALUE: nVoc / nTot * 100 });
+      }
+      return out;
+    },
     sentence: (v, c) => `${v} of upper-secondary students are in vocational programmes`,
   },
 ];
@@ -308,7 +333,7 @@ export const pages = {
       }
       try {
         const settled = await Promise.allSettled(
-          INDICATORS.map(ind => fetchData(ind.flow, ind.filters, { start: '2005' })));
+          INDICATORS.map(ind => ind.fetch ? ind.fetch() : fetchData(ind.flow, ind.filters, { start: '2005' })));
         const results = [];
         settled.forEach((res, i) => {
           if (res.status === 'fulfilled' && res.value.length) {

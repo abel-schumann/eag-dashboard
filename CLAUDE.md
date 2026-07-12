@@ -4,10 +4,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A zero-build, static web dashboard for the OECD's *Education at a Glance* (EAG), fetching all
-data live from the OECD SDMX API (agency `OECD.EDU.IMEP`). ES modules, Chart.js 4 from CDN, no
-package.json, no bundler, no tests. `eag_dashboard.html` is an older single-file prototype kept
-for reference — the real app is `index.html` + `js/` + `css/`.
+A dashboard for the OECD's *Education at a Glance* (EAG) in two editions:
+
+- **`shiny/` — the R Shiny edition. THIS IS THE PRIMARY EDITION: all new development
+  happens here.** Offline-first (data snapshot under `shiny/data/snapshot/`, refreshed
+  daily by the app; see `shiny/README.md`), echarts4r charts, same page map and design
+  system as the JS app. Read `shiny/README.md` + `shiny/PORTING_GUIDE.md` first.
+  R 4.6.1 lives at `C:\Program Files\R\R-4.6.1\bin` (packages in the user library
+  `%LOCALAPPDATA%\R\win-library\4.6`); multi-line inline `Rscript -e` segfaults on this
+  machine — use script files. Keep queries **country-independent** (fetch all areas,
+  filter in R) so the snapshot covers every country.
+- The repository root — the original zero-build, static JS edition (`index.html` + `js/`
+  + `css/`), fetching live from the OECD SDMX API (agency `OECD.EDU.IMEP`). ES modules,
+  Chart.js 4 from CDN, no bundler. **Preserved as-is: maintenance fixes only, no new
+  features.** `eag_dashboard.html` is an older single-file prototype kept for reference.
+
+The rest of this file describes the JS edition; most of the SDMX knowledge applies to both.
 
 `v3/` is the **Data Finder Edition** — a separate copy (compare at `/` vs `/v3/`) adding a
 chatbot that finds ANY education dataset on the OECD Data Explorer (all 142 OECD.EDU.IMEP +
@@ -91,6 +103,14 @@ Read `docs/PLAN.md` first — it is the authoritative architecture and page map.
   only while the machine's IP has budget (curl-style requests pass far more easily).
 - Filter discipline: any chart showing one value per country must pin every multi-code
   dimension; unpinned dims silently produce duplicate rows and arbitrary chart values.
+- A code can be in a codelist yet ABSENT from a flow's content constraints — the key
+  builders then drop it and the dim becomes a wildcard (e.g. `enrol_counts` has no
+  ISCED11_5T8 aggregate: pinning it mixes sub-level rows). The R build_key now warns.
+- Flow semantics ≠ flow name: `vet_dist` is a distribution of VET students ACROSS
+  levels, `mobile_dest` is the origin's share of each HOST's international students,
+  `first_time_tert` is a distribution of entrants across levels (sums to 100). True
+  within-level VET share and outbound destination splits must be DERIVED from
+  `enrol_counts` (see shiny/R/pages/chapterB.R).
 - Codes differ per dataflow (attainment uses `ISCED11A_*`, finance `ISCED11_*`). Never
   assume a code exists — check `FLOWS[key].codes` or run `python tools/digest.py <flowkey>`
   for a readable dump of a flow's dims/codes.

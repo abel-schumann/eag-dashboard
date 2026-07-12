@@ -1,0 +1,8 @@
+# Keep the build context small. tools/ IS copied (snapshot build/refresh scripts).
+data/snapshot/
+cache/
+*.png
+README.md
+PORTING_GUIDE.md
+IT-deployment-request.md
+.gitignore

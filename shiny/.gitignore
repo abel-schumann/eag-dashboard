@@ -1,0 +1,7 @@
+# Data snapshot (built by tools/build_snapshot.R, refreshed daily by the app)
+data/snapshot/
+# Legacy response cache dir (pre-snapshot layout)
+cache/
+# Dev screenshots / scratch produced by tools/
+tools/shot_*.png
+tools/sweep_*.png
