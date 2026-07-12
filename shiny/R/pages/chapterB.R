@@ -74,9 +74,9 @@ local({
 
   ui <- function() {
     tagList(
-      panel("ch_b2_dist", "Students in vocational programmes by education level",
+      panel("ch_b2_dist", "Distribution of VET students across education levels",
         kicker = "VET Distribution",
-        note = "Share of students in vocational programmes within each level (%)",
+        note = "% of each country's VET students who are enrolled at the selected level",
         source = paste0(SRC, " — vet_dist"), height = 1000,
         controls = tagList(
           pbtn_group("b2-dist-lev", list(
@@ -90,7 +90,7 @@ local({
         )),
       panel("ch_b2_share", "School-based vs combined school/work-based VET by country",
         kicker = "VET Programme Type",
-        note = "Share of upper secondary VET students in school-based and work-combined programmes (%)",
+        note = "% of upper-secondary VET students — combined school-and-work-based vs school-based only",
         source = paste0(SRC, " — vet_share"), height = 1000),
       panel("ch_b2_rptr", "Share of students who repeat a grade — Women vs Men",
         kicker = "Grade Repetition",
@@ -127,7 +127,7 @@ local({
       sw_vals <- lba_pick(mSw, codes)
       school_vals <- ifelse(is.na(sw_vals), NA_real_, pmax(0, 100 - sw_vals))
       stackedH(labels, list(
-        list(label = "School+work-based VET", data = sw_vals,     color = PALETTE[2]),
+        list(label = "School+work-based VET", data = sw_vals,     color = PALETTE[2], years = lba_years(mSw, codes)),
         list(label = "School-based VET",      data = school_vals, color = PALETTE[1])
       ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
     })
@@ -143,18 +143,18 @@ local({
       labels <- vapply(sorted$code, area_label, character(1))
       codes  <- sorted$code
       groupedH(labels, list(
-        list(label = "Women", data = lba_pick(mF, codes), color = PALETTE[3]),
-        list(label = "Men",   data = lba_pick(mM, codes), color = PALETTE[1])
+        list(label = "Women", data = lba_pick(mF, codes), color = PALETTE[3], years = lba_years(mF, codes)),
+        list(label = "Men",   data = lba_pick(mM, codes), color = PALETTE[1], years = lba_years(mM, codes))
       ), list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
     })
   }
 
   PAGES[["B2"]] <<- list(
     title = "Upper Secondary & VET",
-    subtitle = paste("How many students take a vocational path at upper secondary level?",
-      "See the share in vocational programmes by country, how VET is split",
-      "between school-based and combined school-and-work-based programmes,",
-      "and which countries repeat students the most."),
+    subtitle = paste("How is vocational education organised across countries?",
+      "See how each country's VET students are distributed across education levels,",
+      "how upper-secondary VET splits between school-based and combined",
+      "school-and-work-based programmes, and which countries repeat students the most."),
     ui = ui, server = server
   )
 })
@@ -241,8 +241,8 @@ local({
       labels <- vapply(sorted$code, area_label, character(1))
       codes  <- sorted$code
       stackedH(labels, list(
-        list(label = "Public institutions",  data = lba_pick(mPub, codes),  color = PALETTE[1]),
-        list(label = "Private institutions", data = lba_pick(mPriv, codes), color = PALETTE[3])
+        list(label = "Public institutions",  data = lba_pick(mPub, codes),  color = PALETTE[1], years = lba_years(mPub, codes)),
+        list(label = "Private institutions", data = lba_pick(mPriv, codes), color = PALETTE[3], years = lba_years(mPriv, codes))
       ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
     })
 
@@ -399,20 +399,23 @@ local({
 
   # Top-10 rows by a dimension (ORIGIN/DESTINATION), keeping ISO-3 country codes only
   # (the dim also carries continent/world aggregates that would otherwise dominate).
-  top10_by_dim <- function(rows, dim_col) {
+  # `keep` optionally restricts the dim codes further (e.g. to comparably-covered areas).
+  top10_by_dim <- function(rows, dim_col, keep = NULL) {
     empty <- data.frame(code = character(0), label = character(0), value = numeric(0),
-                        stringsAsFactors = FALSE)
+                        year = character(0), stringsAsFactors = FALSE)
     if (!nrow(rows) || is.null(rows[[dim_col]])) return(empty)
     rows$.val <- val_col(rows)
     rows$.dim <- rows[[dim_col]]
     sub <- rows[!is.na(rows$.dim) & grepl("^[A-Z]{3}$", rows$.dim) & !is.na(rows$.val), , drop = FALSE]
+    if (!is.null(keep)) sub <- sub[sub$.dim %in% keep, , drop = FALSE]
     if (!nrow(sub)) return(empty)
     sub <- sub[order(sub$.dim, sub$TIME_PERIOD), , drop = FALSE]
     out <- sub[!duplicated(sub$.dim, fromLast = TRUE), , drop = FALSE]
     lbl_col <- paste0(dim_col, "_LABEL")
     labels <- if (lbl_col %in% names(out)) out[[lbl_col]] else out$.dim
     labels <- ifelse(is.na(labels) | !nzchar(labels), out$.dim, labels)
-    df <- data.frame(code = out$.dim, label = labels, value = out$.val, stringsAsFactors = FALSE)
+    df <- data.frame(code = out$.dim, label = labels, value = out$.val,
+                     year = out$TIME_PERIOD, stringsAsFactors = FALSE)
     df <- df[!is.na(df$value) & df$value > 0, , drop = FALSE]
     df <- df[order(-df$value), , drop = FALSE]
     df[seq_len(min(10, nrow(df))), , drop = FALSE]
@@ -440,9 +443,11 @@ local({
         kicker = "Origin of Mobile Students",
         note = "Top 10 countries of origin of mobile students enrolled at tertiary level (%)",
         source = paste0(SRC, " — mobile_origin"), height = 500),
-      panel("ch_b5_dest", "Where students from the highlight country study abroad",
-        kicker = "Where Students Go Abroad",
-        note = "Top 10 destination countries for mobile students from the highlight country, tertiary level (%)",
+      panel("ch_b5_dest", "National footprint among international students abroad",
+        kicker = "Footprint Abroad",
+        note = paste("Where the highlight country's students make up the largest share of ALL",
+                     "international tertiary students in the host country (%) — a measure of",
+                     "visibility abroad, not of how many students go where"),
         source = paste0(SRC, " — mobile_dest"), height = 500)
     )
   }
@@ -466,22 +471,29 @@ local({
       barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
     })
 
-    # mobile_origin: REF_AREA = destination (highlight country); ORIGIN = source country.
+    # mobile_origin: REF_AREA = destination (highlight country); ORIGIN = source country;
+    # value = % of the highlight country's international students from each origin.
     # Fetch all destinations (country-independent for the snapshot); filter in R.
+    # Excludes ORIGIN == highlight country (homecoming nationals, not inbound students).
     output$ch_b5_origin <- renderChart({
       rows <- fetch_data("mobile_origin", list(), start = "2015")
-      rows <- rows[rows$REF_AREA == rv$country, , drop = FALSE]
+      rows <- rows[rows$REF_AREA == rv$country & rows$ORIGIN != rv$country, , drop = FALSE]
       items <- top10_by_dim(rows, "ORIGIN")
       if (!nrow(items)) stop(paste("No origin data available for", area_label(rv$country)))
       barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
     })
 
-    # mobile_dest: REF_AREA = highlight country; DESTINATION = where they go.
+    # mobile_dest: REF_AREA = origin (highlight country); DESTINATION = host country;
+    # value = % of the HOST's international students who come from the highlight country
+    # (verified: DEU->AUT = 66.5). NOT a destination distribution — labelled accordingly.
+    # Restrict hosts to areas in the EAG catalogue: tiny systems (Cook Islands, Holy See)
+    # otherwise top the list on a handful of students; exclude the country itself.
     output$ch_b5_dest <- renderChart({
       rows <- fetch_data("mobile_dest", list(), start = "2015")
       rows <- rows[rows$REF_AREA == rv$country, , drop = FALSE]
-      items <- top10_by_dim(rows, "DESTINATION")
-      if (!nrow(items)) stop(paste("No destination data available for", area_label(rv$country)))
+      hosts <- setdiff(names(AREA_NAMES), rv$country)
+      items <- top10_by_dim(rows, "DESTINATION", keep = hosts)
+      if (!nrow(items)) stop(paste("No data available for", area_label(rv$country)))
       barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
     })
   }
@@ -490,8 +502,9 @@ local({
     title = "International Student Mobility",
     subtitle = paste("How mobile are tertiary students across borders?",
       "See which countries attract the most international students,",
-      "how many national students study abroad, where mobile students in",
-      "the highlight country come from, and where students from the highlight country go."),
+      "how many national students study abroad, where mobile students in the highlight",
+      "country come from, and where its students weigh most among international",
+      "enrolments abroad."),
     ui = ui, server = server
   )
 })

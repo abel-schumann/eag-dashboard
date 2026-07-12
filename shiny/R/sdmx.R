@@ -214,6 +214,14 @@ lba_pick <- function(latest, codes) {
   vapply(codes, function(c) lba_value(latest, c), numeric(1))
 }
 
+# Reference years aligned to a vector of codes ("" where missing) — feeds the
+# per-series `years` that grouped/stacked chart tooltips display.
+lba_years <- function(latest, codes) {
+  vapply(codes, function(c) {
+    y <- lba_year(latest, c); if (is.na(y)) "" else y
+  }, character(1))
+}
+
 # Time series for one area: list(years, values), year-sorted.
 by_year <- function(rows, area) {
   if (!nrow(rows)) return(list(years = character(0), values = numeric(0)))

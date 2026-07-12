@@ -73,11 +73,12 @@ local({
       flow = "mobile_share",
       filters = list(EDUCATION_LEV = "ISCED11_6", MEASURE = "ENRL", SEX = "_T"),
       sentence = function(v, c) paste0(v, " of bachelor’s students come from abroad")),
-    list(id = "vet", label = "VET share, upper secondary",
+    list(id = "vet", label = "Work-based VET (upper secondary)",
       unit = "%", dec = 1, dir = "neutral", page = "B2",
-      flow = "vet_dist",
-      filters = list(EDUCATION_LEV = "ISCED11_35", SEX = "_T"),
-      sentence = function(v, c) paste0(v, " of upper-secondary students are in vocational programmes"))
+      noteUnit = "share of upper-sec VET students in combined school-and-work programmes",
+      flow = "vet_share",
+      filters = list(EDUCATION_LEV = "ISCED11_35SW", SEX = "_T"),
+      sentence = function(v, c) paste0(v, " of upper-secondary VET students combine school with work-based training"))
   )
 
   # ── ordinal suffix: 1st, 2nd, 3rd, 4th, 11th, 21st, … (standard rule; equivalent
@@ -396,12 +397,12 @@ local({
       '<style>
         *{box-sizing:border-box}
         body{font-family:"Source Sans 3",system-ui,sans-serif;color:#1A2733;margin:0 auto;padding:0 0 40px;background:#fff;max-width:1000px}
-        header{background:#003865;color:#fff;padding:26px 40px;margin-bottom:26px;position:relative}
-        .b-date{position:absolute;top:28px;right:40px;font-size:11px;opacity:.7}
+        header{background:#003865;color:#fff;padding:22px 26px;margin:0 0 24px;border-radius:8px;position:relative}
+        .b-date{position:absolute;top:24px;right:26px;font-size:11px;opacity:.7}
         .b-pub{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.75;margin-bottom:6px}
         h1{margin:0;font-size:28px} .b-vs{font-weight:400;font-size:17px;opacity:.75}
-        h2{font-size:15px;color:#003865;text-transform:uppercase;letter-spacing:.06em;margin:28px 40px 12px}
-        .pf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin:0 40px}
+        h2{font-size:15px;color:#003865;text-transform:uppercase;letter-spacing:.06em;margin:26px 16px 12px}
+        .pf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin:0 16px}
         .pf-grid>.pf-card{min-width:0}
         .pf-card{border:1px solid #E1E5EA;border-radius:6px;padding:12px 14px 10px;display:flex;flex-direction:column;gap:4px;break-inside:avoid}
         .pf-label{font-size:11.5px;font-weight:700;color:#6D6E71;text-transform:uppercase;letter-spacing:.05em;line-height:1.3}
@@ -417,14 +418,14 @@ local({
         .pf-duelrow{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
         .pf-duelname{font-size:12px;font-weight:600;min-width:72px;color:#45525E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .pf-duel .pf-val{font-size:19px} .pf-val-a{color:#E87722}.pf-val-b{color:#00877A}
-        .pf-standout{margin:0 40px;padding-left:18px} .pf-standout li{font-size:13.5px;line-height:1.55;margin-bottom:10px}
+        .pf-standout{margin:0 16px;padding-left:18px} .pf-standout li{font-size:13.5px;line-height:1.55;margin-bottom:10px}
         .pf-golink{color:#0070CC;font-weight:600;font-size:12px;white-space:nowrap}
-        .pf-similar{font-size:14px;line-height:1.6;margin:0 40px} .pf-none{color:#6D6E71;font-size:13px;margin:0 40px}
-        footer{margin:34px 40px 0;padding-top:14px;border-top:1px solid #E1E5EA;font-size:11.5px;color:#8493A0}
-        .b-exec{font-size:14.5px;line-height:1.65;margin:0 40px;max-width:88ch}
-        .rc-legend{display:flex;gap:18px;flex-wrap:wrap;margin:0 40px 10px;font-size:11.5px;color:#45525E;align-items:center}
+        .pf-similar{font-size:14px;line-height:1.6;margin:0 16px} .pf-none{color:#6D6E71;font-size:13px;margin:0 16px}
+        footer{margin:30px 16px 0;padding-top:14px;border-top:1px solid #E1E5EA;font-size:11.5px;color:#8493A0}
+        .b-exec{font-size:14.5px;line-height:1.65;margin:0 16px;max-width:88ch}
+        .rc-legend{display:flex;gap:18px;flex-wrap:wrap;margin:0 16px 10px;font-size:11.5px;color:#45525E;align-items:center}
         .rc-legend span{display:inline-flex;align-items:center;gap:5px}
-        .rc-grid{margin:0 40px;border:1px solid #E1E5EA;border-radius:6px;padding:6px 14px}
+        .rc-grid{margin:0 16px;border:1px solid #E1E5EA;border-radius:6px;padding:6px 14px}
         .rc-row{display:flex;align-items:center;gap:14px;padding:5px 0;border-bottom:1px solid #F0F2F5}
         .rc-row:last-child{border-bottom:none}
         .rc-label{flex:1;font-size:12.5px;color:#45525E;min-width:180px}
@@ -578,8 +579,8 @@ local({
         Sys.sleep(1)                        # webfont settle; offline falls back to system font
         pdf <- b$Page$printToPDF(printBackground = TRUE,
                                  paperWidth = 8.27, paperHeight = 11.69,   # A4
-                                 marginTop = 0, marginBottom = 0,
-                                 marginLeft = 0, marginRight = 0)
+                                 marginTop = 0.35, marginBottom = 0.45,    # real page margins:
+                                 marginLeft = 0.3, marginRight = 0.3)      # content clears page tops
         writeBin(jsonlite::base64_dec(pdf$data), file)
       }
     )

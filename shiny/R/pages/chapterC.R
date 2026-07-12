@@ -193,9 +193,9 @@ local({
       sorted <- sort_items(data.frame(code = all_codes, value = lba_pick(m_gov, all_codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       stackedH(labels, list(
-        list(label = "Government",    data = lba_pick(m_gov, sorted$code), color = PALETTE[1]),
-        list(label = "Private",       data = lba_pick(m_pri, sorted$code), color = PALETTE[2]),
-        list(label = "International", data = lba_pick(m_int, sorted$code), color = PALETTE[4])
+        list(label = "Government",    data = lba_pick(m_gov, sorted$code), color = PALETTE[1], years = lba_years(m_gov, sorted$code)),
+        list(label = "Private",       data = lba_pick(m_pri, sorted$code), color = PALETTE[2], years = lba_years(m_pri, sorted$code)),
+        list(label = "International", data = lba_pick(m_int, sorted$code), color = PALETTE[4], years = lba_years(m_int, sorted$code))
       ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
     })
   }
@@ -245,8 +245,8 @@ local({
       sorted <- sort_items(data.frame(code = all_codes, value = lba_pick(m_pri, all_codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       groupedH(labels, list(
-        list(label = "Primary",         data = lba_pick(m_pri, sorted$code), color = PALETTE[1]),
-        list(label = "Lower secondary", data = lba_pick(m_low, sorted$code), color = PALETTE[2])
+        list(label = "Primary",         data = lba_pick(m_pri, sorted$code), color = PALETTE[1], years = lba_years(m_pri, sorted$code)),
+        list(label = "Lower secondary", data = lba_pick(m_low, sorted$code), color = PALETTE[2], years = lba_years(m_low, sorted$code))
       ), list(unit = "USD PPP", decimals = 0), country = rv$country, country2 = rv$country2)
     })
 
@@ -273,9 +273,9 @@ local({
       sorted <- sort_items(data.frame(code = all_codes, value = lba_pick(m_gov, all_codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       stackedH(labels, list(
-        list(label = "Government",    data = lba_pick(m_gov, sorted$code), color = PALETTE[1]),
-        list(label = "Private",       data = lba_pick(m_pri, sorted$code), color = PALETTE[2]),
-        list(label = "International", data = lba_pick(m_int, sorted$code), color = PALETTE[4])
+        list(label = "Government",    data = lba_pick(m_gov, sorted$code), color = PALETTE[1], years = lba_years(m_gov, sorted$code)),
+        list(label = "Private",       data = lba_pick(m_pri, sorted$code), color = PALETTE[2], years = lba_years(m_pri, sorted$code)),
+        list(label = "International", data = lba_pick(m_int, sorted$code), color = PALETTE[4], years = lba_years(m_int, sorted$code))
       ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
     })
   }
@@ -323,8 +323,8 @@ local({
       sorted <- sort_items(data.frame(code = all_codes, value = lba_pick(m_gen, all_codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       groupedH(labels, list(
-        list(label = "General upper secondary",    data = lba_pick(m_gen, sorted$code), color = PALETTE[1]),
-        list(label = "Vocational upper secondary", data = lba_pick(m_voc, sorted$code), color = PALETTE[2])
+        list(label = "General upper secondary",    data = lba_pick(m_gen, sorted$code), color = PALETTE[1], years = lba_years(m_gen, sorted$code)),
+        list(label = "Vocational upper secondary", data = lba_pick(m_voc, sorted$code), color = PALETTE[2], years = lba_years(m_voc, sorted$code))
       ), list(unit = "USD PPP", decimals = 0), country = rv$country, country2 = rv$country2)
     })
 
@@ -350,9 +350,9 @@ local({
       sorted <- sort_items(data.frame(code = all_codes, value = lba_pick(m_gov, all_codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       stackedH(labels, list(
-        list(label = "Government",    data = lba_pick(m_gov, sorted$code), color = PALETTE[1]),
-        list(label = "Private",       data = lba_pick(m_pri, sorted$code), color = PALETTE[2]),
-        list(label = "International", data = lba_pick(m_int, sorted$code), color = PALETTE[4])
+        list(label = "Government",    data = lba_pick(m_gov, sorted$code), color = PALETTE[1], years = lba_years(m_gov, sorted$code)),
+        list(label = "Private",       data = lba_pick(m_pri, sorted$code), color = PALETTE[2], years = lba_years(m_pri, sorted$code)),
+        list(label = "International", data = lba_pick(m_int, sorted$code), color = PALETTE[4], years = lba_years(m_int, sorted$code))
       ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
     })
   }
@@ -425,9 +425,9 @@ local({
       sorted <- sort_items(data.frame(code = all_codes, value = lba_pick(m_gov, all_codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       stackedH(labels, list(
-        list(label = "Government",    data = lba_pick(m_gov, sorted$code), color = PALETTE[1]),
-        list(label = "Private",       data = lba_pick(m_pri, sorted$code), color = PALETTE[2]),
-        list(label = "International", data = lba_pick(m_int, sorted$code), color = PALETTE[4])
+        list(label = "Government",    data = lba_pick(m_gov, sorted$code), color = PALETTE[1], years = lba_years(m_gov, sorted$code)),
+        list(label = "Private",       data = lba_pick(m_pri, sorted$code), color = PALETTE[2], years = lba_years(m_pri, sorted$code)),
+        list(label = "International", data = lba_pick(m_int, sorted$code), color = PALETTE[4], years = lba_years(m_int, sorted$code))
       ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
     })
 

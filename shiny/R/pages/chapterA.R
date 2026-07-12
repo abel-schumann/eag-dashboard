@@ -41,9 +41,9 @@ local({
                                       value = lba_pick(m_tert, codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       stackedH(labels, list(
-        list(label = "Below upper secondary", data = lba_pick(m_low, sorted$code),  color = PALETTE[4]),
-        list(label = "Upper secondary",       data = lba_pick(m_mid, sorted$code),  color = PALETTE[3]),
-        list(label = "Tertiary",              data = lba_pick(m_tert, sorted$code), color = PALETTE[1])
+        list(label = "Below upper secondary", data = lba_pick(m_low, sorted$code),  color = PALETTE[4], years = lba_years(m_low, sorted$code)),
+        list(label = "Upper secondary",       data = lba_pick(m_mid, sorted$code),  color = PALETTE[3], years = lba_years(m_mid, sorted$code)),
+        list(label = "Tertiary",              data = lba_pick(m_tert, sorted$code), color = PALETTE[1], years = lba_years(m_tert, sorted$code))
       ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
     })
 
@@ -56,8 +56,8 @@ local({
       sorted <- sort_items(data.frame(code = codes, value = lba_pick(m_f, codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       groupedH(labels, list(
-        list(label = "Women", data = lba_pick(m_f, sorted$code), color = PALETTE[5]),
-        list(label = "Men",   data = lba_pick(m_m, sorted$code), color = PALETTE[1])
+        list(label = "Women", data = lba_pick(m_f, sorted$code), color = PALETTE[5], years = lba_years(m_f, sorted$code)),
+        list(label = "Men",   data = lba_pick(m_m, sorted$code), color = PALETTE[1], years = lba_years(m_m, sorted$code))
       ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
     })
 
@@ -141,8 +141,8 @@ local({
       sorted <- sort_items(data.frame(code = codes, value = v_une0 + v_olf0, stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       stackedH(labels, list(
-        list(label = "Unemployed NEETs", data = lba_pick(m_une, sorted$code), color = PALETTE[2]),
-        list(label = "Inactive NEETs",   data = lba_pick(m_olf, sorted$code), color = PALETTE[4])
+        list(label = "Unemployed NEETs", data = lba_pick(m_une, sorted$code), color = PALETTE[2], years = lba_years(m_une, sorted$code)),
+        list(label = "Inactive NEETs",   data = lba_pick(m_olf, sorted$code), color = PALETTE[4], years = lba_years(m_olf, sorted$code))
       ), list(unit = "%"), country = rv$country, country2 = rv$country2)
     })
 
@@ -157,8 +157,8 @@ local({
       sorted <- sort_items(data.frame(code = codes, value = lba_pick(m_f, codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       groupedH(labels, list(
-        list(label = "Young women", data = lba_pick(m_f, sorted$code), color = PALETTE[5]),
-        list(label = "Young men",   data = lba_pick(m_m, sorted$code), color = PALETTE[1])
+        list(label = "Young women", data = lba_pick(m_f, sorted$code), color = PALETTE[5], years = lba_years(m_f, sorted$code)),
+        list(label = "Young men",   data = lba_pick(m_m, sorted$code), color = PALETTE[1], years = lba_years(m_m, sorted$code))
       ), list(unit = "%", max = 60), country = rv$country, country2 = rv$country2)
     })
   }
@@ -213,9 +213,9 @@ local({
       sorted <- sort_items(data.frame(code = codes, value = lba_pick(m_tert, codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       groupedH(labels, list(
-        list(label = "Below upper secondary", data = lba_pick(m_low, sorted$code),  color = PALETTE[4]),
-        list(label = "Upper secondary",       data = lba_pick(m_mid, sorted$code),  color = PALETTE[3]),
-        list(label = "Tertiary",              data = lba_pick(m_tert, sorted$code), color = PALETTE[1])
+        list(label = "Below upper secondary", data = lba_pick(m_low, sorted$code),  color = PALETTE[4], years = lba_years(m_low, sorted$code)),
+        list(label = "Upper secondary",       data = lba_pick(m_mid, sorted$code),  color = PALETTE[3], years = lba_years(m_mid, sorted$code)),
+        list(label = "Tertiary",              data = lba_pick(m_tert, sorted$code), color = PALETTE[1], years = lba_years(m_tert, sorted$code))
       ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
     })
 
@@ -233,9 +233,9 @@ local({
       sorted <- sort_items(data.frame(code = codes, value = sort_val, stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       groupedH(labels, list(
-        list(label = "Below upper secondary", data = lba_pick(m_low, sorted$code),  color = PALETTE[4]),
-        list(label = "Upper secondary",       data = lba_pick(m_mid, sorted$code),  color = PALETTE[3]),
-        list(label = "Tertiary",              data = lba_pick(m_tert, sorted$code), color = PALETTE[1])
+        list(label = "Below upper secondary", data = lba_pick(m_low, sorted$code),  color = PALETTE[4], years = lba_years(m_low, sorted$code)),
+        list(label = "Upper secondary",       data = lba_pick(m_mid, sorted$code),  color = PALETTE[3], years = lba_years(m_mid, sorted$code)),
+        list(label = "Tertiary",              data = lba_pick(m_tert, sorted$code), color = PALETTE[1], years = lba_years(m_tert, sorted$code))
       ), list(unit = "%"), country = rv$country, country2 = rv$country2)
     })
 
@@ -292,8 +292,8 @@ local({
       sorted <- sort_items(data.frame(code = codes, value = lba_pick(m_tert, codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       groupedH(labels, list(
-        list(label = "Below upper secondary", data = lba_pick(m_low, sorted$code),  color = PALETTE[4]),
-        list(label = "Tertiary",              data = lba_pick(m_tert, sorted$code), color = PALETTE[1])
+        list(label = "Below upper secondary", data = lba_pick(m_low, sorted$code),  color = PALETTE[4], years = lba_years(m_low, sorted$code)),
+        list(label = "Tertiary",              data = lba_pick(m_tert, sorted$code), color = PALETTE[1], years = lba_years(m_tert, sorted$code))
       ), list(unit = "(index, upper sec.=100)", decimals = 0), country = rv$country, country2 = rv$country2)
     })
 
@@ -538,8 +538,8 @@ local({
       sorted <- sort_items(data.frame(code = codes, value = lba_pick(m_nb, codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       groupedH(labels, list(
-        list(label = "Native-born",  data = lba_pick(m_nb, sorted$code), color = PALETTE[1]),
-        list(label = "Foreign-born", data = lba_pick(m_fb, sorted$code), color = PALETTE[3])
+        list(label = "Native-born",  data = lba_pick(m_nb, sorted$code), color = PALETTE[1], years = lba_years(m_nb, sorted$code)),
+        list(label = "Foreign-born", data = lba_pick(m_fb, sorted$code), color = PALETTE[3], years = lba_years(m_fb, sorted$code))
       ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
     })
 
@@ -556,8 +556,8 @@ local({
       sorted <- sort_items(data.frame(code = codes, value = lba_pick(m_fb, codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       groupedH(labels, list(
-        list(label = "Native-born",  data = lba_pick(m_nb, sorted$code), color = PALETTE[1]),
-        list(label = "Foreign-born", data = lba_pick(m_fb, sorted$code), color = PALETTE[3])
+        list(label = "Native-born",  data = lba_pick(m_nb, sorted$code), color = PALETTE[1], years = lba_years(m_nb, sorted$code)),
+        list(label = "Foreign-born", data = lba_pick(m_fb, sorted$code), color = PALETTE[3], years = lba_years(m_fb, sorted$code))
       ), list(unit = "%"), country = rv$country, country2 = rv$country2)
     })
 

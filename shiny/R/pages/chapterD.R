@@ -107,9 +107,9 @@ local({
       codes  <- sorted$code
 
       stackedH(labels, list(
-        list(label = "Under 30",    data = lba_pick(m_lt30, codes), color = PALETTE[1]),
-        list(label = "30–49",       data = lba_pick(m_3049, codes), color = PALETTE[3]),
-        list(label = "50 and over", data = lba_pick(m_ge50, codes), color = PALETTE[4])
+        list(label = "Under 30",    data = lba_pick(m_lt30, codes), color = PALETTE[1], years = lba_years(m_lt30, codes)),
+        list(label = "30–49",       data = lba_pick(m_3049, codes), color = PALETTE[3], years = lba_years(m_3049, codes)),
+        list(label = "50 and over", data = lba_pick(m_ge50, codes), color = PALETTE[4], years = lba_years(m_ge50, codes))
       ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
     })
   }
@@ -195,9 +195,9 @@ local({
       codes  <- sorted$code
 
       groupedH(labels, list(
-        list(label = "Starting salary", data = lba_pick(m0, codes),   color = PALETTE[1]),
-        list(label = "After 15 years",  data = lba_pick(m15, codes),  color = PALETTE[2]),
-        list(label = "Top of scale",    data = lba_pick(mmax, codes), color = PALETTE[3])
+        list(label = "Starting salary", data = lba_pick(m0, codes),   color = PALETTE[1], years = lba_years(m0, codes)),
+        list(label = "After 15 years",  data = lba_pick(m15, codes),  color = PALETTE[2], years = lba_years(m15, codes)),
+        list(label = "Top of scale",    data = lba_pick(mmax, codes), color = PALETTE[3], years = lba_years(mmax, codes))
       ), list(unit = "USD PPP", decimals = 0), country = rv$country, country2 = rv$country2)
     })
 
@@ -336,8 +336,8 @@ local({
       codes  <- sorted$code
 
       groupedH(labels, list(
-        list(label = "Minimum of scale", data = lba_pick(m_min, codes), color = PALETTE[1]),
-        list(label = "Maximum of scale", data = lba_pick(m_max, codes), color = PALETTE[2])
+        list(label = "Minimum of scale", data = lba_pick(m_min, codes), color = PALETTE[1], years = lba_years(m_min, codes)),
+        list(label = "Maximum of scale", data = lba_pick(m_max, codes), color = PALETTE[2], years = lba_years(m_max, codes))
       ), list(unit = "USD PPP", decimals = 0), country = rv$country, country2 = rv$country2)
     })
 
@@ -433,8 +433,8 @@ local({
       codes  <- sorted$code
 
       groupedH(labels, list(
-        list(label = "Primary",         data = lba_pick(m_pri, codes), color = PALETTE[1]),
-        list(label = "Lower secondary", data = lba_pick(m_low, codes), color = PALETTE[2])
+        list(label = "Primary",         data = lba_pick(m_pri, codes), color = PALETTE[1], years = lba_years(m_pri, codes)),
+        list(label = "Lower secondary", data = lba_pick(m_low, codes), color = PALETTE[2], years = lba_years(m_low, codes))
       ), list(unit = "hrs/yr", decimals = 0), country = rv$country, country2 = rv$country2)
     })
 

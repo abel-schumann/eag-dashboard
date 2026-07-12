@@ -57,13 +57,27 @@ EVENT_YEARS <- c("2008" = "Financial crisis", "2020" = "COVID-19")
   "v=cand.length?cand[cand.length-1]:null;}",
   "var n=Number(v);return(v==null||v===''||isNaN(n))?null:n;}")
 
-# Shared tooltip value formatter (JS): "12,345.7 unit".
-.value_formatter <- function(unit = "", dec = 1, per_series = FALSE) {
+# Per-series reference years for tooltips: series may carry `years` (aligned to data);
+# emit a JS object {seriesName: [yr,...]} REVERSED to match .wide()'s row order.
+.series_years_js <- function(series) {
+  out <- list()
+  for (s in series) {
+    if (is.null(s$years)) next
+    y <- as.character(rev(s$years)); y[is.na(y)] <- ""
+    out[[s$label]] <- y
+  }
+  if (!length(out)) return("{}")
+  as.character(jsonlite::toJSON(out))
+}
+
+# Shared tooltip value formatter (JS): "12,345.7 unit (2023)". `years_js` maps series
+# name -> per-point reference years for grouped/stacked charts ("{}" to omit).
+.value_formatter <- function(unit = "", dec = 1, per_series = FALSE, years_js = "{}") {
   u <- if (nzchar(unit)) paste0(" ", unit) else ""
   if (per_series) {
     htmlwidgets::JS(sprintf(
-      "function(p){var num=%s;var s='';p.forEach(function(d){var raw=num(d);var v=(raw==null)?'\\u2014':raw.toLocaleString('en',{minimumFractionDigits:%d,maximumFractionDigits:%d});s+='<div>'+d.marker+' '+d.seriesName+': <b>'+v+'%s</b></div>';});return '<b>'+p[0].axisValueLabel+'</b>'+s;}",
-      .JS_NUM, dec, dec, u))
+      "function(p){var num=%s;var Y=%s;var s='';p.forEach(function(d){var raw=num(d);var v=(raw==null)?'\u2014':raw.toLocaleString('en',{minimumFractionDigits:%d,maximumFractionDigits:%d});var y=(Y[d.seriesName]||[])[d.dataIndex]||'';s+='<div>'+d.marker+' '+d.seriesName+': <b>'+v+'%s</b>'+(y?' <span style=\"opacity:.65\">('+y+')</span>':'')+'</div>';});return '<b>'+p[0].axisValueLabel+'</b>'+s;}",
+      .JS_NUM, years_js, dec, dec, u))
   } else {
     htmlwidgets::JS(sprintf(
       "function(p){var num=%s;var raw=num(p);var v=(raw==null)?'\\u2014':raw.toLocaleString('en',{minimumFractionDigits:%d,maximumFractionDigits:%d});return '<b>'+p.name+'</b><br/>'+v+'%s';}",
@@ -153,7 +167,9 @@ groupedH <- function(labels, series, opts = list(), country = "DEU", country2 = 
     e_y_axis(axisLabel = list(color = .axislabel_color(hl, cmp), fontSize = 11.5),
              axisTick = list(show = FALSE), axisLine = list(show = FALSE)) |>
     e_x_axis(max = opts$max %||% NULL) |>
-    e_tooltip(trigger = "axis", confine = TRUE, formatter = .value_formatter(unit, 1, per_series = TRUE),
+    e_tooltip(trigger = "axis", confine = TRUE,
+              formatter = .value_formatter(unit, 1, per_series = TRUE,
+                                           years_js = .series_years_js(series)),
               backgroundColor = "#14324E", padding = 7,
               textStyle = list(color = "#fff", fontSize = 12),
               extraCssText = "max-width:320px;white-space:normal;") |>
@@ -177,7 +193,9 @@ stackedH <- function(labels, series, opts = list(), country = "DEU", country2 = 
     e_y_axis(axisLabel = list(color = .axislabel_color(hl, cmp), fontSize = 11.5),
              axisTick = list(show = FALSE), axisLine = list(show = FALSE)) |>
     e_x_axis(max = opts$max %||% NULL) |>
-    e_tooltip(trigger = "axis", confine = TRUE, formatter = .value_formatter(unit, 1, per_series = TRUE),
+    e_tooltip(trigger = "axis", confine = TRUE,
+              formatter = .value_formatter(unit, 1, per_series = TRUE,
+                                           years_js = .series_years_js(series)),
               backgroundColor = "#14324E", padding = 7,
               textStyle = list(color = "#fff", fontSize = 12),
               extraCssText = "max-width:320px;white-space:normal;") |>
@@ -202,7 +220,9 @@ lineChart <- function(labels, series, opts = list()) {
              splitLine = list(lineStyle = list(color = "#EEF1F4"))) |>
     e_x_axis(axisLabel = list(color = AXIS_COLOR, fontSize = 11.5),
              axisLine = list(lineStyle = list(color = "#E1E5EA"))) |>
-    e_tooltip(trigger = "axis", confine = TRUE, formatter = .value_formatter(unit, 1, per_series = TRUE),
+    e_tooltip(trigger = "axis", confine = TRUE,
+              formatter = .value_formatter(unit, 1, per_series = TRUE,
+                                           years_js = .series_years_js(series)),
               backgroundColor = "#14324E", padding = 7,
               textStyle = list(color = "#fff", fontSize = 12),
               extraCssText = "max-width:320px;white-space:normal;") |>
