@@ -69,6 +69,8 @@ Any one of these works; they're listed easiest-first:
 - The full source code (a `shiny/` folder in our Git repo — I can share the repo/branch).
 - The `install.R` package-install script and a short README with the exact run command.
 - A `Dockerfile` + Shiny Server config for the container route (already in the repo).
+  One honest caveat: I have no Docker locally, so the image is untested — please do a
+  `docker build` smoke-test first; the app itself is heavily tested outside the container.
 
 ## Questions for you
 1. Do we already run **Posit Connect** or **Shiny Server** anywhere I could publish to?

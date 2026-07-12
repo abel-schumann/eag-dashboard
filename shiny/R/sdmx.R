@@ -23,6 +23,15 @@ build_key <- function(flow_key, filters = list()) {
     if (is.null(v)) v <- DIM_DEFAULTS[[d]]
     if (!is.null(v)) {
       codes <- if (d == "REF_AREA") unlist(f$areas) else names(f$codes[[d]])
+      dropped <- setdiff(v, codes)
+      if (length(dropped)) {
+        # A dropped code silently becomes a wildcard — that once turned a pinned
+        # EDUCATION_LEV into mixed sub-level rows (enrol_counts has no 5T8 aggregate).
+        warning(sprintf("[sdmx] %s: %s code(s) not in the flow's constraints: %s — dim %s",
+                        flow_key, d, paste(dropped, collapse = ","),
+                        if (length(v) > length(dropped)) "partially filtered" else "left as WILDCARD"),
+                call. = FALSE)
+      }
       if (length(v) > 1) return(paste(v[v %in% codes], collapse = "+"))
       return(if (v %in% codes) v else "")
     }

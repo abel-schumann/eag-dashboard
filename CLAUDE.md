@@ -103,6 +103,14 @@ Read `docs/PLAN.md` first — it is the authoritative architecture and page map.
   only while the machine's IP has budget (curl-style requests pass far more easily).
 - Filter discipline: any chart showing one value per country must pin every multi-code
   dimension; unpinned dims silently produce duplicate rows and arbitrary chart values.
+- A code can be in a codelist yet ABSENT from a flow's content constraints — the key
+  builders then drop it and the dim becomes a wildcard (e.g. `enrol_counts` has no
+  ISCED11_5T8 aggregate: pinning it mixes sub-level rows). The R build_key now warns.
+- Flow semantics ≠ flow name: `vet_dist` is a distribution of VET students ACROSS
+  levels, `mobile_dest` is the origin's share of each HOST's international students,
+  `first_time_tert` is a distribution of entrants across levels (sums to 100). True
+  within-level VET share and outbound destination splits must be DERIVED from
+  `enrol_counts` (see shiny/R/pages/chapterB.R).
 - Codes differ per dataflow (attainment uses `ISCED11A_*`, finance `ISCED11_*`). Never
   assume a code exists — check `FLOWS[key].codes` or run `python tools/digest.py <flowkey>`
   for a readable dump of a flow's dims/codes.
