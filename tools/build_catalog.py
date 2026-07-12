@@ -53,6 +53,10 @@ FLOWS = {
     "inst_share":        ("DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_INST", "1.0"),
     "repeaters":         ("DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_SHARE_RPTR", "1.0"),
     "mean_age":          ("DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_MEAN_AGE", "1.0"),
+    # Raw counts — denominators for derived shares (true VET share of a level;
+    # true destination distribution of outbound mobile students)
+    "enrol_counts":      ("DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_STUD_TOTALS", "1.0"),
+    "mobile_counts":     ("DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_RAW_MOB", "1.0"),
     # Finance (UOE fin)
     "exp_per_student":   ("DSD_EAG_UOE_FIN@DF_UOE_INDIC_FIN_PERSTUD", "3.1"),
     "exp_gdp":           ("DSD_EAG_UOE_FIN@DF_UOE_INDIC_FIN_GDP", "1.0"),

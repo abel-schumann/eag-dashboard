@@ -5053,6 +5053,296 @@
     }
    }
   },
+  "enrol_counts": {
+   "id": "DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_STUD_TOTALS",
+   "version": "1.0",
+   "name": "Total number of enrolled students, new entrants and graduates",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_0": "Early childhood education",
+     "ISCED11_01": "Early childhood educational development",
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_1": "Primary education",
+     "ISCED11_2": "Lower secondary education",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_25": "Lower secondary vocational education",
+     "ISCED11_3": "Upper secondary education",
+     "ISCED11_34": "Upper secondary general education",
+     "ISCED11_341": "Upper secondary general education, insufficient for level completion or partial level completion, without direct access to tertiary education",
+     "ISCED11_342": "Upper secondary general education, sufficient for partial level completion, without direct access to tertiary education",
+     "ISCED11_343": "Upper secondary general education, sufficient for level completion, without direct access to tertiary education",
+     "ISCED11_344": "Upper secondary general education, sufficient for level completion, with direct access to tertiary education",
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_351": "Upper secondary vocational education, insufficient for level completion or partial level completion, without direct access to tertiary education",
+     "ISCED11_352": "Upper secondary vocational education, sufficient for partial level completion, without direct access to tertiary education",
+     "ISCED11_353": "Upper secondary vocational education, sufficient for level completion, without direct access to tertiary education",
+     "ISCED11_354": "Upper secondary vocational education, sufficient for level completion, with direct access to tertiary education",
+     "ISCED11_35SW": "Upper secondary vocational education, school and work-based programmes",
+     "ISCED11_4": "Post-secondary non-tertiary education",
+     "ISCED11_44": "Post-secondary non-tertiary general education",
+     "ISCED11_441": "Post-secondary non-tertiary general education, insufficient for level completion, without direct access to tertiary education",
+     "ISCED11_443": "Post-secondary non-tertiary general education, sufficient for level completion, without direct access to tertiary education",
+     "ISCED11_444": "Post-secondary non-tertiary general education, sufficient for level completion, with direct access to tertiary education",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_451": "Post-secondary non-tertiary vocational education, insufficient for level completion, without direct access to tertiary education",
+     "ISCED11_453": "Post-secondary non-tertiary vocational education, sufficient for level completion, without direct access to tertiary education",
+     "ISCED11_454": "Post-secondary non-tertiary vocational education, sufficient for level completion, with direct access to tertiary education",
+     "ISCED11_45SW": "Post-secondary non-tertiary vocational education, school and work-based programmes",
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_54": "Short-cycle tertiary general education",
+     "ISCED11_541": "Short-cycle tertiary general education, insufficient for level completion",
+     "ISCED11_544": "Short-cycle tertiary general education, sufficient for level completion",
+     "ISCED11_55": "Short-cycle tertiary vocational education",
+     "ISCED11_551": "Short-cycle tertiary vocational education, insufficient for level completion",
+     "ISCED11_554": "Short-cycle tertiary vocational education, sufficient for level completion",
+     "ISCED11_55SW": "Short-cycle tertiary vocational education, school and work-based programmes",
+     "ISCED11_6": "Bachelor’s or equivalent level",
+     "ISCED11_641_651_661": "Bachelor’s or equivalent level, insufficient for  completion",
+     "ISCED11_645_655_665": "Bachelor's or equivalent level, first degree (3-4 years)",
+     "ISCED11_646_656_666": "Bachelor's or equivalent level, first long degree (more than 4 years)",
+     "ISCED11_647_657_667": "Second or further degree following successful completion of a Bachelor's or equivalent programme",
+     "ISCED11_7": "Master’s or equivalent level",
+     "ISCED11_741_751_761": "Master’s or equivalent level, all programmes, insufficient for level completion",
+     "ISCED11_746_756_766": "Master’s or equivalent level, long first degree (at least 5 years)",
+     "ISCED11_747_757_767": "Master’s or equivalent level, second or further degree (following a Bachelor's or equivalent programme)",
+     "ISCED11_748_758_768": "Master’s or equivalent level, second or further degree (following a Master’s or equivalent programme)",
+     "ISCED11_8": "Doctoral or equivalent level"
+    },
+    "MEASURE": {
+     "ENRL": "Students enrolled",
+     "GRAD": "Graduates",
+     "NENT": "New entrants"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "GRADE": {
+     "_T": "Total"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "_T": "Total",
+     "MOB": "Mobile including homecoming nationals"
+    },
+    "UNIT_MEASURE": {
+     "PS": "Persons"
+    },
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
+  "mobile_counts": {
+   "id": "DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_RAW_MOB",
+   "version": "1.0",
+   "name": "Number of mobile students enrolled and graduated by country of origin",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_5T8": "Tertiary education",
+     "ISCED11_6": "Bachelor’s or equivalent level",
+     "ISCED11_7": "Master’s or equivalent level",
+     "ISCED11_8": "Doctoral or equivalent level"
+    },
+    "MEASURE": {
+     "ENRL": "Students enrolled",
+     "GRAD": "Graduates"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "GRADE": {
+     "_T": "Total"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "A2": "Northern America",
+     "A9": "Latin America and the Caribbean",
+     "E": "Europe",
+     "E_X": "Europe unspecified",
+     "F": "Africa",
+     "O": "Oceania",
+     "RUS": "Russia",
+     "S": "Asia",
+     "W": "World"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "MOB": "Mobile including homecoming nationals"
+    },
+    "UNIT_MEASURE": {
+     "PS": "Persons"
+    },
+    "SEX": {
+     "_T": "Total",
+     "F": "Female",
+     "M": "Male"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
   "exp_per_student": {
    "id": "DSD_EAG_UOE_FIN@DF_UOE_INDIC_FIN_PERSTUD",
    "version": "3.1",

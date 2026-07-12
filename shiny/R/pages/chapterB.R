@@ -74,10 +74,10 @@ local({
 
   ui <- function() {
     tagList(
-      panel("ch_b2_dist", "Distribution of VET students across education levels",
-        kicker = "VET Distribution",
-        note = "% of each country's VET students who are enrolled at the selected level",
-        source = paste0(SRC, " — vet_dist"), height = 1000,
+      panel("ch_b2_dist", "Students in vocational programmes by education level",
+        kicker = "VET Share",
+        note = "Share of students in vocational programmes within each level (%)",
+        source = paste0(SRC, " — derived from enrolment counts (enrol_counts)"), height = 1000,
         controls = tagList(
           pbtn_group("b2-dist-lev", list(
             c("ISCED11_35", "Upper secondary"),
@@ -104,15 +104,30 @@ local({
     )
   }
 
+  # True VET share WITHIN a level, derived from enrolment counts: ENRL(vocational
+  # level) / ENRL(parent level). (The vet_dist flow is a distribution of VET students
+  # ACROSS levels — not a within-level share — so it cannot answer this question.)
+  VET_PAIRS <- list(ISCED11_35 = "ISCED11_3", ISCED11_45 = "ISCED11_4",
+                    ISCED11_55 = "ISCED11_5")
+
   server <- function(input, output, session, rv) {
 
-    # vet_dist: EDUCATION_LEV + SEX toggled.
     output$ch_b2_dist <- renderChart({
       lev <- input[["b2-dist-lev"]] %||% "ISCED11_35"
       sex <- input[["b2-dist-sex"]] %||% "_T"
-      rows <- fetch_data("vet_dist", list(EDUCATION_LEV = lev, SEX = sex), start = "2015")
-      lat <- latest_by_area(rows)
-      items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
+      tot_lev <- VET_PAIRS[[lev]]
+      rows <- fetch_data("enrol_counts",
+        list(EDUCATION_LEV = c(lev, tot_lev), MEASURE = "ENRL", MOBILITY = "_T", SEX = sex),
+        start = "2015")
+      mv <- latest_by_area(rows[rows$EDUCATION_LEV == lev, , drop = FALSE])
+      mt <- latest_by_area(rows[rows$EDUCATION_LEV == tot_lev, , drop = FALSE])
+      codes <- intersect(mv$code, mt$code)
+      same_yr <- lba_years(mv, codes) == lba_years(mt, codes)   # ratio only within one year
+      value <- ifelse(same_yr, lba_pick(mv, codes) / lba_pick(mt, codes) * 100, NA_real_)
+      items <- data.frame(code = codes, value = value, year = lba_years(mv, codes),
+                          stringsAsFactors = FALSE)
+      items <- items[!is.na(items$value), , drop = FALSE]
+      if (!nrow(items)) stop("No enrolment counts available for this level.")
       barH(items, list(unit = "%", max = 100, decimals = 1), country = rv$country, country2 = rv$country2)
     })
 
@@ -165,9 +180,9 @@ local({
   ui <- function() {
     tagList(
       div(class = "panel-grid",
-        panel("ch_b3_entry", "First-time tertiary entry rates by country",
-          kicker = "Entry Rates",
-          note = "First-time new entrants as a share of the same-age population (%), bachelor's level",
+        panel("ch_b3_entry", "First-time tertiary entrants by level of entry",
+          kicker = "First-Time Entrants",
+          note = "% of first-time tertiary entrants who start at the selected level (a country's levels sum to 100)",
           source = paste0(SRC, " — first_time_tert"), height = 1000,
           controls = pbtn_group("b3-entry-lev", list(
             c("ISCED11_6", "Bachelor's level"),
@@ -259,10 +274,10 @@ local({
 
   PAGES[["B3"]] <<- list(
     title = "Tertiary Entry & Profile",
-    subtitle = paste("How many people enter tertiary education for the first time,",
-      "and what does the student body look like?",
-      "Explore entry rates, part-time participation, the public/private balance of institutions,",
-      "and the age at which students typically start tertiary education."),
+    subtitle = paste("Where do students enter tertiary education, and what does the",
+      "student body look like? Explore the level at which first-time entrants start,",
+      "part-time participation, the public/private balance of institutions,",
+      "and the age at which students typically begin."),
     ui = ui, server = server
   )
 })
@@ -443,12 +458,11 @@ local({
         kicker = "Origin of Mobile Students",
         note = "Top 10 countries of origin of mobile students enrolled at tertiary level (%)",
         source = paste0(SRC, " — mobile_origin"), height = 500),
-      panel("ch_b5_dest", "National footprint among international students abroad",
-        kicker = "Footprint Abroad",
-        note = paste("Where the highlight country's students make up the largest share of ALL",
-                     "international tertiary students in the host country (%) — a measure of",
-                     "visibility abroad, not of how many students go where"),
-        source = paste0(SRC, " — mobile_dest"), height = 500)
+      panel("ch_b5_dest", "Where students from the highlight country study abroad",
+        kicker = "Where Students Go Abroad",
+        note = paste("Top 10 destination countries — % of the highlight country's tertiary",
+                     "students abroad (among destinations reporting to the OECD)"),
+        source = paste0(SRC, " — derived from mobile_origin + enrolment counts"), height = 500)
     )
   }
 
@@ -483,17 +497,36 @@ local({
       barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
     })
 
-    # mobile_dest: REF_AREA = origin (highlight country); DESTINATION = host country;
-    # value = % of the HOST's international students who come from the highlight country
-    # (verified: DEU->AUT = 66.5). NOT a destination distribution — labelled accordingly.
-    # Restrict hosts to areas in the EAG catalogue: tiny systems (Cook Islands, Holy See)
-    # otherwise top the list on a handful of students; exclude the country itself.
+    # True destination distribution, DERIVED (no direct outbound-by-destination flow
+    # exists in the OECD education database): each reporting host's international-student
+    # count (enrol_counts, MOBILITY=MOB, tertiary leaf levels summed — the 5T8 aggregate
+    # is not reported for counts) x the share of them coming from the highlight country
+    # (mobile_origin) = that host's students from the country; normalised across hosts.
+    # Verified for DEU: AUT 29%, NLD 19%, CHE 9% — matches published figures.
+    TERT_LEAF <- c("ISCED11_5", "ISCED11_6", "ISCED11_7", "ISCED11_8")
     output$ch_b5_dest <- renderChart({
-      rows <- fetch_data("mobile_dest", list(), start = "2015")
-      rows <- rows[rows$REF_AREA == rv$country, , drop = FALSE]
-      hosts <- setdiff(names(AREA_NAMES), rv$country)
-      items <- top10_by_dim(rows, "DESTINATION", keep = hosts)
-      if (!nrow(items)) stop(paste("No data available for", area_label(rv$country)))
+      co <- rv$country
+      sh <- fetch_data("mobile_origin", list(), start = "2015")
+      sh <- sh[sh$ORIGIN == co & sh$REF_AREA != co & grepl("^[A-Z]{3}$", sh$REF_AREA), , drop = FALSE]
+      msh <- latest_by_area(sh)
+      ct <- fetch_data("enrol_counts",
+        list(EDUCATION_LEV = TERT_LEAF, MEASURE = "ENRL", MOBILITY = "MOB", SEX = "_T"),
+        start = "2015")
+      ct$.v <- val_col(ct)
+      ct <- ct[!is.na(ct$.v), , drop = FALSE]
+      agg <- stats::aggregate(.v ~ REF_AREA + TIME_PERIOD, ct, sum)
+      names(agg) <- c("REF_AREA", "TIME_PERIOD", "OBS_VALUE")
+      mct <- latest_by_area(agg)
+      hosts <- intersect(msh$code, mct$code)
+      cnt <- lba_pick(msh, hosts) / 100 * lba_pick(mct, hosts)
+      tot <- sum(cnt, na.rm = TRUE)
+      if (!length(hosts) || !is.finite(tot) || tot <= 0)
+        stop(paste("No destination data available for", area_label(co)))
+      items <- data.frame(code = hosts, value = cnt / tot * 100,
+                          year = lba_years(msh, hosts), stringsAsFactors = FALSE)
+      items <- items[!is.na(items$value) & items$value > 0, , drop = FALSE]
+      items <- items[order(-items$value), , drop = FALSE]
+      items <- items[seq_len(min(10, nrow(items))), , drop = FALSE]
       barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
     })
   }
@@ -502,9 +535,8 @@ local({
     title = "International Student Mobility",
     subtitle = paste("How mobile are tertiary students across borders?",
       "See which countries attract the most international students,",
-      "how many national students study abroad, where mobile students in the highlight",
-      "country come from, and where its students weigh most among international",
-      "enrolments abroad."),
+      "how many national students study abroad, where mobile students in",
+      "the highlight country come from, and where students from the highlight country go."),
     ui = ui, server = server
   )
 })

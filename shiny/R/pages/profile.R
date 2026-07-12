@@ -73,12 +73,27 @@ local({
       flow = "mobile_share",
       filters = list(EDUCATION_LEV = "ISCED11_6", MEASURE = "ENRL", SEX = "_T"),
       sentence = function(v, c) paste0(v, " of bachelor’s students come from abroad")),
-    list(id = "vet", label = "Work-based VET (upper secondary)",
+    list(id = "vet", label = "VET share, upper secondary",
       unit = "%", dec = 1, dir = "neutral", page = "B2",
-      noteUnit = "share of upper-sec VET students in combined school-and-work programmes",
-      flow = "vet_share",
-      filters = list(EDUCATION_LEV = "ISCED11_35SW", SEX = "_T"),
-      sentence = function(v, c) paste0(v, " of upper-secondary VET students combine school with work-based training"))
+      noteUnit = "% of upper-secondary students in vocational programmes",
+      # Derived: ENRL(vocational upper-sec) / ENRL(upper-sec), joined by area+year so
+      # ranks and sparklines work (no ready-made within-level VET-share flow exists).
+      fetch = function() {
+        rows <- fetch_data("enrol_counts",
+          list(EDUCATION_LEV = c("ISCED11_35", "ISCED11_3"), MEASURE = "ENRL",
+               MOBILITY = "_T", SEX = "_T"), start = "2005")
+        rows$.v <- val_col(rows)
+        voc <- rows[rows$EDUCATION_LEV == "ISCED11_35" & !is.na(rows$.v),
+                    c("REF_AREA", "TIME_PERIOD", ".v")]
+        tot <- rows[rows$EDUCATION_LEV == "ISCED11_3" & !is.na(rows$.v),
+                    c("REF_AREA", "TIME_PERIOD", ".v")]
+        names(voc)[3] <- "n_voc"; names(tot)[3] <- "n_tot"
+        m <- merge(voc, tot, by = c("REF_AREA", "TIME_PERIOD"))
+        m <- m[m$n_tot > 0, , drop = FALSE]
+        data.frame(REF_AREA = m$REF_AREA, TIME_PERIOD = m$TIME_PERIOD,
+                   OBS_VALUE = m$n_voc / m$n_tot * 100, stringsAsFactors = FALSE)
+      },
+      sentence = function(v, c) paste0(v, " of upper-secondary students are in vocational programmes"))
   )
 
   # ── ordinal suffix: 1st, 2nd, 3rd, 4th, 11th, 21st, … (standard rule; equivalent
@@ -489,7 +504,10 @@ local({
       co <- rv$country; cc <- rv$country2
       out <- list()
       for (ind in INDICATORS) {
-        rows <- tryCatch(fetch_data(ind$flow, ind$filters, start = "2005"), error = function(e) NULL)
+        rows <- tryCatch(
+          if (!is.null(ind$fetch)) ind$fetch()
+          else fetch_data(ind$flow, ind$filters, start = "2005"),
+          error = function(e) NULL)
         if (!is.null(rows) && nrow(rows)) {
           a <- tryCatch(analyse(rows, ind, co, cc), error = function(e) NULL)
           if (!is.null(a)) out[[length(out) + 1]] <- list(ind = ind, a = a)
