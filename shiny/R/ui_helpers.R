@@ -39,6 +39,9 @@ panel <- function(id, title, kicker = NULL, note = NULL, source = NULL,
     div(class = "panel-foot",
       div(class = "panel-src", if (!is.null(source)) paste0("Source: ", source) else ""),
       div(class = "panel-tools",
+        tags$button(class = "ptool ptool-info", `data-act` = "info",
+                    onclick = sprintf("Shiny.setInputValue('provenance_open','%s',{priority:'event'})", id),
+                    title = "Source, filters, data flags and raw data for this chart", "ⓘ Data"),
         tags$button(class = "ptool", `data-act` = "csv",
                     onclick = "eagPanelCsv(this)", title = "Download plotted data as CSV", "CSV"),
         tags$button(class = "ptool", `data-act` = "link",
@@ -80,7 +83,7 @@ page_header <- function(id, pg) {
   div(class = "page-hdr", style = paste0("--ch-color:", col),
     div(class = "ph-crumb", crumb),
     h1(class = "ph-title",
-       if (id != "overview" && id != "profile") span(class = "ph-code", id),
+       if (!is.null(ch)) span(class = "ph-code", id),   # chapter pages only get the code chip
        pg$title),
     if (!is.null(pg$subtitle)) p(class = "ph-sub", pg$subtitle)
   )
@@ -121,6 +124,9 @@ build_sidebar <- function() {
     div(class = "nav-item nav-overview", `data-page` = "profile",
         onclick = "eagGoPage('profile')",
         span(class = "nav-badge", style = "--ch-color:#E87722", HTML("&#9733;")), "Country Profile"),
+    div(class = "nav-item nav-overview", `data-page` = "about",
+        onclick = "eagGoPage('about')",
+        span(class = "nav-badge", style = "--ch-color:#6D6E71", "i"), "About & Methodology"),
     lapply(NAV, function(ch) {
       div(class = "nav-group", id = paste0("grp-", ch$id),
         div(class = "nav-chapter", `data-ch` = ch$id, onclick = "eagToggleChapter(this)",
@@ -150,6 +156,19 @@ renderChart <- function(expr) {
   q <- substitute(expr)
   penv <- parent.frame()
   echarts4r::renderEcharts4r({
+    # Collect the fetch_data() calls this render makes, keyed by the output's name,
+    # so the panel's "About this data" modal can show exactly what was queried.
+    .qcollect$active <- list()
+    on.exit({
+      out <- tryCatch(shiny::getCurrentOutputInfo()$name, error = function(e) NULL)
+      ses <- shiny::getDefaultReactiveDomain()
+      if (!is.null(out) && !is.null(ses)) {
+        qs <- .qcollect$active
+        qs <- qs[!duplicated(vapply(qs, function(x) x$url, character(1)))]
+        ses$userData$provenance[[out]] <- qs
+      }
+      .qcollect$active <- NULL
+    }, add = TRUE)
     tryCatch(eval(q, penv),
       error = function(e)
         shiny::validate(shiny::need(FALSE, paste0("⚠ ", conditionMessage(e)))))
@@ -174,4 +193,79 @@ renderPanelUI <- function(expr) {
     tryCatch(eval(q, penv),
       error = function(e) div(class = "err", paste0("⚠ ", conditionMessage(e))))
   })
+}
+
+# ── "About this data" (provenance) modal ─────────────────────────
+# Built from the queries recorded for one chart output (see renderChart / fetch_data).
+
+# Human-readable filter lines: "AGE: From 25 to 34 years (Y25T34)".
+.prov_filters <- function(q) {
+  f <- FLOWS[[q$flow]]
+  dims <- names(q$filters)
+  if (!length(dims)) return(tags$li("No additional filters — all available breakdowns included."))
+  lapply(dims, function(d) {
+    codes <- unlist(q$filters[[d]])
+    labs <- vapply(codes, function(cc) {
+      l <- f$codes[[d]][[cc]]
+      if (is.null(l)) cc else sprintf("%s (%s)", l, cc)
+    }, character(1))
+    tags$li(tags$b(d), ": ", paste(labs, collapse = "  +  "))
+  })
+}
+
+# Register the query's raw CSV for download; returns a session URL (or NULL — e.g.
+# testServer's mock session implements registerDataObj as a no-op).
+.prov_raw_url <- function(session, q) {
+  body <- tryCatch(.fetch_csv(q$url), error = function(e) NULL)
+  if (is.null(body) || !nzchar(body)) return(NULL)
+  fname <- sprintf("oecd-eag-%s-raw.csv", q$flow)
+  url <- tryCatch(
+    session$registerDataObj(
+      paste0("raw", substr(rlang::hash(q$url), 1, 10)), enc2utf8(body),
+      function(data, req) {
+        shiny::httpResponse(200, "text/csv; charset=utf-8", data,
+          headers = list("Content-Disposition" = paste0('attachment; filename="', fname, '"')))
+      }),
+    error = function(e) NULL)
+  if (is.character(url) && nzchar(url)) url else NULL
+}
+
+provenance_ui <- function(qs, session) {
+  if (is.null(qs) || !length(qs)) {
+    return(p(class = "pf-none",
+      "No query details recorded yet — open this after the chart has loaded."))
+  }
+  blocks <- lapply(qs, function(q) {
+    dx <- sprintf(
+      "https://data-explorer.oecd.org/vis?df[ds]=dsDisseminate&df[id]=%s&df[ag]=%s&df[vs]=%s",
+      utils::URLencode(q$id, reserved = TRUE), AGENCY, q$version)
+    raw <- .prov_raw_url(session, q)
+    div(class = "prov-block",
+      div(class = "prov-flow", q$name),
+      div(class = "prov-id", sprintf("%s (v%s) · dashboard key: %s", q$id, q$version, q$flow)),
+      tags$ul(class = "prov-filters", .prov_filters(q)),
+      div(class = "prov-meta",
+        sprintf("Years requested: %s–%s · rows returned: %s", q$start, q$end,
+                format(q$nrow, big.mark = ",")),
+        if (!is.null(q$years))
+          sprintf(" · reference years present: %s–%s", q$years[1], q$years[2])),
+      div(class = if (length(q$flags)) "prov-flags has-flags" else "prov-flags",
+        if (length(q$flags))
+          tagList(tags$b("Data flags: "), paste(q$flags, collapse = "; "))
+        else "Data flags: none — all observations are normal values."),
+      div(class = "prov-links",
+        if (!is.null(raw))
+          tags$a(class = "ptool", href = raw, download = NA, "↓ Underlying data (CSV)"),
+        tags$a(class = "ptool", href = dx, target = "_blank", rel = "noopener",
+               "Open in OECD Data Explorer ↗"))
+    )
+  })
+  tagList(
+    blocks,
+    p(class = "prov-note",
+      "Countries report in different years, so one chart can mix reference years — each ",
+      "bar's tooltip shows its year. Data are refreshed daily from the OECD SDMX API; ",
+      "values may differ from the printed Education at a Glance where the OECD has ",
+      "revised its data.")
+  )
 }

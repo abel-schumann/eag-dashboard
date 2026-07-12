@@ -57,6 +57,15 @@ function(input, output, session) {
     tagList(page_header(id, pg), pg$ui(), foot_nav(id))
   })
 
+  # ── "About this data": per-panel provenance modal (queries recorded by renderChart) ──
+  observeEvent(input$provenance_open, {
+    qs <- session$userData$provenance[[input$provenance_open]]
+    showModal(modalDialog(
+      title = "About this data",
+      provenance_ui(qs, session),
+      size = "l", easyClose = TRUE, footer = modalButton("Close")))
+  })
+
   # ── register every page's outputs once; only the visible page computes ──
   for (id in names(PAGES)) {
     pg <- PAGES[[id]]

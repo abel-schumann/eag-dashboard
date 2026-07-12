@@ -107,6 +107,26 @@ dir.create(SNAP_DIR, showWarnings = FALSE, recursive = TRUE)
   }
 }
 
+# ── query provenance collector ──
+# While a chart renders, renderChart() (R/ui_helpers.R) opens a collector; every
+# fetch_data() call then records what it fetched (flow, filters, years, data flags).
+# The result powers each panel's "About this data" modal and raw-CSV download.
+.qcollect <- new.env(parent = emptyenv())
+.qcollect$active <- NULL
+
+.describe_query <- function(flow_key, f, filters, start, end, url, rows) {
+  flags <- character(0)
+  if ("OBS_STATUS_LABEL" %in% names(rows)) {
+    lab <- rows$OBS_STATUS_LABEL
+    tab <- table(lab[nzchar(lab) & !(lab %in% c("Normal value", "Normal"))])
+    if (length(tab)) flags <- sprintf("%s (%s obs.)", names(tab), as.integer(tab))
+  }
+  yrs <- if (nrow(rows) && "TIME_PERIOD" %in% names(rows)) range(rows$TIME_PERIOD) else NULL
+  list(flow = flow_key, name = f$name, id = f$id, version = f$version,
+       filters = filters, start = start, end = end, url = url,
+       nrow = nrow(rows), years = yrs, flags = flags)
+}
+
 # fetch_data(flow_key, filters, start, end) -> data.frame of rows.
 # Columns are the CSV headers (REF_AREA, TIME_PERIOD, OBS_VALUE, plus <DIM>_LABEL).
 fetch_data <- function(flow_key, filters = list(), start = "2010", end = "2025") {
@@ -119,6 +139,10 @@ fetch_data <- function(flow_key, filters = list(), start = "2010", end = "2025")
   body <- .fetch_csv(url)
   rows <- parse_csv(body)
   message(sprintf("[sdmx] %s %d rows", flow_key, nrow(rows)))
+  if (!is.null(.qcollect$active)) {
+    .qcollect$active[[length(.qcollect$active) + 1]] <-
+      .describe_query(flow_key, f, filters, start, end, url, rows)
+  }
   rows
 }
 

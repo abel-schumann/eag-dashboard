@@ -121,6 +121,8 @@ local({
     list(
       v = v, year = year, v2 = v2, year2 = year2, oecd = oecd,
       n = n, rank = rank_of(v), rank2 = rank_of(v2), mean = mean_v, sd = sd_v, z = z,
+      vmin = if (n > 0) min(values) else NA_real_,
+      vmax = if (n > 0) max(values) else NA_real_,
       zByCountry = z_by_country,
       spark  = by_year(rows, co),
       spark2 = if (!is.null(cc)) by_year(rows, cc) else NULL
@@ -241,7 +243,10 @@ local({
     paste0('<ul class="pf-standout">', paste(lis, collapse = ""), '</ul>')
   }
 
-  similar_html <- function(results, co) {
+  # Nearest neighbours on the standardized indicator profile: codes of the 3 closest
+  # systems (character(0) when too little overlapping data). Shared by the peers panel,
+  # the brief's executive summary, and similar_html.
+  closest_peers <- function(results, co) {
     others <- character(0)
     for (r in results) others <- union(others, names(r$a$zByCountry))
     others <- setdiff(others, co)
@@ -258,9 +263,15 @@ local({
       }
       if (n >= 7) dists[[length(dists) + 1]] <- list(c = c, d = sqrt(sum_sq / n))
     }
-    if (length(dists) < 3) return('<p class="pf-none">Not enough overlapping data.</p>')
+    if (length(dists) < 3) return(character(0))
     top <- dists[order(vapply(dists, function(x) x$d, numeric(1)))][1:3]
-    names_html <- vapply(top, function(t) paste0("<strong>", area_label(t$c), "</strong>"), character(1))
+    vapply(top, function(t) t$c, character(1))
+  }
+
+  similar_html <- function(results, co) {
+    peers <- closest_peers(results, co)
+    if (!length(peers)) return('<p class="pf-none">Not enough overlapping data.</p>')
+    names_html <- vapply(peers, function(c) paste0("<strong>", area_label(c), "</strong>"), character(1))
     joined <- if (length(names_html) > 1) {
       paste0(paste(names_html[-length(names_html)], collapse = ", "), " and ", names_html[length(names_html)])
     } else names_html[1]
@@ -269,15 +280,109 @@ local({
       area_label(co), joined)
   }
 
+  # ── brief building blocks ──
+
+  # Executive summary: controlled-template prose (no free generation) synthesizing
+  # quartile counts, the strongest above/below-OECD standouts, the compare scorecard,
+  # and the nearest-neighbour systems.
+  exec_summary_html <- function(res, co, cc) {
+    c_lab <- area_label(co)
+    ranked <- Filter(function(r) !is.na(r$a$rank) && r$a$n >= 15, res)
+    n_ind <- length(ranked)
+    if (n_ind < 5) return("")
+    top_q <- sum(vapply(ranked, function(r) r$a$rank <= ceiling(r$a$n / 4), logical(1)))
+    bot_q <- sum(vapply(ranked, function(r) r$a$rank > r$a$n - ceiling(r$a$n / 4), logical(1)))
+    sentences <- sprintf(
+      "Across the %d headline indicators of <em>Education at a Glance</em> where %s reports comparable data, it places in the top quarter of OECD countries on %d and in the bottom quarter on %d.",
+      n_ind, c_lab, top_q, bot_q)
+
+    scored <- Filter(function(r) !is.na(r$a$z), ranked)
+    if (length(scored)) {
+      above <- Filter(function(r) r$a$z > 0, scored)
+      below <- Filter(function(r) r$a$z < 0, scored)
+      pick <- function(xs) if (length(xs)) xs[[order(-abs(vapply(xs, function(r) r$a$z, numeric(1))))[1]]] else NULL
+      hi <- pick(above); lo <- pick(below)
+      v_txt <- function(r) if (r$ind$unit == "USD") paste0(fmt(r$a$v, r$ind$dec), " USD")
+        else paste0(fmt(r$a$v, r$ind$dec), if (nzchar(r$ind$unit)) paste0(" ", r$ind$unit) else "")
+      if (!is.null(hi)) sentences <- c(sentences, sprintf(
+        "Its most distinctive result on the high side is <strong>%s</strong>: %s, %s the OECD average.",
+        tolower(hi$ind$label), hi$ind$sentence(v_txt(hi), c_lab),
+        if (abs(hi$a$z) > 1.6) "far above" else "well above"))
+      if (!is.null(lo)) sentences <- c(sentences, sprintf(
+        "The clearest outlier in the other direction is <strong>%s</strong>: %s, %s the OECD average.",
+        tolower(lo$ind$label), lo$ind$sentence(v_txt(lo), c_lab),
+        if (abs(lo$a$z) > 1.6) "far below" else "below"))
+    }
+
+    if (!is.null(cc)) {
+      duels <- Filter(function(r) r$ind$dir != "neutral" && !is.na(r$a$v) && !is.na(r$a$v2), res)
+      if (length(duels) >= 4) {
+        lead <- sum(vapply(duels, function(r)
+          if (r$ind$dir == "low") r$a$v < r$a$v2 else r$a$v > r$a$v2, logical(1)))
+        sentences <- c(sentences, sprintf(
+          "Compared directly with %s, %s shows the stronger result on %d of the %d indicators where both report data and a direction can be read.",
+          area_label(cc), c_lab, lead, length(duels)))
+      }
+    }
+
+    peers <- closest_peers(res, co)
+    if (length(peers)) {
+      pn <- vapply(peers, area_label, character(1))
+      sentences <- c(sentences, sprintf(
+        "Overall, the education systems most similar to %s on this profile are %s, %s and %s.",
+        c_lab, pn[1], pn[2], pn[3]))
+    }
+    paste0('<p class="b-exec">', paste(sentences, collapse = " "), "</p>")
+  }
+
+  # Report card: one row per indicator — the OECD min→max range as a track, the OECD
+  # mean as a tick, the country (orange) and compare country (teal) as dots. Position
+  # within the distribution is readable at a glance; pure inline SVG.
+  report_card_html <- function(res, co, cc) {
+    W <- 260; H <- 20
+    rows <- vapply(res, function(r) {
+      a <- r$a
+      if (is.na(a$vmin) || is.na(a$vmax) || a$n < 15) return("")
+      rng <- a$vmax - a$vmin; if (rng == 0) return("")
+      px <- function(x) round(6 + (x - a$vmin) / rng * (W - 12), 1)
+      dot <- function(v, col) if (is.na(v)) "" else
+        sprintf('<circle cx="%s" cy="%d" r="5" fill="%s"/>', px(v), H / 2, col)
+      tick <- if (is.na(a$mean)) "" else sprintf(
+        '<line x1="%s" y1="3" x2="%s" y2="%d" stroke="#003865" stroke-width="2"/>',
+        px(a$mean), px(a$mean), H - 3)
+      svg <- sprintf(
+        '<svg class="rc-svg" width="%d" height="%d" viewBox="0 0 %d %d"><line x1="6" y1="%d" x2="%d" y2="%d" stroke="#E1E5EA" stroke-width="4" stroke-linecap="round"/>%s%s%s</svg>',
+        W, H, W, H, H / 2, W - 6, H / 2, tick, dot(a$v2, "#00877A"), dot(a$v, "#E87722"))
+      val_txt <- if (r$ind$unit == "USD") fmt(a$v, r$ind$dec)
+        else paste0(fmt(a$v, r$ind$dec), if (nzchar(r$ind$unit)) paste0(" ", r$ind$unit) else "")
+      sprintf('<div class="rc-row"><span class="rc-label">%s</span>%s<span class="rc-val">%s</span></div>',
+              r$ind$label, svg, val_txt)
+    }, character(1))
+    rows <- rows[nzchar(rows)]
+    if (!length(rows)) return("")
+    legend <- paste0(
+      '<div class="rc-legend"><span><svg width="14" height="10"><circle cx="7" cy="5" r="5" fill="#E87722"/></svg> ',
+      area_label(co), "</span>",
+      if (!is.null(cc)) paste0('<span><svg width="14" height="10"><circle cx="7" cy="5" r="5" fill="#00877A"/></svg> ',
+                               area_label(cc), "</span>"),
+      '<span><svg width="14" height="10"><line x1="7" y1="0" x2="7" y2="10" stroke="#003865" stroke-width="2"/></svg> OECD average</span>',
+      '<span><svg width="30" height="10"><line x1="2" y1="5" x2="28" y2="5" stroke="#E1E5EA" stroke-width="4" stroke-linecap="round"/></svg> OECD range (min–max)</span></div>')
+    paste0(legend, '<div class="rc-grid">', paste(rows, collapse = ""), "</div>")
+  }
+
   # Self-contained HTML country brief (no external dependencies beyond an optional
-  # webfont): header + indicator cards + narrative + peers, styled with an inlined
-  # subset of the app's .pf-* CSS. Card onclick handlers are stripped — the brief is
-  # a document, not an app.
+  # webfont): header + executive summary + report card + indicator cards + narrative
+  # + peers, styled with an inlined subset of the app's .pf-* CSS. Card onclick
+  # handlers are stripped — the brief is a document, not an app.
   brief_html <- function(res, co, cc) {
     cards <- paste0(vapply(res, function(r) card(r$ind, r$a, co, cc), character(1)), collapse = "")
+    exec <- exec_summary_html(res, co, cc)
+    rcard <- report_card_html(res, co, cc)
     body <- paste0(
       '<header><div class="b-pub">Education at a Glance — Country Brief</div><h1>',
       area_label(co), if (!is.null(cc)) paste0(" <span class='b-vs'>compared with</span> ", area_label(cc)), '</h1></header>',
+      if (nzchar(exec)) paste0('<h2>Executive summary</h2>', exec),
+      if (nzchar(rcard)) paste0('<h2>Report card — position within the OECD range</h2>', rcard),
       '<h2>Headline indicators</h2><div class="pf-grid">', cards, '</div>',
       '<h2>What stands out</h2>', standout_html(res, co),
       '<h2>Closest education systems</h2>', similar_html(res, co),
@@ -311,7 +416,20 @@ local({
         .pf-golink{color:#0070CC;font-weight:600;font-size:12px;white-space:nowrap}
         .pf-similar{font-size:14px;line-height:1.6;margin:0 40px} .pf-none{color:#6D6E71;font-size:13px;margin:0 40px}
         footer{margin:34px 40px 0;padding-top:14px;border-top:1px solid #E1E5EA;font-size:11.5px;color:#8493A0}
-        @media print{.pf-grid{grid-template-columns:repeat(3,1fr)}}
+        .b-exec{font-size:14.5px;line-height:1.65;margin:0 40px;max-width:88ch}
+        .rc-legend{display:flex;gap:18px;flex-wrap:wrap;margin:0 40px 10px;font-size:11.5px;color:#45525E;align-items:center}
+        .rc-legend span{display:inline-flex;align-items:center;gap:5px}
+        .rc-grid{margin:0 40px;border:1px solid #E1E5EA;border-radius:6px;padding:6px 14px}
+        .rc-row{display:flex;align-items:center;gap:14px;padding:5px 0;border-bottom:1px solid #F0F2F5}
+        .rc-row:last-child{border-bottom:none}
+        .rc-label{flex:1;font-size:12.5px;color:#45525E;min-width:180px}
+        .rc-svg{flex-shrink:0}
+        .rc-val{width:90px;text-align:right;font-size:13px;font-weight:700;color:#003865;font-variant-numeric:tabular-nums}
+        @media print{
+          .pf-grid{grid-template-columns:repeat(3,1fr)}
+          h2{break-after:avoid} .pf-card,.rc-grid,.b-exec{break-inside:avoid}
+          header{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        }
       </style></head><body>', body, '</body></html>')
   }
 
