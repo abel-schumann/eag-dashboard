@@ -32,6 +32,12 @@ AVG_CODES  <- c("OECD", "EU25", "EU22", "G20")
 
 SRC <- "OECD Education at a Glance, OECD Data Explorer (live SDMX query)"
 
+# Cache-buster for www/ assets: browsers cache app.js/style.css across releases, which
+# left users running stale JS after updates. The mtime-derived version string changes
+# whenever either file changes, forcing a fresh fetch.
+ASSET_V <- format(max(file.mtime(file.path(APP_DIR, "www", c("app.js", "style.css")))),
+                  "%Y%m%d%H%M%S")
+
 # ── Chapter / page navigation map (titles here are canonical; mirrors js/app.js) ──
 NAV <- list(
   list(id = "A", label = "Education Outcomes & Earnings", color = "#0070CC", pages = list(

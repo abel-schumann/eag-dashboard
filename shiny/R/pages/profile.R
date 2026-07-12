@@ -379,7 +379,8 @@ local({
     exec <- exec_summary_html(res, co, cc)
     rcard <- report_card_html(res, co, cc)
     body <- paste0(
-      '<header><div class="b-pub">Education at a Glance — Country Brief</div><h1>',
+      '<header><div class="b-date">', format(Sys.Date(), "%d %B %Y"), '</div>',
+      '<div class="b-pub">Education at a Glance — Country Brief</div><h1>',
       area_label(co), if (!is.null(cc)) paste0(" <span class='b-vs'>compared with</span> ", area_label(cc)), '</h1></header>',
       if (nzchar(exec)) paste0('<h2>Executive summary</h2>', exec),
       if (nzchar(rcard)) paste0('<h2>Report card — position within the OECD range</h2>', rcard),
@@ -393,23 +394,27 @@ local({
       '<title>EAG Country Brief — ', area_label(co), '</title>',
       '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&display=swap">',
       '<style>
+        *{box-sizing:border-box}
         body{font-family:"Source Sans 3",system-ui,sans-serif;color:#1A2733;margin:0 auto;padding:0 0 40px;background:#fff;max-width:1000px}
-        header{background:#003865;color:#fff;padding:26px 40px;margin-bottom:26px}
+        header{background:#003865;color:#fff;padding:26px 40px;margin-bottom:26px;position:relative}
+        .b-date{position:absolute;top:28px;right:40px;font-size:11px;opacity:.7}
         .b-pub{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.75;margin-bottom:6px}
         h1{margin:0;font-size:28px} .b-vs{font-weight:400;font-size:17px;opacity:.75}
         h2{font-size:15px;color:#003865;text-transform:uppercase;letter-spacing:.06em;margin:28px 40px 12px}
         .pf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin:0 40px}
+        .pf-grid>.pf-card{min-width:0}
         .pf-card{border:1px solid #E1E5EA;border-radius:6px;padding:12px 14px 10px;display:flex;flex-direction:column;gap:4px;break-inside:avoid}
         .pf-label{font-size:11.5px;font-weight:700;color:#6D6E71;text-transform:uppercase;letter-spacing:.05em;line-height:1.3}
-        .pf-valrow{display:flex;align-items:baseline;gap:8px}
-        .pf-val{font-size:24px;font-weight:800;color:#003865;font-variant-numeric:tabular-nums}
+        .pf-valrow{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+        .pf-val{font-size:24px;font-weight:800;color:#003865;font-variant-numeric:tabular-nums;white-space:nowrap}
         .pf-year{font-size:11px;color:#8493A0}
         .pf-comparow{display:flex;gap:10px;font-size:12px;min-height:16px} .pf-oecd{color:#6D6E71}
         .pf-bottomrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
         .pf-rank{font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px;white-space:nowrap}
         .pf-rank-top{background:#E3F2EC;color:#00694A}.pf-rank-mid{background:#EEF1F4;color:#45525E}.pf-rank-bottom{background:#FBEAE5;color:#B7472A}
         .pf-nospark{color:#C6CDD4;font-size:12px} .pf-unitnote{font-size:10.5px;color:#8493A0}
-        .pf-duel{display:flex;flex-direction:column;gap:2px} .pf-duelrow{display:flex;align-items:baseline;gap:8px}
+        .pf-duel{display:flex;flex-direction:column;gap:2px}
+        .pf-duelrow{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
         .pf-duelname{font-size:12px;font-weight:600;min-width:72px;color:#45525E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .pf-duel .pf-val{font-size:19px} .pf-val-a{color:#E87722}.pf-val-b{color:#00877A}
         .pf-standout{margin:0 40px;padding-left:18px} .pf-standout li{font-size:13.5px;line-height:1.55;margin-bottom:10px}
@@ -426,7 +431,7 @@ local({
         .rc-svg{flex-shrink:0}
         .rc-val{width:90px;text-align:right;font-size:13px;font-weight:700;color:#003865;font-variant-numeric:tabular-nums}
         @media print{
-          .pf-grid{grid-template-columns:repeat(3,1fr)}
+          .pf-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
           h2{break-after:avoid} .pf-card,.rc-grid,.b-exec{break-inside:avoid}
           header{-webkit-print-color-adjust:exact;print-color-adjust:exact}
         }
@@ -443,8 +448,8 @@ local({
             h3(class = "panel-title", textOutput("pf_title", inline = TRUE)),
             div(class = "panel-note", "Click any card to open the full indicator page. Sparklines show the trend since 2005.")
           ),
-          downloadLink("pf_brief", "Download country brief", class = "pbtn pf-print"),
-          tags$button(class = "pbtn", onclick = "window.print()", "Print")
+          downloadLink("pf_brief", label = HTML("&#8595;&nbsp;Download country brief (PDF)"),
+                       class = "eag-dl")
         ),
         div(class = "panel-body",
           shinycssloaders::withSpinner(
@@ -565,8 +570,11 @@ local({
         write_utf8(html, tmp)
         b <- chromote::ChromoteSession$new()
         on.exit(try(b$close(), silent = TRUE), add = TRUE)
-        b$Page$navigate(paste0("file:///", gsub("\\\\", "/", tmp)))
-        b$Page$loadEventFired()
+        # Register the load listener BEFORE navigating: local file:// pages load faster
+        # than a navigate-then-listen sequence, and the missed event then times out.
+        p <- b$Page$loadEventFired(wait_ = FALSE)
+        b$Page$navigate(paste0("file:///", gsub("\\\\", "/", tmp)), wait_ = FALSE)
+        b$wait_for(p)
         Sys.sleep(1)                        # webfont settle; offline falls back to system font
         pdf <- b$Page$printToPDF(printBackground = TRUE,
                                  paperWidth = 8.27, paperHeight = 11.69,   # A4

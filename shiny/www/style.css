@@ -1073,3 +1073,21 @@ a.pbtn:hover { text-decoration: none; }
 
 /* About & Methodology sits below the chapter groups */
 .nav-about { border-top: 1px solid var(--border); margin-top: 4px; }
+
+/* Prominent download button (country brief) */
+a.eag-dl {
+  margin-left: auto;
+  flex-shrink: 0;
+  background: var(--bright);
+  color: #fff !important;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 5px;
+  text-decoration: none !important;
+  display: inline-flex;
+  align-items: center;
+  transition: background 0.12s;
+}
+a.eag-dl:hover { background: #005CA9; }
+@media print { a.eag-dl { display: none !important; } }

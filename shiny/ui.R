@@ -18,8 +18,8 @@ fluidPage(
     tags$link(rel = "preconnect", href = "https://fonts.gstatic.com", crossorigin = NA),
     tags$link(rel = "stylesheet",
       href = "https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;500;600;700;800&display=swap"),
-    tags$link(rel = "stylesheet", href = "style.css"),
-    tags$script(src = "app.js")
+    tags$link(rel = "stylesheet", href = paste0("style.css?v=", ASSET_V)),
+    tags$script(src = paste0("app.js?v=", ASSET_V))
   ),
 
   # ── Header ──

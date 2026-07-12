@@ -119,7 +119,9 @@ barH <- function(items, opts = list(), country = "DEU", country2 = NULL) {
              axisTick = list(show = FALSE), axisLine = list(show = FALSE)) |>
     e_x_axis(max = opts$max %||% NULL) |>
     e_tooltip(trigger = "item", confine = TRUE, formatter = .barh_formatter(unit, dec, yrs),
-              backgroundColor = "#14324E", textStyle = list(color = "#fff")) |>
+              backgroundColor = "#14324E", padding = 7,
+              textStyle = list(color = "#fff", fontSize = 12),
+              extraCssText = "max-width:320px;white-space:normal;") |>
     .style(unit) |>
     e_legend(show = FALSE)
 }
@@ -152,7 +154,9 @@ groupedH <- function(labels, series, opts = list(), country = "DEU", country2 = 
              axisTick = list(show = FALSE), axisLine = list(show = FALSE)) |>
     e_x_axis(max = opts$max %||% NULL) |>
     e_tooltip(trigger = "axis", confine = TRUE, formatter = .value_formatter(unit, 1, per_series = TRUE),
-              backgroundColor = "#14324E", textStyle = list(color = "#fff")) |>
+              backgroundColor = "#14324E", padding = 7,
+              textStyle = list(color = "#fff", fontSize = 12),
+              extraCssText = "max-width:320px;white-space:normal;") |>
     .style(unit) |>
     e_legend(show = TRUE, top = 4, right = 10)
 }
@@ -174,7 +178,9 @@ stackedH <- function(labels, series, opts = list(), country = "DEU", country2 = 
              axisTick = list(show = FALSE), axisLine = list(show = FALSE)) |>
     e_x_axis(max = opts$max %||% NULL) |>
     e_tooltip(trigger = "axis", confine = TRUE, formatter = .value_formatter(unit, 1, per_series = TRUE),
-              backgroundColor = "#14324E", textStyle = list(color = "#fff")) |>
+              backgroundColor = "#14324E", padding = 7,
+              textStyle = list(color = "#fff", fontSize = 12),
+              extraCssText = "max-width:320px;white-space:normal;") |>
     .style(unit) |>
     e_legend(show = TRUE, top = 4, right = 10)
 }
@@ -197,7 +203,9 @@ lineChart <- function(labels, series, opts = list()) {
     e_x_axis(axisLabel = list(color = AXIS_COLOR, fontSize = 11.5),
              axisLine = list(lineStyle = list(color = "#E1E5EA"))) |>
     e_tooltip(trigger = "axis", confine = TRUE, formatter = .value_formatter(unit, 1, per_series = TRUE),
-              backgroundColor = "#14324E", textStyle = list(color = "#fff")) |>
+              backgroundColor = "#14324E", padding = 7,
+              textStyle = list(color = "#fff", fontSize = 12),
+              extraCssText = "max-width:320px;white-space:normal;") |>
     e_grid(left = 55, right = 30, top = 34, bottom = 30) |>
     e_text_style(fontFamily = "Source Sans 3, sans-serif") |>
     e_legend(show = TRUE, top = 4, right = 10)
