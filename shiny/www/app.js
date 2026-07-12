@@ -38,33 +38,68 @@ function eagFilterNav(q) {
   });
 }
 
-// Download the plotted data of the panel's chart as CSV (parity with the JS edition's
-// per-panel CSV: what's on screen, labels x series). Reads the live echarts option.
-function eagPanelCsv(btn) {
-  const el = btn.closest('.panel').querySelector('.echarts4r');
+// Build a CSV of the plotted data from a chart's live echarts option. echarts4r emits
+// data points as {value: ["39.6","Germany"]} — value/category pairs of STRINGS — so:
+// unwrap .value, drop the element equal to the category, Number() the rest.
+function eagBuildCsv(el) {
   const inst = el && window.echarts && echarts.getInstanceByDom(el);
-  if (!inst) return;
+  if (!inst) return null;
   const opt = inst.getOption();
   const xa = (opt.xAxis && opt.xAxis[0]) || {};
   const ya = (opt.yAxis && opt.yAxis[0]) || {};
-  const cats = (ya.type === 'category' ? ya.data : xa.data) || [];
+  const flipped = ya.type === 'category';
+  const cats = (flipped ? ya.data : xa.data) || [];
   const series = (opt.series || []).filter(s => s.type === 'bar' || s.type === 'line');
-  const num = v => {
-    if (v && typeof v === 'object' && 'value' in v) v = v.value;
-    if (Array.isArray(v)) v = v.find(x => typeof x === 'number');
-    return (v == null || isNaN(v)) ? '' : v;
+  if (!cats.length || !series.length) return null;
+  // Each data item embeds its own category ({value: [v, cat]}), so read label AND
+  // value from the item itself — immune to axis/index misalignment.
+  const catSet = new Set(cats.map(String));
+  const pick = (item, i) => {
+    let v = item;
+    if (v && typeof v === 'object' && !Array.isArray(v) && 'value' in v) v = v.value;
+    let cat = cats[i];
+    if (Array.isArray(v)) {
+      const embedded = v.find(x => catSet.has(String(x)));
+      if (embedded != null) cat = embedded;
+      const cand = v.filter(x => x != null && x !== '' && String(x) !== String(cat) && isFinite(Number(x)));
+      v = cand.length ? cand[cand.length - 1] : null;
+    }
+    const n = Number(v);
+    return { cat: String(cat), val: (v == null || v === '' || isNaN(n)) ? '' : n };
   };
   const esc = s => '"' + String(s).replace(/"/g, '""') + '"';
+  let idx = cats.map((c, i) => i);
+  if (flipped) idx = idx.reverse();          // horizontal bars render bottom-up; export top-down
   const lines = [['label', ...series.map(s => esc(s.name || 'value'))].join(',')];
-  cats.forEach((c, i) => {
-    lines.push([esc(c), ...series.map(s => num((s.data || [])[i]))].join(','));
+  idx.forEach(i => {
+    const first = pick((series[0].data || [])[i], i);
+    lines.push([esc(first.cat), ...series.map(s => pick((s.data || [])[i], i).val)].join(','));
   });
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+  return lines.join('\n');
+}
+
+// Download the plotted data of the panel's chart as CSV.
+function eagPanelCsv(btn) {
+  const el = btn.closest('.panel').querySelector('.echarts4r');
+  const csv = eagBuildCsv(el);
+  if (!csv) return;
+  const blob = new Blob([csv], { type: 'text/csv' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'oecd-eag-' + ((el.id || 'chart').replace(/^ch_/, '')) + '.csv';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+// Download the chart as a PNG (white background, 2x resolution).
+function eagPanelPng(btn) {
+  const el = btn.closest('.panel').querySelector('.echarts4r');
+  const inst = el && window.echarts && echarts.getInstanceByDom(el);
+  if (!inst) return;
+  const a = document.createElement('a');
+  a.href = inst.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' });
+  a.download = 'oecd-eag-' + ((el.id || 'chart').replace(/^ch_/, '')) + '.png';
+  a.click();
 }
 
 function eagCopyLink(btn) {

@@ -45,3 +45,13 @@ sh <- stackedH(c("Germany","France"),
 cat("  series:", length(sh$x$opts$series),
     " stacks:", paste(unique(sapply(sh$x$opts$series, function(s) s$stack)), collapse=","), "\n")
 cat("DONE\n")
+
+cat("\n== REGRESSION: grouped/stacked label-value pairing ==\n")
+# .wide must reverse labels AND data together; reversing only labels silently pairs
+# every value with the mirror-image category (bug found via CSV export 2026-07-12).
+gp <- stackedH(c("TOP","BOTTOM"), list(list(label="S", data=c(111, 222), color="#111")), list())
+it <- gp$x$opts$series[[1]]$data
+pair <- vapply(it, function(d) paste(unlist(d$value), collapse="="), character(1))
+cat("  pairs:", paste(pair, collapse=" | "), "\n")
+stopifnot(any(grepl("111=TOP|TOP=111", pair)), any(grepl("222=BOTTOM|BOTTOM=222", pair)))
+cat("  PAIRING OK\n")

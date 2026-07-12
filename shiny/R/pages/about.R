@@ -24,7 +24,7 @@ local({
         p("The dashboard serves data from a local snapshot that is ", tags$b("refreshed daily"),
           " from the OECD API. Because the OECD revises its database continuously, values here can
            differ from the printed EAG edition — where they do, this site reflects the newer data."),
-        p("Each chart panel's ", tags$b("ⓘ Data"), " button shows exactly which dataset and filter
+        p("Each chart panel's ", tags$b("ⓘ Source"), " button shows exactly which dataset and filter
            selections produced that chart, any quality flags the OECD attaches to the observations
            (breaks in series, estimates, provisional values), and links to the same dataset in the
            OECD Data Explorer — alongside a download of the underlying rows.")),
@@ -45,16 +45,15 @@ local({
 
       about_panel("Reuse", "Downloads, links and citation",
         tags$ul(class = "about-list",
-          tags$li(tags$b("Charts: "), "every panel exports the plotted values (CSV button), the
-            image (chart toolbox), and the raw underlying rows (ⓘ Data)."),
-          tags$li(tags$b("Country brief: "), "the Country Profile page downloads a self-contained
-            report — executive summary, report card, indicator cards and narrative — that prints
-            cleanly to PDF."),
+          tags$li(tags$b("Charts: "), "every panel exports the image (PNG button), the plotted
+            values (CSV button), and the raw underlying rows (ⓘ Source)."),
+          tags$li(tags$b("Country brief: "), "the Country Profile page downloads a PDF report —
+            executive summary, report card, indicator cards and narrative."),
           tags$li(tags$b("Links are views: "), "the URL always encodes the current page and country
             selection, so any view can be bookmarked or shared as seen."),
           tags$li(tags$b("Citing: "), "cite the underlying data as “OECD Data Explorer,
             https://data-explorer.oecd.org (agency OECD.EDU.IMEP)” with the dataset named in the
-            panel's ⓘ Data view; cite the publication as OECD, ", tags$em("Education at a Glance"),
+            panel's ⓘ Source view; cite the publication as OECD, ", tags$em("Education at a Glance"),
             " (annual). This dashboard is an unofficial companion and should not be cited as an
             OECD source.")),
         p(class = "about-foot",

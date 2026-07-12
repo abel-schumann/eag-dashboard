@@ -393,7 +393,7 @@ local({
       '<title>EAG Country Brief — ', area_label(co), '</title>',
       '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&display=swap">',
       '<style>
-        body{font-family:"Source Sans 3",system-ui,sans-serif;color:#1A2733;margin:0;padding:0 0 40px;background:#fff}
+        body{font-family:"Source Sans 3",system-ui,sans-serif;color:#1A2733;margin:0 auto;padding:0 0 40px;background:#fff;max-width:1000px}
         header{background:#003865;color:#fff;padding:26px 40px;margin-bottom:26px}
         .b-pub{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.75;margin-bottom:6px}
         h1{margin:0;font-size:28px} .b-vs{font-weight:400;font-size:17px;opacity:.75}
@@ -533,16 +533,46 @@ local({
       HTML(similar_html(res, rv$country))
     })
 
-    # Self-contained HTML country brief (openable anywhere, prints cleanly to PDF).
+    # Country brief download: rendered to PDF via headless Chrome (chromote). Falls
+    # back to the self-contained HTML when no Chrome is available on the server.
+    # (options(eag.brief_html = TRUE) forces the HTML path — used by tests.)
+    brief_pdf_ok <- local({
+      ok <- NULL
+      function() {
+        if (isTRUE(getOption("eag.brief_html"))) return(FALSE)
+        if (is.null(ok)) ok <<- requireNamespace("chromote", quietly = TRUE) &&
+            !is.null(tryCatch(chromote::find_chrome(), error = function(e) NULL))
+        ok
+      }
+    })
+
+    write_utf8 <- function(text, path) {
+      con <- base::file(path, open = "w", encoding = "UTF-8")
+      on.exit(close(con))
+      writeLines(text, con)
+    }
+
     output$pf_brief <- downloadHandler(
       filename = function() {
         paste0("eag-country-brief-", tolower(rv$country),
-               if (!is.null(rv$country2)) paste0("-vs-", tolower(rv$country2)), ".html")
+               if (!is.null(rv$country2)) paste0("-vs-", tolower(rv$country2)),
+               if (brief_pdf_ok()) ".pdf" else ".html")
       },
       content = function(file) {
-        con <- file(file, open = "w", encoding = "UTF-8")
-        on.exit(close(con))
-        writeLines(brief_html(results(), rv$country, rv$country2), con)
+        html <- brief_html(results(), rv$country, rv$country2)
+        if (!brief_pdf_ok()) return(write_utf8(html, file))
+        tmp <- tempfile(fileext = ".html")
+        write_utf8(html, tmp)
+        b <- chromote::ChromoteSession$new()
+        on.exit(try(b$close(), silent = TRUE), add = TRUE)
+        b$Page$navigate(paste0("file:///", gsub("\\\\", "/", tmp)))
+        b$Page$loadEventFired()
+        Sys.sleep(1)                        # webfont settle; offline falls back to system font
+        pdf <- b$Page$printToPDF(printBackground = TRUE,
+                                 paperWidth = 8.27, paperHeight = 11.69,   # A4
+                                 marginTop = 0, marginBottom = 0,
+                                 marginLeft = 0, marginRight = 0)
+        writeBin(jsonlite::base64_dec(pdf$data), file)
       }
     )
   }

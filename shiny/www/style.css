@@ -1070,3 +1070,6 @@ a.pbtn:hover { text-decoration: none; }
 .about-body a { color: var(--bright); text-decoration: none; }
 .about-body a:hover { text-decoration: underline; }
 .about-body code { background: #EEF1F4; border-radius: 3px; padding: 1px 5px; font-size: 12.5px; }
+
+/* About & Methodology sits below the chapter groups */
+.nav-about { border-top: 1px solid var(--border); margin-top: 4px; }

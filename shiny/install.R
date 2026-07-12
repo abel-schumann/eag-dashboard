@@ -6,7 +6,8 @@ pkgs <- c(
   "echarts4r",        # interactive charts (bar / stacked / grouped / line)
   "jsonlite",         # read the generated catalog.json
   "httr2",            # SDMX API requests
-  "shinycssloaders"   # per-panel loading spinners
+  "shinycssloaders",  # per-panel loading spinners
+  "chromote"          # PDF country briefs via headless Chrome (falls back to HTML without it)
 )
 have <- rownames(installed.packages())
 need <- setdiff(pkgs, have)

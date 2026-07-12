@@ -43,15 +43,16 @@ docker exec <container> Rscript /srv/shiny-server/tools/build_snapshot.R   # pre
 ## Features beyond the JS edition
 
 - **Offline-first snapshot** (above) — instant pages, no rate-limit failures.
-- **Provenance per panel ("ⓘ Data")** — every chart discloses the exact dataset and
+- **Provenance per panel ("ⓘ Source")** — every chart discloses the exact dataset and
   filter selections behind it, the OECD's observation-quality flags (breaks in series,
   estimates, missing values), reference-year ranges, a raw-data (CSV) download of the
   underlying rows, and a link to the same dataset in the OECD Data Explorer.
-- **Downloadable country brief** — the Country Profile page exports a self-contained,
-  print-ready report: auto-written executive summary, a report card placing the country
-  within the OECD min–max range on every indicator, cards, narrative and peers.
+- **PDF country brief** — the Country Profile page exports a PDF report (headless-Chrome
+  rendered; HTML fallback without Chrome): auto-written executive summary, a report card
+  placing the country within the OECD min–max range on every indicator, cards, narrative
+  and peers.
 - **About & Methodology page** — provenance, chart-reading guidance, reuse & citation.
-- **Per-panel CSV** of the plotted data + PNG/data-view via each chart's toolbox.
+- **Per-panel PNG + CSV** of the chart and its plotted data.
 - Event markers (2008 crisis / COVID-19) on time-series charts, per-bar reference years
   in tooltips, geolocated default country — at parity with the JS edition.
 

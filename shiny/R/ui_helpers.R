@@ -41,7 +41,9 @@ panel <- function(id, title, kicker = NULL, note = NULL, source = NULL,
       div(class = "panel-tools",
         tags$button(class = "ptool ptool-info", `data-act` = "info",
                     onclick = sprintf("Shiny.setInputValue('provenance_open','%s',{priority:'event'})", id),
-                    title = "Source, filters, data flags and raw data for this chart", "ⓘ Data"),
+                    title = "Source, filters, data flags and raw data for this chart", "ⓘ Source"),
+        tags$button(class = "ptool", `data-act` = "png",
+                    onclick = "eagPanelPng(this)", title = "Download chart as PNG", "PNG"),
         tags$button(class = "ptool", `data-act` = "csv",
                     onclick = "eagPanelCsv(this)", title = "Download plotted data as CSV", "CSV"),
         tags$button(class = "ptool", `data-act` = "link",
@@ -124,9 +126,6 @@ build_sidebar <- function() {
     div(class = "nav-item nav-overview", `data-page` = "profile",
         onclick = "eagGoPage('profile')",
         span(class = "nav-badge", style = "--ch-color:#E87722", HTML("&#9733;")), "Country Profile"),
-    div(class = "nav-item nav-overview", `data-page` = "about",
-        onclick = "eagGoPage('about')",
-        span(class = "nav-badge", style = "--ch-color:#6D6E71", "i"), "About & Methodology"),
     lapply(NAV, function(ch) {
       div(class = "nav-group", id = paste0("grp-", ch$id),
         div(class = "nav-chapter", `data-ch` = ch$id, onclick = "eagToggleChapter(this)",
@@ -140,6 +139,9 @@ build_sidebar <- function() {
                 span(class = "nav-code", p$id), p$title)))
       )
     }),
+    div(class = "nav-item nav-overview nav-about", `data-page` = "about",
+        onclick = "eagGoPage('about')",
+        span(class = "nav-badge", style = "--ch-color:#6D6E71", "i"), "About & Methodology"),
     div(class = "nav-note",
         "Private preview — an unofficial companion to Education at a Glance.")
   )

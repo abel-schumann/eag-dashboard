@@ -45,21 +45,29 @@ bar_color <- function(code, country, country2, default = BAR_COLOR) {
 # Event markers drawn on time-series charts (year -> label), mirrors js/charts.js.
 EVENT_YEARS <- c("2008" = "Financial crisis", "2020" = "COVID-19")
 
-# echarts data points can be scalars or [category, value] arrays depending on how the
-# series was built — pick the numeric element either way.
-.JS_NUMVAL <- "function(val){return Array.isArray(val)?val.find(function(x){return typeof x==='number';}):val;}"
+# Extract the numeric value from an echarts tooltip param. echarts4r emits data points
+# as {value: ["39.6","Germany"], ...} — the value/category pair is an array of STRINGS
+# (verified) — so: unwrap .value, drop the element that equals the category label, and
+# Number() what remains. Takes the whole param object (needs .name/.axisValueLabel).
+.JS_NUM <- paste0(
+  "function(p){var v=p.value;",
+  "if(v&&typeof v==='object'&&!Array.isArray(v)&&('value' in v))v=v.value;",
+  "if(Array.isArray(v)){var cat=String(p.name!=null&&p.name!==''?p.name:(p.axisValueLabel||''));",
+  "var cand=v.filter(function(x){return x!=null&&x!==''&&String(x)!==cat&&isFinite(Number(x));});",
+  "v=cand.length?cand[cand.length-1]:null;}",
+  "var n=Number(v);return(v==null||v===''||isNaN(n))?null:n;}")
 
 # Shared tooltip value formatter (JS): "12,345.7 unit".
 .value_formatter <- function(unit = "", dec = 1, per_series = FALSE) {
   u <- if (nzchar(unit)) paste0(" ", unit) else ""
   if (per_series) {
     htmlwidgets::JS(sprintf(
-      "function(p){var num=%s;var s='';p.forEach(function(d){var raw=num(d.value);var v=(raw==null||isNaN(raw))?'\\u2014':Number(raw).toLocaleString('en',{minimumFractionDigits:%d,maximumFractionDigits:%d});s+='<div>'+d.marker+' '+d.seriesName+': <b>'+v+'%s</b></div>';});return '<b>'+p[0].axisValueLabel+'</b>'+s;}",
-      .JS_NUMVAL, dec, dec, u))
+      "function(p){var num=%s;var s='';p.forEach(function(d){var raw=num(d);var v=(raw==null)?'\\u2014':raw.toLocaleString('en',{minimumFractionDigits:%d,maximumFractionDigits:%d});s+='<div>'+d.marker+' '+d.seriesName+': <b>'+v+'%s</b></div>';});return '<b>'+p[0].axisValueLabel+'</b>'+s;}",
+      .JS_NUM, dec, dec, u))
   } else {
     htmlwidgets::JS(sprintf(
-      "function(p){var num=%s;var raw=num(p.value);var v=(raw==null||isNaN(raw))?'\\u2014':Number(raw).toLocaleString('en',{minimumFractionDigits:%d,maximumFractionDigits:%d});return '<b>'+p.name+'</b><br/>'+v+'%s';}",
-      .JS_NUMVAL, dec, dec, u))
+      "function(p){var num=%s;var raw=num(p);var v=(raw==null)?'\\u2014':raw.toLocaleString('en',{minimumFractionDigits:%d,maximumFractionDigits:%d});return '<b>'+p.name+'</b><br/>'+v+'%s';}",
+      .JS_NUM, dec, dec, u))
   }
 }
 
@@ -69,24 +77,19 @@ EVENT_YEARS <- c("2008" = "Financial crisis", "2020" = "COVID-19")
   u <- if (nzchar(unit)) paste0(" ", unit) else ""
   years <- as.character(years); years[is.na(years)] <- ""
   htmlwidgets::JS(sprintf(
-    "function(p){var num=%s;var yrs=%s;var raw=num(p.value);var v=(raw==null||isNaN(raw))?'\\u2014':Number(raw).toLocaleString('en',{minimumFractionDigits:%d,maximumFractionDigits:%d});var y=yrs[p.dataIndex]||'';return '<b>'+p.name+'</b><br/>'+v+'%s'+(y?' ('+y+')':'');}",
-    .JS_NUMVAL, jsonlite::toJSON(years), dec, dec, u))
+    "function(p){var num=%s;var yrs=%s;var raw=num(p);var v=(raw==null)?'\\u2014':raw.toLocaleString('en',{minimumFractionDigits:%d,maximumFractionDigits:%d});var y=yrs[p.dataIndex]||'';return '<b>'+p.name+'</b><br/>'+v+'%s'+(y?' ('+y+')':'');}",
+    .JS_NUM, jsonlite::toJSON(years), dec, dec, u))
 }
 
-# Common echarts styling: axis colors, grid, font, toolbox (PNG + data view = CSV-ish).
-.style <- function(e, unit = "", x_axis = TRUE, toolbox = TRUE) {
-  e <- e |>
+# Common echarts styling: axis colors, grid, font. (PNG/CSV exports live in the panel
+# footer buttons, not the chart toolbox.)
+.style <- function(e, unit = "", x_axis = TRUE) {
+  e |>
     e_grid(left = 150, right = 30, top = 34, bottom = 30) |>
     e_x_axis(axisLabel = list(color = AXIS_COLOR, fontSize = 11.5),
              axisLine = list(lineStyle = list(color = "#E1E5EA")),
              splitLine = list(lineStyle = list(color = "#EEF1F4"))) |>
     e_text_style(fontFamily = "Source Sans 3, sans-serif")
-  if (toolbox) {
-    e <- e |> e_toolbox_feature(feature = "saveAsImage",
-                                title = "PNG", name = "oecd-eag-chart") |>
-      e_toolbox_feature(feature = "dataView", title = "Data", readOnly = TRUE, lang = list("Data", "Close"))
-  }
-  e
 }
 
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0) b else a
@@ -115,16 +118,19 @@ barH <- function(items, opts = list(), country = "DEU", country2 = NULL) {
     e_y_axis(axisLabel = list(color = .axislabel_color(hl, cmp), fontSize = 11.5),
              axisTick = list(show = FALSE), axisLine = list(show = FALSE)) |>
     e_x_axis(max = opts$max %||% NULL) |>
-    e_tooltip(trigger = "item", formatter = .barh_formatter(unit, dec, yrs),
+    e_tooltip(trigger = "item", confine = TRUE, formatter = .barh_formatter(unit, dec, yrs),
               backgroundColor = "#14324E", textStyle = list(color = "#fff")) |>
     .style(unit) |>
     e_legend(show = FALSE)
 }
 
 # ── build a wide df(cat, s1, s2, ...) from labels + list(series) ──
+# Reverses BOTH labels and data (echarts' category axis runs bottom->top, so the first
+# label must land at the top). Reversing only the labels — as an earlier version did —
+# silently pairs every value with the mirror-image category.
 .wide <- function(labels, series) {
-  df <- data.frame(cat = labels, stringsAsFactors = FALSE, check.names = FALSE)
-  for (s in series) df[[s$label]] <- s$data
+  df <- data.frame(cat = rev(labels), stringsAsFactors = FALSE, check.names = FALSE)
+  for (s in series) df[[s$label]] <- rev(s$data)
   df
 }
 
@@ -133,7 +139,7 @@ barH <- function(items, opts = list(), country = "DEU", country2 = NULL) {
 groupedH <- function(labels, series, opts = list(), country = "DEU", country2 = NULL) {
   unit <- opts$unit %||% ""
   if (!length(labels)) return(e_charts() |> e_title("No data", left = "center"))
-  df <- .wide(rev(labels), series)          # reverse: first label on top after flip
+  df <- .wide(labels, series)               # .wide reverses labels AND data together
   df$cat <- factor(df$cat, levels = unique(df$cat))
   cols <- vapply(series, function(s) s$color %||% PALETTE[1], character(1))
   hl  <- area_label(country); cmp <- if (!is.null(country2)) area_label(country2) else NULL
@@ -145,7 +151,7 @@ groupedH <- function(labels, series, opts = list(), country = "DEU", country2 = 
     e_y_axis(axisLabel = list(color = .axislabel_color(hl, cmp), fontSize = 11.5),
              axisTick = list(show = FALSE), axisLine = list(show = FALSE)) |>
     e_x_axis(max = opts$max %||% NULL) |>
-    e_tooltip(trigger = "axis", formatter = .value_formatter(unit, 1, per_series = TRUE),
+    e_tooltip(trigger = "axis", confine = TRUE, formatter = .value_formatter(unit, 1, per_series = TRUE),
               backgroundColor = "#14324E", textStyle = list(color = "#fff")) |>
     .style(unit) |>
     e_legend(show = TRUE, top = 4, right = 10)
@@ -155,7 +161,7 @@ groupedH <- function(labels, series, opts = list(), country = "DEU", country2 = 
 stackedH <- function(labels, series, opts = list(), country = "DEU", country2 = NULL) {
   unit <- opts$unit %||% ""
   if (!length(labels)) return(e_charts() |> e_title("No data", left = "center"))
-  df <- .wide(rev(labels), series)
+  df <- .wide(labels, series)               # .wide reverses labels AND data together
   df$cat <- factor(df$cat, levels = unique(df$cat))
   cols <- vapply(series, function(s) s$color %||% PALETTE[1], character(1))
   hl  <- area_label(country); cmp <- if (!is.null(country2)) area_label(country2) else NULL
@@ -167,7 +173,7 @@ stackedH <- function(labels, series, opts = list(), country = "DEU", country2 = 
     e_y_axis(axisLabel = list(color = .axislabel_color(hl, cmp), fontSize = 11.5),
              axisTick = list(show = FALSE), axisLine = list(show = FALSE)) |>
     e_x_axis(max = opts$max %||% NULL) |>
-    e_tooltip(trigger = "axis", formatter = .value_formatter(unit, 1, per_series = TRUE),
+    e_tooltip(trigger = "axis", confine = TRUE, formatter = .value_formatter(unit, 1, per_series = TRUE),
               backgroundColor = "#14324E", textStyle = list(color = "#fff")) |>
     .style(unit) |>
     e_legend(show = TRUE, top = 4, right = 10)
@@ -190,11 +196,10 @@ lineChart <- function(labels, series, opts = list()) {
              splitLine = list(lineStyle = list(color = "#EEF1F4"))) |>
     e_x_axis(axisLabel = list(color = AXIS_COLOR, fontSize = 11.5),
              axisLine = list(lineStyle = list(color = "#E1E5EA"))) |>
-    e_tooltip(trigger = "axis", formatter = .value_formatter(unit, 1, per_series = TRUE),
+    e_tooltip(trigger = "axis", confine = TRUE, formatter = .value_formatter(unit, 1, per_series = TRUE),
               backgroundColor = "#14324E", textStyle = list(color = "#fff")) |>
     e_grid(left = 55, right = 30, top = 34, bottom = 30) |>
     e_text_style(fontFamily = "Source Sans 3, sans-serif") |>
-    e_toolbox_feature(feature = "saveAsImage", title = "PNG", name = "oecd-eag-chart") |>
     e_legend(show = TRUE, top = 4, right = 10)
   # Event markers: dashed vertical line + small label at 2008 / 2020 when in range.
   # Repeated e_mark_line calls merge into ONE markLine (data appends, top-level options

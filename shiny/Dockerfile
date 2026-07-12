@@ -9,14 +9,15 @@
 # preconfigured Posit Package Manager, so the build is fast (no compilation).
 FROM rocker/shiny:4.4.2
 
-# System libraries for httr2/curl TLS (present in most rocker images; make sure).
+# System libraries for httr2/curl TLS + Chromium for the PDF country briefs.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      libcurl4-openssl-dev libssl-dev && \
+      libcurl4-openssl-dev libssl-dev chromium && \
     rm -rf /var/lib/apt/lists/*
+ENV CHROMOTE_CHROME=/usr/bin/chromium
 
 # R packages the app needs (shiny is already in the base image).
 RUN install2.r --error --skipinstalled \
-      echarts4r jsonlite httr2 shinycssloaders
+      echarts4r jsonlite httr2 shinycssloaders chromote
 
 # Serve this single app at the server root (see shiny-server.conf).
 COPY shiny-server.conf /etc/shiny-server/shiny-server.conf

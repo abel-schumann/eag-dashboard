@@ -24,7 +24,8 @@ testServer(wrapA1, {
   chk("modal has raw CSV download", grepl("session/", html) && grepl("Underlying data", html))
 })
 
-cat("== country brief 2.0 (real download handler) ==\n")
+cat("== country brief 2.0 (real download handler, forced HTML for content checks) ==\n")
+options(eag.brief_html = TRUE)
 rv2 <- reactiveValues(country = "DEU", country2 = "FRA")
 srvPf <- PAGES[["profile"]]$server
 wrapPf <- function(input, output, session) srvPf(input, output, session, rv2)
@@ -42,4 +43,22 @@ testServer(wrapPf, {
     chk("no onclick handlers left", !grepl("onclick", html))
   }
 })
+cat("== country brief PDF path (needs Chrome; skipped if unavailable) ==\n")
+options(eag.brief_html = FALSE)
+has_chrome <- requireNamespace("chromote", quietly = TRUE) &&
+  !is.null(tryCatch(chromote::find_chrome(), error = function(e) NULL))
+if (has_chrome) {
+  rv3 <- reactiveValues(country = "DEU", country2 = NULL)
+  wrapPdf <- function(input, output, session) srvPf(input, output, session, rv3)
+  testServer(wrapPdf, {
+    f <- output$pf_brief
+    chk("download produced a file", is.character(f) && file.exists(f))
+    if (is.character(f) && file.exists(f)) {
+      magic <- readBin(f, "raw", 4)
+      chk("file is a real PDF (%PDF magic)", identical(rawToChar(magic), "%PDF"))
+      chk("PDF is non-trivial (> 30 KB)", file.info(f)$size > 30000)
+    }
+  })
+} else cat("  (no Chrome found — PDF path skipped)\n")
+
 cat(if (ok) "ALL PASS\n" else "FAILURES\n"); if (!ok) quit(status = 1)
