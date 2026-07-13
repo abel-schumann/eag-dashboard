@@ -13,7 +13,12 @@ have <- rownames(installed.packages())
 need <- setdiff(pkgs, have)
 if (length(need)) {
   message("Installing: ", paste(need, collapse = ", "))
-  install.packages(need, repos = "https://cloud.r-project.org")
+  # Respect a pre-configured repo (e.g. RSPM binaries on CI) so packages don't
+  # have to compile from source; fall back to CRAN when none is set.
+  repos <- getOption("repos")
+  if (!length(repos) || identical(unname(repos["CRAN"]), "@CRAN@"))
+    repos <- "https://cloud.r-project.org"
+  install.packages(need, repos = repos)
 } else {
   message("All required packages already installed.")
 }
