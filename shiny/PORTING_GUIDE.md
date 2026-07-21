@@ -68,7 +68,7 @@ local({
 ## Helper reference (already defined — just call them)
 
 Data (`R/sdmx.R`):
-- `fetch_data(flowKey, filters = list(DIM = code | c(codes)), start = "2010", end = "2025")` → data.frame.
+- `fetch_data(flowKey, filters = list(DIM = code | c(codes)), start = "2010", end = default_end_period())` → data.frame. Omit `end` in page code so the current year advances automatically.
   Wildcard a dim by omitting it. `REF_AREA = c("DEU","FRA","OECD")` ORs areas.
 - `latest_by_area(rows)` → data.frame with `$code`, `$value` (numeric), `$year`, one row per REF_AREA (latest).
 - `lba_value(latest, code)` → single numeric (NA if missing). `lba_year(latest, code)` → year string.

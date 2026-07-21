@@ -126,7 +126,7 @@ local({
   PAGES[["overview"]] <<- list(
     title = "Education at a Glance",
     subtitle = paste("Interactive companion to the OECD’s annual compendium of education statistics.",
-      "All figures are fetched live from the OECD Data Explorer. Pick a highlight country above;",
+      "All figures come from the dashboard's daily OECD Data Explorer snapshot. Pick a highlight country above;",
       "browse indicators by chapter in the sidebar."),
     ui = ui, server = server
   )

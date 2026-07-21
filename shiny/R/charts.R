@@ -95,6 +95,21 @@ EVENT_YEARS <- c("2008" = "Financial crisis", "2020" = "COVID-19")
     .JS_NUM, jsonlite::toJSON(years), dec, dec, u))
 }
 
+# Keep the screen-reader description useful without enumerating every bar or year.
+# Detailed values remain available through the visible tooltip and CSV export.
+.aria_description <- function(chart_type, labels, series_labels, unit = "") {
+  labels <- unique(as.character(labels))
+  series_labels <- unique(as.character(series_labels))
+  unit_text <- if (nzchar(unit)) paste0(" The unit is ", unit, ".") else ""
+  paste0(
+    "This is a ", chart_type, " with ", length(labels), " categories. ",
+    "Series shown: ", paste(series_labels, collapse = ", "), ".",
+    unit_text,
+    " Use the chart tooltip to inspect an individual value and its reference year; ",
+    "the CSV button provides the plotted data."
+  )
+}
+
 # Common echarts styling: axis colors, grid, font. (PNG/CSV exports live in the panel
 # footer buttons, not the chart toolbox.)
 .style <- function(e, unit = "", x_axis = TRUE) {
@@ -103,7 +118,7 @@ EVENT_YEARS <- c("2008" = "Financial crisis", "2020" = "COVID-19")
     e_x_axis(axisLabel = list(color = AXIS_COLOR, fontSize = 11.5),
              axisLine = list(lineStyle = list(color = "#E1E5EA")),
              splitLine = list(lineStyle = list(color = "#EEF1F4"))) |>
-    e_text_style(fontFamily = "Source Sans 3, sans-serif")
+    e_text_style(fontFamily = "system-ui, -apple-system, Segoe UI, sans-serif")
 }
 
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0) b else a
@@ -112,7 +127,12 @@ EVENT_YEARS <- c("2008" = "Financial crisis", "2020" = "COVID-19")
 # items: data.frame(code, value, year[, label]). opts: list(unit, max, color, decimals).
 barH <- function(items, opts = list(), country = "DEU", country2 = NULL) {
   unit <- opts$unit %||% ""; dec <- opts$decimals %||% 1
-  if (!nrow(items)) return(e_charts() |> e_title("No data", left = "center"))
+  if (!nrow(items)) {
+    return(e_charts() |>
+      e_title("No data", left = "center") |>
+      echarts4r::e_aria(enabled = TRUE,
+        description = "This chart has no observations available for the selected filters."))
+  }
   if (is.null(items$label)) items$label <- vapply(items$code, area_label, character(1))
   s <- sort_items(items)
   s$color <- bar_color(s$code, country, country2, opts$color %||% BAR_COLOR)
@@ -137,7 +157,9 @@ barH <- function(items, opts = list(), country = "DEU", country2 = NULL) {
               textStyle = list(color = "#fff", fontSize = 12),
               extraCssText = "max-width:320px;white-space:normal;") |>
     .style(unit) |>
-    e_legend(show = FALSE)
+    e_legend(show = FALSE) |>
+    echarts4r::e_aria(enabled = TRUE,
+      description = .aria_description("horizontal bar chart", s$label, "Value", unit))
 }
 
 # ── build a wide df(cat, s1, s2, ...) from labels + list(series) ──
@@ -154,7 +176,12 @@ barH <- function(items, opts = list(), country = "DEU", country2 = NULL) {
 # labels: category labels (country names). series: list(list(label, data, color)).
 groupedH <- function(labels, series, opts = list(), country = "DEU", country2 = NULL) {
   unit <- opts$unit %||% ""
-  if (!length(labels)) return(e_charts() |> e_title("No data", left = "center"))
+  if (!length(labels)) {
+    return(e_charts() |>
+      e_title("No data", left = "center") |>
+      echarts4r::e_aria(enabled = TRUE,
+        description = "This chart has no observations available for the selected filters."))
+  }
   df <- .wide(labels, series)               # .wide reverses labels AND data together
   df$cat <- factor(df$cat, levels = unique(df$cat))
   cols <- vapply(series, function(s) s$color %||% PALETTE[1], character(1))
@@ -174,13 +201,21 @@ groupedH <- function(labels, series, opts = list(), country = "DEU", country2 = 
               textStyle = list(color = "#fff", fontSize = 12),
               extraCssText = "max-width:320px;white-space:normal;") |>
     .style(unit) |>
-    e_legend(show = TRUE, top = 4, right = 10)
+    e_legend(show = TRUE, top = 4, right = 10) |>
+    echarts4r::e_aria(enabled = TRUE,
+      description = .aria_description("horizontal grouped bar chart", labels,
+        vapply(series, function(s) s$label, character(1)), unit))
 }
 
 # ── stackedH: horizontal stacked bars ────────────────────────────
 stackedH <- function(labels, series, opts = list(), country = "DEU", country2 = NULL) {
   unit <- opts$unit %||% ""
-  if (!length(labels)) return(e_charts() |> e_title("No data", left = "center"))
+  if (!length(labels)) {
+    return(e_charts() |>
+      e_title("No data", left = "center") |>
+      echarts4r::e_aria(enabled = TRUE,
+        description = "This chart has no observations available for the selected filters."))
+  }
   df <- .wide(labels, series)               # .wide reverses labels AND data together
   df$cat <- factor(df$cat, levels = unique(df$cat))
   cols <- vapply(series, function(s) s$color %||% PALETTE[1], character(1))
@@ -200,14 +235,22 @@ stackedH <- function(labels, series, opts = list(), country = "DEU", country2 = 
               textStyle = list(color = "#fff", fontSize = 12),
               extraCssText = "max-width:320px;white-space:normal;") |>
     .style(unit) |>
-    e_legend(show = TRUE, top = 4, right = 10)
+    e_legend(show = TRUE, top = 4, right = 10) |>
+    echarts4r::e_aria(enabled = TRUE,
+      description = .aria_description("horizontal stacked bar chart", labels,
+        vapply(series, function(s) s$label, character(1)), unit))
 }
 
 # ── line: time series ────────────────────────────────────────────
 # labels: x-axis (years, character). series: list(list(label, data, color)).
 lineChart <- function(labels, series, opts = list()) {
   unit <- opts$unit %||% ""
-  if (!length(labels)) return(e_charts() |> e_title("No data", left = "center"))
+  if (!length(labels)) {
+    return(e_charts() |>
+      e_title("No data", left = "center") |>
+      echarts4r::e_aria(enabled = TRUE,
+        description = "This time-series chart has no observations available for the selected filters."))
+  }
   df <- data.frame(x = as.character(labels), stringsAsFactors = FALSE, check.names = FALSE)
   for (s in series) df[[s$label]] <- s$data
   cols <- vapply(series, function(s) s$color %||% PALETTE[1], character(1))
@@ -227,8 +270,12 @@ lineChart <- function(labels, series, opts = list()) {
               textStyle = list(color = "#fff", fontSize = 12),
               extraCssText = "max-width:320px;white-space:normal;") |>
     e_grid(left = 55, right = 30, top = 34, bottom = 30) |>
-    e_text_style(fontFamily = "Source Sans 3, sans-serif") |>
-    e_legend(show = TRUE, top = 4, right = 10)
+    e_text_style(fontFamily = "system-ui, -apple-system, Segoe UI, sans-serif") |>
+    e_legend(show = TRUE, top = 4, right = 10) |>
+    echarts4r::e_aria(enabled = TRUE,
+      description = .aria_description(
+        paste0("time-series line chart covering years ", min(labels), " to ", max(labels)),
+        labels, vapply(series, function(s) s$label, character(1)), unit))
   # Event markers: dashed vertical line + small label at 2008 / 2020 when in range.
   # Repeated e_mark_line calls merge into ONE markLine (data appends, top-level options
   # from the first call win) — so the label must live on each data item, not the markLine.

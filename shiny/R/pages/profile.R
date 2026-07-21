@@ -213,7 +213,7 @@ local({
     }
 
     sprintf(
-      '<div class="pf-card" data-page="%s" onclick="eagGoPage(\'%s\')" title="Open %s">
+      '<a class="pf-card" data-page="%s" href="#/%s" onclick="eagGoPage(\'%s\');return false" aria-label="Open %s indicator">
         <div class="pf-label">%s</div>
         %s
         <div class="pf-comparow">
@@ -225,8 +225,8 @@ local({
           %s
         </div>
         %s
-      </div>',
-      ind$page, ind$page, ind$page,
+      </a>',
+      ind$page, ind$page, ind$page, ind$label,
       ind$label,
       value_block,
       if (!is.na(a$oecd)) sprintf('<span class="pf-oecd">OECD %s</span>', fmt(a$oecd, ind$dec)) else "",
@@ -256,6 +256,12 @@ local({
         ind$page, ind$label, ind$sentence(v_txt, c_lab), strength, dir_word,
         fmt(a$mean, ind$dec), if (ind$unit == "%") " %" else "", ind$page)
     }, character(1))
+    # Keep list semantics while making the whole finding a native keyboard-operable link.
+    lis <- gsub(
+      "<li onclick=\"eagGoPage\\('([^']+)'\\)\">",
+      "<li><a class=\"pf-standout-link\" href=\"#/\\1\" onclick=\"eagGoPage('\\1');return false\">",
+      lis)
+    lis <- sub("</li>$", "</a></li>", lis)
     paste0('<ul class="pf-standout">', paste(lis, collapse = ""), '</ul>')
   }
 
@@ -386,8 +392,8 @@ local({
     paste0(legend, '<div class="rc-grid">', paste(rows, collapse = ""), "</div>")
   }
 
-  # Self-contained HTML country brief (no external dependencies beyond an optional
-  # webfont): header + executive summary + report card + indicator cards + narrative
+  # Self-contained HTML country brief (system fonts, no external dependencies):
+  # header + executive summary + report card + indicator cards + narrative
   # + peers, styled with an inlined subset of the app's .pf-* CSS. Card onclick
   # handlers are stripped — the brief is a document, not an app.
   brief_html <- function(res, co, cc) {
@@ -401,17 +407,17 @@ local({
       if (nzchar(exec)) paste0('<h2>Executive summary</h2>', exec),
       if (nzchar(rcard)) paste0('<h2>Report card — position within the OECD range</h2>', rcard),
       '<h2>Headline indicators</h2><div class="pf-grid">', cards, '</div>',
-      '<h2>What stands out</h2>', standout_html(res, co),
+      '<div class="b-final"><h2>What stands out</h2>', standout_html(res, co),
       '<h2>Closest education systems</h2>', similar_html(res, co),
       '<footer>Generated ', format(Sys.Date(), "%d %B %Y"),
       ' · Data: OECD Data Explorer (SDMX API, agency OECD.EDU.IMEP) · Unofficial companion to the annual <em>Education at a Glance</em>.</footer>')
+    body <- paste0(body, "</div>")
     body <- gsub(' onclick="[^"]*"', '', body)
     paste0('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">',
       '<title>EAG Country Brief — ', area_label(co), '</title>',
-      '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&display=swap">',
       '<style>
         *{box-sizing:border-box}
-        body{font-family:"Source Sans 3",system-ui,sans-serif;color:#1A2733;margin:0 auto;padding:0 0 40px;background:#fff;max-width:1000px}
+        body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1A2733;margin:0 auto;padding:0 0 40px;background:#fff;max-width:1000px}
         header{background:#003865;color:#fff;padding:22px 26px;margin:0 0 24px;border-radius:8px;position:relative}
         .b-date{position:absolute;top:24px;right:26px;font-size:11px;opacity:.7}
         .b-pub{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.75;margin-bottom:6px}
@@ -419,7 +425,7 @@ local({
         h2{font-size:15px;color:#003865;text-transform:uppercase;letter-spacing:.06em;margin:26px 16px 12px}
         .pf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin:0 16px}
         .pf-grid>.pf-card{min-width:0}
-        .pf-card{border:1px solid #E1E5EA;border-radius:6px;padding:12px 14px 10px;display:flex;flex-direction:column;gap:4px;break-inside:avoid}
+        .pf-card{border:1px solid #E1E5EA;border-radius:6px;padding:12px 14px 10px;display:flex;flex-direction:column;gap:4px;break-inside:avoid;color:inherit;text-decoration:none}
         .pf-label{font-size:11.5px;font-weight:700;color:#6D6E71;text-transform:uppercase;letter-spacing:.05em;line-height:1.3}
         .pf-valrow{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
         .pf-val{font-size:24px;font-weight:800;color:#003865;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -434,6 +440,7 @@ local({
         .pf-duelname{font-size:12px;font-weight:600;min-width:72px;color:#45525E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .pf-duel .pf-val{font-size:19px} .pf-val-a{color:#E87722}.pf-val-b{color:#00877A}
         .pf-standout{margin:0 16px;padding-left:18px} .pf-standout li{font-size:13.5px;line-height:1.55;margin-bottom:10px}
+        .pf-standout-link{color:inherit;text-decoration:none}
         .pf-golink{color:#0070CC;font-weight:600;font-size:12px;white-space:nowrap}
         .pf-similar{font-size:14px;line-height:1.6;margin:0 16px} .pf-none{color:#6D6E71;font-size:13px;margin:0 16px}
         footer{margin:30px 16px 0;padding-top:14px;border-top:1px solid #E1E5EA;font-size:11.5px;color:#8493A0}
@@ -446,8 +453,10 @@ local({
         .rc-label{flex:1;font-size:12.5px;color:#45525E;min-width:180px}
         .rc-svg{flex-shrink:0}
         .rc-val{width:90px;text-align:right;font-size:13px;font-weight:700;color:#003865;font-variant-numeric:tabular-nums}
+        @page{size:A4;margin:.45in .3in .5in}
         @media print{
           .pf-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+          .b-final{break-before:page}
           h2{break-after:avoid} .pf-card,.rc-grid,.b-exec{break-inside:avoid}
           header{-webkit-print-color-adjust:exact;print-color-adjust:exact}
         }
@@ -557,8 +566,8 @@ local({
       HTML(similar_html(res, rv$country))
     })
 
-    # Country brief download: rendered to PDF via headless Chrome (chromote). Falls
-    # back to the self-contained HTML when no Chrome is available on the server.
+    # Country brief download: production always returns PDF. The HTML path is available
+    # only behind an explicit test option, never as a silent user-facing fallback.
     # (options(eag.brief_html = TRUE) forces the HTML path — used by tests.)
     brief_pdf_ok <- local({
       ok <- NULL
@@ -580,11 +589,25 @@ local({
       filename = function() {
         paste0("eag-country-brief-", tolower(rv$country),
                if (!is.null(rv$country2)) paste0("-vs-", tolower(rv$country2)),
-               if (brief_pdf_ok()) ".pdf" else ".html")
+                if (isTRUE(getOption("eag.brief_html"))) ".html" else ".pdf")
       },
       content = function(file) {
-        html <- brief_html(results(), rv$country, rv$country2)
-        if (!brief_pdf_ok()) return(write_utf8(html, file))
+        res <- results()
+        html <- brief_html(res, rv$country, rv$country2)
+        if (isTRUE(getOption("eag.brief_html"))) return(write_utf8(html, file))
+        if (!brief_pdf_ok())
+          stop("PDF export is temporarily unavailable because Chromium is not installed on the server")
+        cache_dir <- file.path(tempdir(), "eag-country-brief-cache")
+        dir.create(cache_dir, showWarnings = FALSE, recursive = TRUE)
+        cache_key <- substr(rlang::hash(list(rv$country, rv$country2, res)), 1, 24)
+        cache_file <- file.path(cache_dir, paste0(cache_key, ".pdf"))
+        cache_valid <- file.exists(cache_file) && file.info(cache_file)$size > 30000 &&
+          isTRUE(tryCatch(identical(rawToChar(readBin(cache_file, "raw", 4)), "%PDF"),
+                          error = function(e) FALSE))
+        if (cache_valid) {
+          file.copy(cache_file, file, overwrite = TRUE)
+          return(invisible())
+        }
         tmp <- tempfile(fileext = ".html")
         write_utf8(html, tmp)
         b <- chromote::ChromoteSession$new()
@@ -594,12 +617,16 @@ local({
         p <- b$Page$loadEventFired(wait_ = FALSE)
         b$Page$navigate(paste0("file:///", gsub("\\\\", "/", tmp)), wait_ = FALSE)
         b$wait_for(p)
-        Sys.sleep(1)                        # webfont settle; offline falls back to system font
+        Sys.sleep(0.5)                      # allow SVG/layout painting to settle
         pdf <- b$Page$printToPDF(printBackground = TRUE,
                                  paperWidth = 8.27, paperHeight = 11.69,   # A4
-                                 marginTop = 0.35, marginBottom = 0.45,    # real page margins:
-                                 marginLeft = 0.3, marginRight = 0.3)      # content clears page tops
+                                 marginTop = 0, marginBottom = 0,          # @page owns margins so
+                                 marginLeft = 0, marginRight = 0,          # continuations clear page tops
+                                 preferCSSPageSize = TRUE)
         writeBin(jsonlite::base64_dec(pdf$data), file)
+        .atomic_replace(cache_file, function(tmp_cache) {
+          if (!file.copy(file, tmp_cache, overwrite = TRUE)) stop("Could not cache the generated PDF")
+        })
       }
     )
   }

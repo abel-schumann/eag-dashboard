@@ -1,0 +1,31 @@
+services:
+  eag-dashboard:
+    build: .
+    ports:
+      - "3838:3838"
+    volumes:
+      - eag-snapshot:/srv/shiny-server/data/snapshot:ro
+    environment:
+      # The external worker owns refreshes; the web process must never write the
+      # shared snapshot or fall through to the OECD API.
+      EAG_SNAPSHOT_READ_ONLY: "true"
+    depends_on:
+      snapshot-worker:
+        condition: service_healthy
+
+  snapshot-worker:
+    build: .
+    command: ["Rscript", "/srv/shiny-server/tools/snapshot_daemon.R"]
+    volumes:
+      - eag-snapshot:/srv/shiny-server/data/snapshot
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "Rscript", "/srv/shiny-server/tools/snapshot_health.R"]
+      interval: 30s
+      timeout: 10s
+      # A cold, rate-limited build is deliberately paced and can take 15–25 minutes.
+      start_period: 30m
+      retries: 5
+
+volumes:
+  eag-snapshot:

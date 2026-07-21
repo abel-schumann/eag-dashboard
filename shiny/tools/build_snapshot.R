@@ -6,9 +6,11 @@
 #   Rscript tools/build_snapshot.R          (run from the shiny/ app dir; ~10-20 min cold)
 #
 # Paced at ~2 s per network request — the OECD limiter blocks bursts hard.
-options(eag.pace = 2.2, eag.no_refresh = TRUE)
+options(eag.pace = 2.2, eag.no_refresh = TRUE, eag.collect_snapshot_manifest = TRUE,
+        eag.allow_period_rollover = TRUE)
 setwd(normalizePath(file.path(dirname(sub("--file=", "", grep("--file=", commandArgs(FALSE), value = TRUE)[1])), "..")))
 source("global.R")
+write_snapshot_health("building", "Building or extending the snapshot")
 
 n_before <- length(list.files(SNAP_DIR, pattern = "^q_.*\\.rds$"))
 cat(sprintf("Snapshot entries before: %d\n", n_before))
@@ -30,6 +32,8 @@ outputs_of <- function(html) {
 }
 
 errors <- character(0)
+max_combinations <- suppressWarnings(as.integer(Sys.getenv("EAG_SNAPSHOT_MAX_COMBINATIONS", "512")))
+if (is.na(max_combinations) || max_combinations < 1L) max_combinations <- 512L
 for (pid in names(PAGES)) {
   pg <- PAGES[[pid]]
   html <- as.character(pg$ui())
@@ -37,7 +41,9 @@ for (pid in names(PAGES)) {
   outs <- outputs_of(html)
   if (!length(outs)) next
   combos <- if (length(tg)) expand.grid(tg, stringsAsFactors = FALSE) else data.frame(row.names = 1)
-  if (nrow(combos) > 64) combos <- combos[seq_len(64), , drop = FALSE]
+  if (nrow(combos) > max_combinations)
+    stop(sprintf("%s expands to %d toggle combinations (limit %d); declare its snapshot queries explicitly instead of silently truncating them",
+                 pid, nrow(combos), max_combinations))
   cat(sprintf("%-9s %d output(s) x %d combo(s)\n", pid, length(outs), nrow(combos)))
   # testServer(args=) only supports modules; wrap the page server so `rv` is closed over.
   rv <- reactiveValues(country = "DEU", country2 = "FRA")
@@ -66,5 +72,33 @@ cat(sprintf("\nSnapshot entries after: %d (+%d), %.1f MB\n", n_after, n_after - 
 if (length(errors)) {
   cat("Output errors (rerun the builder to retry failed fetches):\n")
   for (e in unique(errors)) cat("  -", e, "\n")
-} else cat("BUILD CLEAN\n")
-file.create(file.path(SNAP_DIR, ".last_refresh"))
+  write_snapshot_health("degraded", sprintf("Build encountered %d output errors", length(unique(errors))),
+                        length(unique(errors)))
+  quit(status = 1)
+}
+
+query_names <- sort(ls(.snapshot_manifest_seen, all.names = TRUE))
+files <- file.path(SNAP_DIR, query_names)
+entries <- lapply(files, function(f) tryCatch(readRDS(f), error = function(e) NULL))
+readable <- vapply(entries, function(e) !is.null(e) && is.character(e$url) &&
+                     length(e$url) == 1 && is.character(e$body), logical(1))
+min_entries <- suppressWarnings(as.integer(Sys.getenv("EAG_SNAPSHOT_MIN_ENTRIES", "250")))
+if (is.na(min_entries)) min_entries <- 250L
+if (length(files) < min_entries || !all(readable)) {
+  msg <- sprintf("Snapshot validation failed: %d entries (%d required), %d unreadable",
+                 length(files), min_entries, sum(!readable))
+  write_snapshot_health("unhealthy", msg, sum(!readable))
+  stop(msg)
+}
+
+manifest <- list(schema = 1L, end_period = default_end_period(),
+                 count = length(files), queries = query_names)
+.write_json_atomic(manifest, SNAP_MANIFEST_FILE)
+orphan_files <- setdiff(.snapshot_files(), files)
+if (length(orphan_files)) {
+  unlink(orphan_files, force = TRUE)
+  cat(sprintf("Pruned %d obsolete snapshot entries\n", length(orphan_files)))
+}
+mark_snapshot_success()
+write_snapshot_health("ready", sprintf("Validated %d snapshot entries", length(files)))
+cat("BUILD CLEAN\n")

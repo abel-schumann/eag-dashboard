@@ -2,6 +2,44 @@
 # A1 below is the reference implementation; A2–A6 follow the same contract.
 
 # ── A1: Educational Attainment ───────────────────────────────────
+# Derived chart values are valid only when all source observations share a year.
+same_year_ratio <- function(numerator, denominator, codes = NULL, multiplier = 1) {
+  if (is.null(codes)) codes <- intersect(numerator$code, denominator$code)
+  n <- lba_pick(numerator, codes); d <- lba_pick(denominator, codes)
+  ny <- lba_years(numerator, codes); dy <- lba_years(denominator, codes)
+  valid <- !is.na(n) & is.finite(n) & !is.na(d) & is.finite(d) & d > 0 &
+    nzchar(ny) & nzchar(dy) & ny == dy
+  value <- rep(NA_real_, length(codes)); value[valid] <- n[valid] / d[valid] * multiplier
+  year <- ifelse(valid, ny, NA_character_)
+  data.frame(code = codes, value = value, year = year, stringsAsFactors = FALSE)
+}
+
+same_year_add <- function(first, second, codes = NULL) {
+  if (is.null(codes)) codes <- intersect(first$code, second$code)
+  a <- lba_pick(first, codes); b <- lba_pick(second, codes)
+  ay <- lba_years(first, codes); by <- lba_years(second, codes)
+  valid <- !is.na(a) & is.finite(a) & !is.na(b) & is.finite(b) &
+    nzchar(ay) & nzchar(by) & ay == by
+  value <- rep(NA_real_, length(codes)); value[valid] <- a[valid] + b[valid]
+  year <- ifelse(valid, ay, NA_character_)
+  data.frame(code = codes, value = value, year = year, stringsAsFactors = FALSE)
+}
+
+same_year_split <- function(first, second, codes = NULL, total = 100) {
+  if (is.null(codes)) codes <- union(first$code, second$code)
+  a <- lba_pick(first, codes); b <- lba_pick(second, codes)
+  ay <- lba_years(first, codes); by <- lba_years(second, codes)
+  denom <- a + b
+  valid <- !is.na(a) & is.finite(a) & a >= 0 & !is.na(b) & is.finite(b) & b >= 0 &
+    denom > 0 & nzchar(ay) & nzchar(by) & ay == by
+  first_value <- rep(NA_real_, length(codes)); second_value <- rep(NA_real_, length(codes))
+  first_value[valid] <- a[valid] / denom[valid] * total
+  second_value[valid] <- b[valid] / denom[valid] * total
+  year <- ifelse(valid, ay, NA_character_)
+  data.frame(code = codes, first_value = first_value, second_value = second_value,
+             year = year, stringsAsFactors = FALSE)
+}
+
 local({
   FSRC <- paste0(SRC, " — attainment")
 
@@ -304,10 +342,8 @@ local({
       r_b2 <- fetch_data("earn_distr", list(SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = att, INCOME = "MIGT_200"), start = "2015")
       m1 <- latest_by_area(r_b1); m2 <- latest_by_area(r_b2)
       codes <- unique(c(m1$code, m2$code))
-      v1 <- lba_pick(m1, codes); v1[is.na(v1)] <- 0
-      v2 <- lba_pick(m2, codes); v2[is.na(v2)] <- 0
-      items <- data.frame(code = codes, value = v1 + v2, stringsAsFactors = FALSE)
-      items <- items[items$value > 0, , drop = FALSE]
+      items <- same_year_add(m1, m2, codes)
+      items <- items[!is.na(items$value) & items$value > 0, , drop = FALSE]
       barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
     })
   }
@@ -335,7 +371,7 @@ local({
     trimws(label)
   }
 
-  # Build a field -> {label, country, oecd, cmp} map of latest values per field.
+  # Build a field -> {label, values, and reference years} map of latest values per field.
   # Optional cmp_code collects a third series (compare country).
   build_field_map <- function(rows, country_code, cmp_code = NULL) {
     empty <- list()
@@ -348,17 +384,20 @@ local({
     for (field in unique(rows$EDUCATION_FIELD)) {
       sub <- rows[rows$EDUCATION_FIELD == field, , drop = FALSE]
       label <- if (has_label && nzchar(sub$EDUCATION_FIELD_LABEL[1] %||% "")) sub$EDUCATION_FIELD_LABEL[1] else field
-      pick <- function(area) {
+      pick_row <- function(area) {
         s <- sub[sub$REF_AREA == area, , drop = FALSE]
-        if (!nrow(s)) return(NA_real_)
+        if (!nrow(s)) return(NULL)
         s <- s[order(s$TIME_PERIOD), , drop = FALSE]
-        s$.val[nrow(s)]
+        list(value = s$.val[nrow(s)], year = as.character(s$TIME_PERIOD[nrow(s)]))
       }
+      pick_value <- function(area) { x <- pick_row(area); if (is.null(x)) NA_real_ else x$value }
+      pick_year <- function(area) { x <- pick_row(area); if (is.null(x)) NA_character_ else x$year }
       out[[field]] <- list(
         label = label,
-        country = pick(country_code),
-        oecd = pick("OECD"),
-        cmp = if (!is.null(cmp_code)) pick(cmp_code) else NA_real_
+        country = pick_value(country_code), country_year = pick_year(country_code),
+        oecd = pick_value("OECD"), oecd_year = pick_year("OECD"),
+        cmp = if (!is.null(cmp_code)) pick_value(cmp_code) else NA_real_,
+        cmp_year = if (!is.null(cmp_code)) pick_year(cmp_code) else NA_character_
       )
     }
     out
@@ -367,13 +406,17 @@ local({
   # Turn a build_field_map() result into a data.frame sorted desc by country value.
   field_items <- function(by_field) {
     if (!length(by_field)) return(data.frame(code = character(0), label = character(0),
-      value = numeric(0), oecd = numeric(0), cmp = numeric(0), stringsAsFactors = FALSE))
+      value = numeric(0), year = character(0), oecd = numeric(0), oecd_year = character(0),
+      cmp = numeric(0), cmp_year = character(0), stringsAsFactors = FALSE))
     df <- data.frame(
       code  = names(by_field),
       label = vapply(by_field, function(e) trim_field_label(e$label), character(1)),
       value = vapply(by_field, function(e) e$country, numeric(1)),
+      year  = vapply(by_field, function(e) e$country_year, character(1)),
       oecd  = vapply(by_field, function(e) e$oecd, numeric(1)),
+      oecd_year = vapply(by_field, function(e) e$oecd_year, character(1)),
       cmp   = vapply(by_field, function(e) e$cmp, numeric(1)),
+      cmp_year = vapply(by_field, function(e) e$cmp_year, character(1)),
       stringsAsFactors = FALSE
     )
     df <- df[!is.na(df$value), , drop = FALSE]
@@ -416,9 +459,12 @@ local({
       items <- field_items(build_field_map(rows, co, cmp_code))
       if (!nrow(items)) stop(paste("No field-level data for", area_label(co)))
       has_cmp <- !is.null(cmp_code) && any(!is.na(items$cmp))
-      series <- list(list(label = area_label(co), data = items$value, color = HL_COLOR))
-      if (has_cmp) series <- c(series, list(list(label = area_label(cc), data = items$cmp, color = CMP_COLOR)))
-      series <- c(series, list(list(label = "OECD average", data = items$oecd, color = "#003865")))
+      series <- list(list(label = area_label(co), data = items$value, color = HL_COLOR,
+                          years = items$year))
+      if (has_cmp) series <- c(series, list(list(label = area_label(cc), data = items$cmp,
+                                                   color = CMP_COLOR, years = items$cmp_year)))
+      series <- c(series, list(list(label = "OECD average", data = items$oecd,
+                                     color = "#003865", years = items$oecd_year)))
       groupedH(items$label, series, list(unit = "%", max = 100, decimals = 1), country = co, country2 = cc)
     })
 
@@ -432,9 +478,12 @@ local({
       items <- field_items(build_field_map(rows, co, cmp_code))
       if (!nrow(items)) stop(paste("No unemployment-by-field data for", area_label(co)))
       has_cmp <- !is.null(cmp_code) && any(!is.na(items$cmp))
-      series <- list(list(label = area_label(co), data = items$value, color = HL_COLOR))
-      if (has_cmp) series <- c(series, list(list(label = area_label(cc), data = items$cmp, color = CMP_COLOR)))
-      series <- c(series, list(list(label = "OECD average", data = items$oecd, color = "#003865")))
+      series <- list(list(label = area_label(co), data = items$value, color = HL_COLOR,
+                          years = items$year))
+      if (has_cmp) series <- c(series, list(list(label = area_label(cc), data = items$cmp,
+                                                   color = CMP_COLOR, years = items$cmp_year)))
+      series <- c(series, list(list(label = "OECD average", data = items$oecd,
+                                     color = "#003865", years = items$oecd_year)))
       groupedH(items$label, series, list(unit = "%", decimals = 1), country = co, country2 = cc)
     })
 
@@ -448,9 +497,12 @@ local({
       items <- field_items(build_field_map(rows, co, cmp_code))
       if (!nrow(items)) stop(paste("No field distribution data for", area_label(co)))
       has_cmp <- !is.null(cmp_code) && any(!is.na(items$cmp))
-      series <- list(list(label = area_label(co), data = items$value, color = HL_COLOR))
-      if (has_cmp) series <- c(series, list(list(label = area_label(cc), data = items$cmp, color = CMP_COLOR)))
-      series <- c(series, list(list(label = "OECD average", data = items$oecd, color = "#003865")))
+      series <- list(list(label = area_label(co), data = items$value, color = HL_COLOR,
+                          years = items$year))
+      if (has_cmp) series <- c(series, list(list(label = area_label(cc), data = items$cmp,
+                                                   color = CMP_COLOR, years = items$cmp_year)))
+      series <- c(series, list(list(label = "OECD average", data = items$oecd,
+                                     color = "#003865", years = items$oecd_year)))
       groupedH(items$label, series, list(unit = "%", decimals = 1), country = co, country2 = cc)
     })
 
@@ -606,9 +658,14 @@ local({
         stop(paste("No gender earnings data available for", area_label(co)))
 
       has_cmp <- !is.null(cmp_data) && any(!is.na(cmp_data))
-      series <- list(list(label = area_label(co), data = country_data, color = HL_COLOR))
-      if (has_cmp) series <- c(series, list(list(label = area_label(cc), data = cmp_data, color = CMP_COLOR)))
-      series <- c(series, list(list(label = "OECD average", data = oecd_data, color = "#003865")))
+      series <- list(list(label = area_label(co), data = country_data, color = HL_COLOR,
+                          years = vapply(maps, function(m) lba_year(m, co), character(1))))
+      if (has_cmp) series <- c(series, list(list(label = area_label(cc), data = cmp_data,
+                                                   color = CMP_COLOR,
+                                                   years = vapply(maps, function(m) lba_year(m, cc), character(1)))))
+      series <- c(series, list(list(label = "OECD average", data = oecd_data,
+                                     color = "#003865",
+                                     years = vapply(maps, function(m) lba_year(m, "OECD"), character(1)))))
       groupedH(labels, series, list(unit = "% of men's earnings", decimals = 1), country = co, country2 = cc)
     })
   }

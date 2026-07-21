@@ -21,16 +21,16 @@ country_choices <- function() {
 # button sit in the foot, mirroring the JS panel toolbar.
 panel <- function(id, title, kicker = NULL, note = NULL, source = NULL,
                   controls = NULL, height = 420) {
-  div(class = "panel",
+  div(class = "panel", `aria-labelledby` = paste0(id, "-title"),
     div(class = "panel-head",
       div(
         if (!is.null(kicker)) div(class = "panel-kicker", kicker),
-        h3(class = "panel-title", title),
+        h3(class = "panel-title", id = paste0(id, "-title"), title),
         if (!is.null(note)) div(class = "panel-note", note)
       ),
       controls
     ),
-    div(class = "panel-body",
+    div(class = "panel-body", role = "region", `aria-label` = paste("Chart:", title),
       shinycssloaders::withSpinner(
         echarts4r::echarts4rOutput(id, height = paste0(height, "px")),
         type = 7, color = "#0070CC", size = 0.7,
@@ -39,14 +39,14 @@ panel <- function(id, title, kicker = NULL, note = NULL, source = NULL,
     div(class = "panel-foot",
       div(class = "panel-src", if (!is.null(source)) paste0("Source: ", source) else ""),
       div(class = "panel-tools",
-        tags$button(class = "ptool ptool-info", `data-act` = "info",
+        tags$button(type = "button", class = "ptool ptool-info", `data-act` = "info",
                     onclick = sprintf("Shiny.setInputValue('provenance_open','%s',{priority:'event'})", id),
-                    title = "Source, filters, data flags and raw data for this chart", "ⓘ Source"),
-        tags$button(class = "ptool", `data-act` = "png",
+                    `aria-haspopup` = "dialog", title = "Source, filters, data flags and raw data for this chart", "ⓘ Source"),
+        tags$button(type = "button", class = "ptool", `data-act` = "png",
                     onclick = "eagPanelPng(this)", title = "Download chart as PNG", "PNG"),
-        tags$button(class = "ptool", `data-act` = "csv",
+        tags$button(type = "button", class = "ptool", `data-act` = "csv",
                     onclick = "eagPanelCsv(this)", title = "Download plotted data as CSV", "CSV"),
-        tags$button(class = "ptool", `data-act` = "link",
+        tags$button(type = "button", class = "ptool", `data-act` = "link",
                     onclick = "eagCopyLink(this)", title = "Copy link to this view", "Link"))
     )
   )
@@ -56,12 +56,15 @@ panel <- function(id, title, kicker = NULL, note = NULL, source = NULL,
 # input_id: the Shiny input name pages read (e.g. "a1-age"); choices: list of
 # c(value, label); selected: default value. Clicking sets input[[input_id]].
 pbtn_group <- function(input_id, choices, selected) {
-  div(class = "pbtn-group",
+  group_label <- paste("Chart options:", paste(vapply(choices, `[[`, character(1), 2L), collapse = ", "))
+  div(class = "pbtn-group", role = "group", `aria-label` = group_label,
     lapply(choices, function(ch) {
       val <- ch[[1]]; lab <- ch[[2]]
       tags$button(
+        type = "button",
         class = paste("pbtn", if (identical(val, selected)) "active" else ""),
         `data-input` = input_id, `data-value` = val,
+        `aria-pressed` = if (identical(val, selected)) "true" else "false",
         onclick = "eagToggle(this)", lab)
     })
   )
@@ -69,8 +72,10 @@ pbtn_group <- function(input_id, choices, selected) {
 
 # ── stat card (overview hero numbers) ────────────────────────────
 stat_card <- function(id, kicker, sub, color, page) {
-  div(class = "stat-card stat-link", style = paste0("--ch-color:", color),
-      onclick = sprintf("eagGoPage('%s')", page), title = "Open the full indicator page",
+  tags$a(class = "stat-card stat-link", style = paste0("--ch-color:", color),
+      href = paste0("#/", page),
+      onclick = sprintf("eagGoPage('%s', event); return false;", page),
+      `aria-label` = paste(kicker, sub), title = "Open the full indicator page",
     div(class = "stat-kicker", kicker),
     div(class = "stat-val", textOutput(id, inline = TRUE)),
     div(class = "stat-sub", sub)
@@ -104,7 +109,9 @@ foot_nav <- function(id) {
   if (!length(i)) return(NULL)
   mk <- function(p, cls) {
     if (is.null(p)) return(div(class = "fn-link fn-empty"))
-    div(class = paste("fn-link", cls), onclick = sprintf("eagGoPage('%s')", p$id),
+    tags$a(class = paste("fn-link", cls), href = paste0("#/", p$id),
+      onclick = sprintf("eagGoPage('%s', event); return false;", p$id),
+      `aria-label` = paste(if (cls == "fn-prev") "Previous page:" else "Next page:", p$title),
       span(class = "fn-dir", if (cls == "fn-prev") "← Previous" else "Next →"),
       span(class = "fn-title", paste0(if (p$id != "overview") paste0(p$id, " · ") else "", p$title)))
   }
@@ -115,35 +122,40 @@ foot_nav <- function(id) {
 
 # ── sidebar navigation (search + overview/profile + chapter groups) ──
 build_sidebar <- function() {
-  tags$nav(class = "sidebar", id = "nav",
+  tags$nav(class = "sidebar", id = "nav", `aria-label` = "Dashboard navigation",
     div(class = "nav-search",
+      tags$label(class = "sr-only", `for` = "navFilter", "Filter dashboard pages"),
       tags$input(id = "navFilter", type = "search",
                  placeholder = "Find an indicator…", autocomplete = "off",
+                 `aria-label` = "Find an indicator",
                  oninput = "eagFilterNav(this.value)")),
-    div(class = "nav-item nav-overview", `data-page` = "overview",
-        onclick = "eagGoPage('overview')",
+    tags$a(class = "nav-item nav-overview", `data-page` = "overview", href = "#/overview",
+        onclick = "eagGoPage('overview', event); return false;",
         span(class = "nav-badge", style = "--ch-color:#003865", HTML("&#8962;")), "Overview"),
-    div(class = "nav-item nav-overview", `data-page` = "profile",
-        onclick = "eagGoPage('profile')",
+    tags$a(class = "nav-item nav-overview", `data-page` = "profile", href = "#/profile",
+        onclick = "eagGoPage('profile', event); return false;",
         span(class = "nav-badge", style = "--ch-color:#E87722", HTML("&#9733;")), "Country Profile"),
     lapply(NAV, function(ch) {
       div(class = "nav-group", id = paste0("grp-", ch$id),
-        div(class = "nav-chapter", `data-ch` = ch$id, onclick = "eagToggleChapter(this)",
+        tags$button(type = "button", class = "nav-chapter", id = paste0("chapter-", ch$id),
+          `data-ch` = ch$id, `aria-expanded` = "false",
+          `aria-controls` = paste0("pages-", ch$id), onclick = "eagToggleChapter(this)",
           span(class = "nav-badge", style = paste0("--ch-color:", ch$color), ch$id),
           span(class = "nav-chlabel", ch$label),
           span(class = "nav-arrow", HTML("&#9662;"))),
-        div(class = "nav-pages",
+        div(class = "nav-pages", id = paste0("pages-", ch$id), role = "group",
+          `aria-labelledby` = paste0("chapter-", ch$id), `aria-hidden` = "true",
           lapply(ch$pages, function(p)
-            div(class = "nav-item", `data-page` = p$id,
-                onclick = sprintf("eagGoPage('%s')", p$id),
+            tags$a(class = "nav-item", `data-page` = p$id, href = paste0("#/", p$id),
+                onclick = sprintf("eagGoPage('%s', event); return false;", p$id),
                 span(class = "nav-code", p$id), p$title)))
       )
     }),
-    div(class = "nav-item nav-overview nav-about", `data-page` = "about",
-        onclick = "eagGoPage('about')",
+    tags$a(class = "nav-item nav-overview nav-about", `data-page` = "about", href = "#/about",
+        onclick = "eagGoPage('about', event); return false;",
         span(class = "nav-badge", style = "--ch-color:#6D6E71", "i"), "About & Methodology"),
     div(class = "nav-note",
-        "Private preview — an unofficial companion to Education at a Glance.")
+        "An unofficial companion to Education at a Glance.")
   )
 }
 

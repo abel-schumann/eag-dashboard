@@ -3,20 +3,36 @@
 // copy-link, and the mobile hamburger. State lives on the server (Shiny inputs);
 // these handlers just report user intent and reflect server-pushed active state.
 
-function eagGoPage(id) {
+function eagGoPage(id, event) {
+  if (event && typeof event.preventDefault === 'function') event.preventDefault();
   Shiny.setInputValue('nav_click', id, { priority: 'event' });
-  document.body.classList.remove('nav-open');
+  eagSetNavOpen(false, document.body.classList.contains('nav-open'));
   eagSetActive(id);            // optimistic; server re-confirms via custom message
+  window.setTimeout(() => {
+    const main = document.getElementById('main');
+    if (main) main.focus({ preventScroll: true });
+  }, 0);
 }
 
 function eagToggle(btn) {
   const group = btn.closest('.pbtn-group');
-  if (group) group.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b === btn));
+  if (group) group.querySelectorAll('.pbtn').forEach(b => {
+    const active = b === btn;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
   Shiny.setInputValue(btn.dataset.input, btn.dataset.value, { priority: 'event' });
 }
 
 function eagToggleChapter(el) {
-  el.parentElement.classList.toggle('open');
+  const group = el.closest('.nav-group');
+  if (!group) return;
+  const open = !group.classList.contains('open');
+  group.classList.toggle('open', open);
+  el.setAttribute('aria-expanded', String(open));
+  const pages = document.getElementById(el.getAttribute('aria-controls')) ||
+    group.querySelector('.nav-pages');
+  if (pages) pages.setAttribute('aria-hidden', String(!open));
 }
 
 // Type-to-filter the sidebar: hide non-matching page items and empty chapters.
@@ -31,7 +47,13 @@ function eagFilterNav(q) {
       if (hit) anyVisible = true;
     });
     grp.style.display = anyVisible ? '' : 'none';
-    if (q && anyVisible) grp.classList.add('open');
+    if (q && anyVisible) {
+      grp.classList.add('open');
+      const chapter = grp.querySelector('.nav-chapter');
+      if (chapter) chapter.setAttribute('aria-expanded', 'true');
+      const pages = grp.querySelector('.nav-pages');
+      if (pages) pages.setAttribute('aria-hidden', 'false');
+    }
   });
   document.querySelectorAll('.nav-overview').forEach(ov => {
     ov.style.display = !q || ov.textContent.toLowerCase().includes(q) ? '' : 'none';
@@ -112,12 +134,22 @@ function eagCopyLink(btn) {
 
 // Reflect the active page in the sidebar (highlight item, open its chapter).
 function eagSetActive(id) {
-  document.querySelectorAll('.nav-item').forEach(i =>
-    i.classList.toggle('active', i.getAttribute('data-page') === id));
+  document.querySelectorAll('.nav-item').forEach(i => {
+    const active = i.getAttribute('data-page') === id;
+    i.classList.toggle('active', active);
+    if (active) i.setAttribute('aria-current', 'page');
+    else i.removeAttribute('aria-current');
+  });
   const item = document.querySelector('.nav-item[data-page="' + id + '"]');
   if (item) {
     const grp = item.closest('.nav-group');
-    if (grp) grp.classList.add('open');
+    if (grp) {
+      grp.classList.add('open');
+      const chapter = grp.querySelector('.nav-chapter');
+      if (chapter) chapter.setAttribute('aria-expanded', 'true');
+      const pages = grp.querySelector('.nav-pages');
+      if (pages) pages.setAttribute('aria-hidden', 'false');
+    }
   }
 }
 
@@ -127,27 +159,82 @@ function eagClearCompare() {
   if (sel) { sel.value = ''; Shiny.setInputValue('compare', '', { priority: 'event' }); }
 }
 
-// Default the highlight country to the visitor's own country (parity with the JS app's
-// geolocateDefault): only when the URL doesn't pin one; any failure silently keeps DEU.
-function eagGeolocate() {
-  if (new URLSearchParams(location.search).get('country')) return;
-  fetch('https://ipapi.co/json/')
-    .then(r => (r.ok ? r.json() : null))
-    .then(j => {
-      const code = j && j.country_code_iso3;
-      const sel = document.getElementById('selCountry');
-      if (!code || !sel || !sel.querySelector('option[value="' + code + '"]')) return;
-      sel.value = code;
-      Shiny.setInputValue('country', code, { priority: 'event' });
-    })
-    .catch(() => {});
+function eagSyncNavA11y() {
+  const sidebar = document.getElementById('nav');
+  if (!sidebar) return;
+  const mobile = window.matchMedia('(max-width: 900px)').matches;
+  if (mobile) {
+    const open = document.body.classList.contains('nav-open');
+    sidebar.setAttribute('aria-hidden', String(!open));
+    if (open) sidebar.removeAttribute('inert');
+    else sidebar.setAttribute('inert', '');
+  } else {
+    sidebar.removeAttribute('aria-hidden');
+    sidebar.removeAttribute('inert');
+  }
+}
+
+function eagSetNavOpen(open, restoreFocus = true) {
+  const btn = document.getElementById('btnMenu');
+  const overlay = document.getElementById('navOverlay');
+  const sidebar = document.getElementById('nav');
+  document.body.classList.toggle('nav-open', open);
+  if (btn) btn.setAttribute('aria-expanded', String(open));
+  if (overlay) overlay.setAttribute('aria-hidden', String(!open));
+  if (sidebar) sidebar.classList.toggle('is-open', open);
+  eagSyncNavA11y();
+  if (open) {
+    window.setTimeout(() => {
+      const first = sidebar && sidebar.querySelector('input, a, button');
+      if (first) first.focus();
+    }, 0);
+  } else if (restoreFocus && btn) {
+    btn.focus({ preventScroll: true });
+  }
+}
+
+function eagCloseNav() {
+  eagSetNavOpen(false);
+}
+
+function eagNavFocusable() {
+  const nav = document.getElementById('nav');
+  if (!nav) return [];
+  return [...nav.querySelectorAll('input, a, button')].filter(el =>
+    !el.disabled && el.offsetParent !== null && !el.closest('[aria-hidden="true"]'));
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   const btn = document.getElementById('btnMenu');
-  if (btn) btn.addEventListener('click', () => document.body.classList.toggle('nav-open'));
-  // jQuery is guaranteed by Shiny at DOMContentLoaded; shiny:connected fires after it.
-  if (window.jQuery) jQuery(document).on('shiny:connected', eagGeolocate);
+  const overlay = document.getElementById('navOverlay');
+  eagSyncNavA11y();
+  window.addEventListener('resize', eagSyncNavA11y);
+  if (btn) btn.addEventListener('click', () =>
+    eagSetNavOpen(!document.body.classList.contains('nav-open')));
+  if (overlay) overlay.addEventListener('click', eagCloseNav);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && document.body.classList.contains('nav-open')) {
+      event.preventDefault();
+      eagCloseNav();
+      return;
+    }
+    if (!document.body.classList.contains('nav-open')) return;
+    if (event.key !== 'Tab') return;
+    const focusable = eagNavFocusable();
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (!document.getElementById('nav').contains(document.activeElement)) {
+      event.preventDefault();
+      first.focus();
+    } else if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
 });
 
 // Server pushes: reflect active page, and initialise the control-bar selects from
