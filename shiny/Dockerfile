@@ -43,7 +43,7 @@ EXPOSE 3838
 # The application exposes this endpoint once the snapshot health hook is present.
 # It deliberately reports unhealthy while the external worker is initializing.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=5 \
-  CMD-SHELL curl -fsS http://127.0.0.1:3838/healthz/health.json | \
+  CMD curl -fsS http://127.0.0.1:3838/healthz/health.json | \
        grep -Eq '"status"[[:space:]]*:[[:space:]]*"(ready|degraded)"' && \
        Rscript /srv/shiny-server/tools/snapshot_health.R
 
