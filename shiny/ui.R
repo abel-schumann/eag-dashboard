@@ -14,27 +14,25 @@ fluidPage(
   tags$head(
     tags$meta(name = "viewport", content = "width=device-width, initial-scale=1"),
     tags$meta(name = "robots", content = "noindex, nofollow"),
-    tags$link(rel = "preconnect", href = "https://fonts.googleapis.com"),
-    tags$link(rel = "preconnect", href = "https://fonts.gstatic.com", crossorigin = NA),
-    tags$link(rel = "stylesheet",
-      href = "https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;500;600;700;800&display=swap"),
     tags$link(rel = "stylesheet", href = paste0("style.css?v=", ASSET_V)),
     tags$script(src = paste0("app.js?v=", ASSET_V))
   ),
 
   # ── Header ──
   tags$header(class = "hdr",
-    tags$button(class = "hdr-menu", id = "btnMenu", `aria-label` = "Toggle navigation", HTML("&#9776;")),
+    tags$button(type = "button", class = "hdr-menu", id = "btnMenu",
+      `aria-label` = "Open navigation", `aria-controls` = "nav", `aria-expanded` = "false",
+      HTML("&#9776;")),
     div(class = "hdr-brand",
       div(class = "hdr-pub", "Education at a Glance"),
       div(class = "hdr-tag", "Interactive Data Dashboard")),
     div(class = "hdr-right",
-      span(class = "hdr-badge", "Updated daily"),
+      uiOutput("freshness_badge", inline = TRUE),
       span(class = "hdr-src", "OECD Data Explorer · SDMX API"))
   ),
 
   # ── Control bar: highlight + compare country selects ──
-  div(class = "cbar",
+  div(class = "cbar", role = "group", `aria-label` = "Country selections",
     div(class = "cbar-ctl cbar-highlight",
       tags$label(class = "cbar-label", `for` = "selCountry",
         span(class = "cbar-dot cbar-dot-hl"), "Highlight country"),
@@ -54,7 +52,8 @@ fluidPage(
   # ── Shell: sidebar + main ──
   div(class = "shell",
     build_sidebar(),
-    tags$main(class = "main", id = "main",
+    tags$div(id = "navOverlay", class = "nav-overlay", `aria-hidden` = "true"),
+    tags$main(class = "main", id = "main", tabindex = "-1",
       uiOutput("page"),
       tags$footer(class = "main-ftr",
         div(class = "mf-brand", "OECD · Education at a Glance — Interactive Dashboard"),

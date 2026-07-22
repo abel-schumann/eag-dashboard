@@ -95,12 +95,7 @@ local({
       r_comp <- fetch_data("exp_staff",   c(base, list(EXPENDITURE_TYPE = "CUR_COMP")), start = "2015")
       r_cur  <- fetch_data("exp_cur_cap", c(base, list(EXPENDITURE_TYPE = "CUR")),      start = "2015")
       m_comp <- latest_by_area(r_comp); m_cur <- latest_by_area(r_cur)
-      codes <- m_comp$code
-      values <- vapply(codes, function(c) {
-        comp <- lba_value(m_comp, c); cur <- lba_value(m_cur, c)
-        if (!is.na(comp) && !is.na(cur) && cur != 0) (comp / cur) * 100 else NA_real_
-      }, numeric(1))
-      items <- data.frame(code = codes, value = values, stringsAsFactors = FALSE)
+      items <- same_year_ratio(m_comp, m_cur, m_comp$code, multiplier = 100)
       items <- items[!is.na(items$value), , drop = FALSE]
       barH(items, list(unit = "%", decimals = 1, max = 100), country = rv$country, country2 = rv$country2)
     })
@@ -112,18 +107,20 @@ local({
       r_cur <- fetch_data("exp_cur_cap", c(base, list(EXPENDITURE_TYPE = "CUR")), start = "2015")
       r_cap <- fetch_data("exp_cur_cap", c(base, list(EXPENDITURE_TYPE = "CAP")), start = "2015")
       m_cur <- latest_by_area(r_cur); m_cap <- latest_by_area(r_cap)
-      all_codes <- unique(c(m_cur$code, m_cap$code))
-      pct <- function(a, b) if (!is.na(a) && !is.na(b) && (a + b) != 0) (a / (a + b)) * 100 else NA_real_
-      values <- vapply(all_codes, function(c) pct(lba_value(m_cur, c), lba_value(m_cap, c)), numeric(1))
-      sorted <- sort_items(data.frame(code = all_codes, value = values, stringsAsFactors = FALSE))
+      split <- same_year_split(m_cur, m_cap)
+      split <- split[!is.na(split$first_value) & !is.na(split$second_value), , drop = FALSE]
+      if (!nrow(split)) stop("No same-year current and capital expenditure data available.")
+      sorted <- sort_items(data.frame(code = split$code, value = split$first_value,
+                                      year = split$year, stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
+      row_for <- match(sorted$code, split$code)
       stackedH(labels, list(
         list(label = "Current expenditure",
-             data = vapply(sorted$code, function(c) pct(lba_value(m_cur, c), lba_value(m_cap, c)), numeric(1)),
-             color = PALETTE[1]),
+             data = split$first_value[row_for], color = PALETTE[1],
+             years = split$year[row_for]),
         list(label = "Capital expenditure",
-             data = vapply(sorted$code, function(c) pct(lba_value(m_cap, c), lba_value(m_cur, c)), numeric(1)),
-             color = PALETTE[3])
+             data = split$second_value[row_for], color = PALETTE[3],
+             years = split$year[row_for])
       ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
     })
   }

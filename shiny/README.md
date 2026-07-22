@@ -1,85 +1,87 @@
 # Education at a Glance — R Shiny edition
 
 **This is the primary edition of the dashboard** — all new development happens here.
-(The static JS app in the repository root is preserved as-is.)
+The static JS app in the repository root is preserved as-is.
 
 An R Shiny dashboard for the OECD's *Education at a Glance*: educational attainment,
 NEET rates, earnings, enrolment, education finance, teacher salaries and more, across
-24 indicator pages plus an automated per-country profile. Charts are interactive
-(echarts4r); a highlight country and an optional compare country are emphasised in
-every chart; URLs carry the full view state and are shareable.
+24 indicator pages plus an automated per-country profile. URLs carry the full view state
+and are shareable.
 
 ## Data architecture: offline-first snapshot, refreshed daily
 
-The app does **not** hit the OECD API per page view. Every SDMX query result lives in a
-local snapshot (`data/snapshot/*.rds`), so pages render instantly, the app works without
-internet, and the OECD rate limiter can't blank panels. Freshness comes from a **daily
-refresh**: while the app runs it spawns a detached refresh process (at most once per
-~20 h) that re-fetches every snapshot entry in place — failures keep the previous copy.
-A query missing from the snapshot falls back to a paced live fetch and is added.
+Every SDMX query result lives in a local snapshot (`data/snapshot/*.rds`), so pages
+render instantly and normal use does not depend on the OECD API. In production, run the
+external `tools/snapshot_daemon.R` worker against the same persistent volume as the app;
+it keeps the last complete snapshot if a refresh fails. The web process never schedules
+refresh work. In development only, a missing query may fall back to a paced live fetch;
+production read-only mode fails clearly instead of bypassing the snapshot.
 
 - `tools/build_snapshot.R` — builds/tops up the snapshot by executing every page's
-  server logic through every toggle combination (~15–25 min cold; idempotent; run once
-  after install and after adding pages).
-- `tools/refresh_snapshot.R` — re-fetches every entry (spawned daily by the app;
-  can also be cron'd). Writes `data/snapshot/refresh.log`.
+  server logic through every toggle combination (~15–25 min cold; idempotent).
+  At a calendar-year rollover, the builder safely rekeys the last complete bodies
+  first; the daily worker then replaces them from the API instead of forcing an
+  all-or-nothing cold rebuild.
+- `tools/refresh_snapshot.R` — re-fetches every entry and writes the refresh log.
+- `tools/snapshot_job.R` / `tools/snapshot_daemon.R` — production job and worker from
+  the deployment branch; use them in the Compose sidecar below.
 
 ## Run it
 
 ```bash
-Rscript install.R                        # once: install R packages
-Rscript tools/build_snapshot.R           # once: pre-warm the data snapshot (recommended)
+Rscript install.R
+Rscript tools/build_snapshot.R
 Rscript -e 'shiny::runApp(".", port = 8100, launch.browser = TRUE)'
 ```
 
-Or as a container (bundles R, packages, Shiny Server; see notes in the Dockerfile):
+For production-like local deployment:
 
 ```bash
-docker build -t eag-dashboard shiny/
-docker run -v eag-snapshot:/srv/shiny-server/data/snapshot -p 3838:3838 eag-dashboard
-docker exec <container> Rscript /srv/shiny-server/tools/build_snapshot.R   # pre-warm once
+docker compose -f docker-compose.yml up --build
 ```
 
-## Features beyond the JS edition
+For a standalone web container, set read-only mode and mount a snapshot volume:
 
-- **Offline-first snapshot** (above) — instant pages, no rate-limit failures.
-- **Provenance per panel ("ⓘ Source")** — every chart discloses the exact dataset and
-  filter selections behind it, the OECD's observation-quality flags (breaks in series,
-  estimates, missing values), reference-year ranges, a raw-data (CSV) download of the
-  underlying rows, and a link to the same dataset in the OECD Data Explorer.
-- **PDF country brief** — the Country Profile page exports a PDF report (headless-Chrome
-  rendered; HTML fallback without Chrome): auto-written executive summary, a report card
-  placing the country within the OECD min–max range on every indicator, cards, narrative
-  and peers.
-- **About & Methodology page** — provenance, chart-reading guidance, reuse & citation.
-- **Per-panel PNG + CSV** of the chart and its plotted data.
-- Event markers (2008 crisis / COVID-19) on time-series charts, per-bar reference years
-  in tooltips, geolocated default country — at parity with the JS edition.
+```bash
+docker run -e EAG_SNAPSHOT_READ_ONLY=true \
+  -v eag-snapshot:/srv/shiny-server/data/snapshot -p 3838:3838 eag-dashboard
+```
+
+The Compose setup runs the web app and external snapshot worker with a shared volume.
+The worker needs outbound HTTPS to the OECD; the app only needs that access for cache
+misses during development. The image health check uses `/healthz/health.json` and should
+remain unhealthy until the first complete snapshot is available.
+
+## Features
+
+- Offline-first snapshot with daily refresh.
+- Provenance per panel: exact dataset, filters, observation flags, reference years,
+  underlying CSV and OECD Data Explorer link.
+- PDF country brief with executive summary, report card, cards, narrative and peers.
+- About & Methodology page.
+- Per-panel PNG, CSV and share-link controls.
+- Event markers on time series and reference years in chart tooltips.
 
 ## Layout
 
 ```
-global.R            catalog + constants + module sourcing + daily-refresh scheduler
-ui.R                app shell: header, control bar, sidebar, main (mirrors the JS app)
-server.R            reactive state (page/country/compare), URL routing, page wiring
-R/sdmx.R            SDMX pipeline: key builder, snapshot store, paced fetch, shaping
-R/charts.R          echarts4r factories: barH / groupedH / stackedH / lineChart
-R/ui_helpers.R      panel(), pbtn_group(), sidebar, page chrome, render* helpers
-R/pages/*.R         one module per chapter (overview, profile, chapterA..D)
-data/catalog.json   AUTO-GENERATED dataflow catalog (FLOWS + AREA_NAMES)
-data/snapshot/      the data snapshot (gitignored; built + refreshed by tools/)
-www/                style.css (OECD design system) + app.js (client glue)
-tools/              snapshot build/refresh + verification harnesses
-PORTING_GUIDE.md    the JS→R page contract used to build the page modules
+global.R            catalog + constants + module sourcing + snapshot health hook
+ui.R                app shell: header, control bar, sidebar, main
+server.R            reactive state and URL routing
+R/sdmx.R            SDMX pipeline, snapshot store, shaping helpers
+R/charts.R          echarts4r chart factories
+R/ui_helpers.R      panels, toggles, sidebar and render helpers
+R/pages/*.R         one module per chapter
+data/catalog.json   generated dataflow catalog
+data/snapshot/      gitignored data snapshot, built and refreshed by tools/
+www/                style.css and app.js
+tools/              snapshot, verification, E2E and load-test tools
 ```
 
-All queries are **country-independent** (they fetch every area and filter in R), so one
-snapshot serves every highlight/compare selection — keep it that way when adding pages.
+All queries are country-independent: they fetch every area and filter in R, so one
+snapshot serves every highlight/compare selection.
 
 ## Regenerating the catalog
-
-`data/catalog.json` derives from the JS app's `../js/catalog.js` (generated by
-`../tools/build_catalog.py` from SDMX structure metadata):
 
 ```bash
 python tools/catalog_to_json.py
@@ -87,8 +89,41 @@ python tools/catalog_to_json.py
 
 ## Verifying
 
-- `Rscript tools/test_boot.R` — loads the whole app, renders every page's UI (offline).
-- `Rscript tools/test_improvements.R` — unit checks: chart markers, tooltips, snapshot store.
-- `Rscript tools/check_page.R R/pages/chapterB.R` — structural check of one page in isolation.
-- `Rscript tools/sweep.R` — paced browser sweep of pages (screenshots + DOM probe).
-- `Rscript tools/shoot.R <url> <out.png> [wait_s]` — headless screenshot (needs chromote).
+- `Rscript tools/test_boot.R` — loads the whole app and renders every page UI.
+- `Rscript tools/test_improvements.R` — unit checks for chart markers, tooltips and
+  snapshot store.
+- `Rscript tools/check_page.R R/pages/chapterB.R` — structural page check.
+- `Rscript tools/sweep.R` — paced browser sweep of pages.
+- `Rscript tools/shoot.R <url> <out.png> [wait_s]` — headless screenshot.
+- `Rscript tools/serve_e2e.R 7788` then `Rscript tools/click_test.R http://127.0.0.1:7788`
+  — starts the app with `EAG_TEST_FIXTURES=true` and runs strict Chromium assertions
+  for nonempty CSV, valid PNG/PDF bytes, tooltip years, navigation, compare state and
+  mobile menu. Any failure exits nonzero.
+
+## Reproducibility and load testing
+
+CI, the Docker image and the committed `renv.lock` use R 4.6.1. `install.R` restores
+the complete transitive lock by default. Its direct-package pins are retained only as
+an explicit development fallback when `EAG_SKIP_RENV=1` is set.
+
+For capacity testing, install the optional `shinyloadtest` package and record a normal
+session:
+
+```bash
+Rscript tools/load_test.R record https://host/eag recording.log
+shinycannon recording.log https://host/eag --workers 5 \
+  --loaded-duration-minutes 2 --output-dir run1
+Rscript tools/load_test.R report run1 run1.html
+```
+
+Run this outside the production host where possible. Test PDF downloads separately,
+because headless Chromium work can consume the single open-source Shiny worker.
+
+## Required deployment hook from the main application branch
+
+The deployment files assume the main branch exposes `GET /healthz/health.json` and that
+production sets `EAG_SNAPSHOT_READ_ONLY=true` for the web process.
+The health response should report `initializing`, `ready`, `degraded` or `unhealthy`,
+and include snapshot entry counts plus the last successful refresh. No user-facing date
+is required. The app should also bootstrap or fail clearly when the shared snapshot is
+empty; the Compose worker is responsible for creating it.

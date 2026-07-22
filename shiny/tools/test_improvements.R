@@ -1,7 +1,7 @@
 # Offline checks for the resilience/parity improvements:
 #  1. lineChart adds 2008/2020 event markLines when those years are in range
 #  2. barH tooltip formatter embeds per-bar years
-#  3. .fetch_csv serves a stale cached copy when the network fails
+#  3. snapshot reads/writes, read-only production mode and health are safe
 # Run from shiny/ dir: Rscript tools/test_improvements.R
 suppressPackageStartupMessages({library(echarts4r); library(jsonlite); library(httr2)})
 APP_DIR <- normalizePath(".", winslash = "/")
@@ -52,6 +52,43 @@ got <- tryCatch(.fetch_csv(url), error = function(e) paste("ERROR:", conditionMe
 chk("snapshot entry served regardless of age", identical(got, "HDR\nA,1"))
 got2 <- tryCatch(.fetch_csv("http://example.invalid/miss"), error = function(e) "propagated")
 chk("miss + network failure propagates", identical(got2, "propagated"))
+
+obj2 <- list(url = url, t = 2, body = "HDR\nA,2")
+.write_rds_atomic(obj2, .snap_path(url))
+chk("atomic RDS replacement is readable", identical(readRDS(.snap_path(url))$body, obj2$body))
+
+old_rollover <- getOption("eag.allow_period_rollover")
+options(eag.allow_period_rollover = TRUE)
+old_url <- "http://example.invalid/data?startPeriod=2010&endPeriod=2025"
+new_url <- "http://example.invalid/data?startPeriod=2010&endPeriod=2026"
+saveRDS(list(url = old_url, t = 3, body = "HDR\nROLLED,1"), .snap_path(old_url))
+.snapshot_rollover_index <- NULL
+rolled <- tryCatch(.fetch_csv(new_url), error = function(e) NULL)
+chk("annual rollover rekeys the last complete body", identical(rolled, "HDR\nROLLED,1") &&
+      identical(readRDS(.snap_path(new_url))$url, new_url))
+options(eag.allow_period_rollover = old_rollover)
+
+old_ro <- Sys.getenv("EAG_SNAPSHOT_READ_ONLY", unset = NA_character_)
+Sys.setenv(EAG_SNAPSHOT_READ_ONLY = "true")
+network_called <- FALSE
+.fetch_csv_network <- function(url) { network_called <<- TRUE; stop("should not run") }
+ro <- tryCatch(.fetch_csv("http://example.invalid/readonly-miss"), error = conditionMessage)
+chk("production miss never calls network", !network_called && grepl("snapshot", ro, ignore.case = TRUE))
+if (is.na(old_ro)) Sys.unsetenv("EAG_SNAPSHOT_READ_ONLY") else Sys.setenv(EAG_SNAPSHOT_READ_ONLY = old_ro)
+
+.write_json_atomic(list(schema = 1L, end_period = default_end_period(), count = 1L,
+                        queries = basename(.snap_path(url))), SNAP_MANIFEST_FILE)
+mark_snapshot_success()
+h <- write_snapshot_health()
+chk("health reports complete readable snapshot", h$status == "ready" && h$entries == 1L && h$readable == 1L)
+chk("health JSON is machine-readable", !is.null(fromJSON(SNAP_HEALTH_FILE)$status))
+Sys.setFileTime(SNAP_SUCCESS_FILE, Sys.time() - 48 * 3600)
+chk("overdue refresh is reported as stale", snapshot_status(validate = FALSE)$status == "stale")
+mark_snapshot_success()
+
+chk("default query end follows current year", identical(default_end_period(), format(Sys.Date(), "%Y")))
+u <- sdmx_query_url("attainment", list(SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = "ISCED11A_5T8"))
+chk("query URL uses dynamic endPeriod", grepl(paste0("endPeriod=", format(Sys.Date(), "%Y")), u, fixed = TRUE))
 
 cat(if (ok) "ALL PASS\n" else "SOME FAILURES\n")
 if (!ok) quit(status = 1)

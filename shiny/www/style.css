@@ -2,7 +2,7 @@
    OECD Education at a Glance — Design System
    ================================================================ */
 
-/* ── Google Font is loaded in index.html (Source Sans 3) ── */
+/* Local system font stack keeps the app self-contained. */
 
 /* ── Reset & base ── */
 *, *::before, *::after { box-sizing: border-box; }
@@ -13,7 +13,7 @@ body {
   margin: 0;
   background: #F4F6F8;
   color: #1A2733;
-  font-family: 'Source Sans 3', system-ui, sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 15px;
   line-height: 1.5;
 }
@@ -61,6 +61,19 @@ body {
   flex-shrink: 0;
 }
 
+.hdr-menu:focus-visible,
+.cbar-select:focus-visible,
+.nav-search input:focus-visible,
+.nav-item:focus-visible,
+.nav-chapter:focus-visible,
+.fn-link:focus-visible,
+.stat-link:focus-visible,
+.pbtn:focus-visible,
+.ptool:focus-visible {
+  outline: 3px solid rgba(0, 112, 204, 0.35);
+  outline-offset: 2px;
+}
+
 .hdr-brand { display: flex; flex-direction: column; gap: 1px; }
 
 .hdr-pub {
@@ -94,6 +107,13 @@ body {
   border-radius: 20px;
   flex-shrink: 0;
 }
+
+.hdr-badge-degraded,
+.hdr-badge-stale { background: #9A6700; }
+.hdr-badge-initializing,
+.hdr-badge-building,
+.hdr-badge-refreshing,
+.hdr-badge-unhealthy { background: #6D6E71; }
 
 .hdr-src {
   color: rgba(255, 255, 255, 0.55);
@@ -234,6 +254,8 @@ body {
 
 .nav-item.nav-overview:hover { background: #F0F4F8; }
 
+.nav-item.nav-overview { text-decoration: none; }
+
 /* Chapter header row */
 .nav-chapter {
   display: flex;
@@ -247,6 +269,13 @@ body {
   border-bottom: 1px solid #F0F2F5;
   transition: background 0.12s;
   user-select: none;
+  width: 100%;
+  text-align: left;
+  background: #fff;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+  font-family: inherit;
 }
 
 .nav-chapter:hover { background: #F0F4F8; }
@@ -298,6 +327,7 @@ body {
   color: #45525E;
   transition: background 0.1s, color 0.1s;
   position: relative;
+  text-decoration: none;
 }
 
 .nav-item:hover { background: #F0F4F8; }
@@ -331,6 +361,20 @@ body {
   color: var(--oecd-blue);
   opacity: 1;
 }
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.nav-overlay { display: none; }
 
 /* ================================================================
    PAGE HEADER  (.page-hdr)
@@ -707,6 +751,18 @@ body {
     transition: transform 0.22s ease, box-shadow 0.22s ease;
   }
 
+  .nav-overlay {
+    position: fixed;
+    top: 104px;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 97;
+    background: rgba(16, 33, 49, 0.38);
+  }
+
+  body.nav-open .nav-overlay { display: block; }
+
   body.nav-open .sidebar {
     transform: translateX(0);
     box-shadow: 4px 0 18px rgba(16, 33, 49, 0.18);
@@ -714,6 +770,58 @@ body {
 
   .page-footnav { flex-direction: column; }
   .fn-empty { display: none; }
+}
+
+@media (max-width: 600px) {
+  .hdr { padding: 0 12px; gap: 9px; }
+  .hdr-pub { font-size: 15px; }
+  .hdr-tag { font-size: 11px; }
+  .hdr-badge { font-size: 10px; padding: 3px 6px; }
+
+  .cbar {
+    height: 88px;
+    padding: 5px 10px;
+    gap: 6px;
+    align-items: stretch;
+  }
+
+  .cbar-ctl {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-left: 0 !important;
+    gap: 5px;
+    padding: 3px 6px;
+    border-radius: 7px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+  }
+
+  .cbar-label {
+    font-size: 10px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .cbar-select {
+    width: 100%;
+    min-width: 0;
+    padding: 5px 4px;
+    font-size: 13px;
+  }
+
+  .cbar-hint { display: none; }
+  .shell { margin-top: 148px; height: calc(100vh - 148px); }
+  .sidebar { top: 148px; }
+  .nav-overlay { top: 148px; }
+}
+
+@media (max-width: 420px) {
+  .cbar { height: 112px; display: grid; grid-template-columns: 1fr; }
+  .cbar-ctl { min-height: 46px; }
+  .shell { margin-top: 172px; height: calc(100vh - 172px); }
+  .sidebar { top: 172px; }
+  .nav-overlay { top: 172px; }
 }
 
 /* ================================================================
@@ -901,6 +1009,8 @@ body {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  color: inherit;
+  text-decoration: none;
 }
 
 .pf-card:hover { border-color: var(--bright); box-shadow: 0 1px 6px rgba(0, 112, 204, 0.12); }
@@ -961,10 +1071,10 @@ body {
   font-size: 13.5px;
   line-height: 1.55;
   margin-bottom: 10px;
-  cursor: pointer;
 }
 
-.pf-standout li:hover .pf-golink { text-decoration: underline; }
+.pf-standout-link { color: inherit; text-decoration: none; }
+.pf-standout-link:hover .pf-golink { text-decoration: underline; }
 
 .pf-golink { color: var(--bright); font-weight: 600; font-size: 12px; white-space: nowrap; }
 
@@ -1044,7 +1154,7 @@ a.pbtn { text-decoration: none; color: #45525E; display: inline-flex; align-item
 a.pbtn:hover { text-decoration: none; }
 
 /* ── "About this data" provenance modal ── */
-.modal-content { font-family: 'Source Sans 3', system-ui, sans-serif; border-radius: 8px; }
+.modal-content { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; border-radius: 8px; }
 .modal-header { background: #003865; border-radius: 8px 8px 0 0; padding: 14px 20px; }
 .modal-title { color: #fff; font-size: 17px; font-weight: 700; }
 .modal-header .close { color: #fff; opacity: 0.7; }

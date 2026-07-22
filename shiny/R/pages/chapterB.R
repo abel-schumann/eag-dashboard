@@ -2,6 +2,83 @@
 # B1–B5 follow the same contract as R/pages/chapterA.R (page A1, the reference).
 
 # ── B1: Enrolment Across the Life Course ─────────────────────────
+# Pure data helpers used by the two derived mobility/VET charts.  They deliberately
+# join on the reporting year rather than pairing independently selected latest rows.
+derive_vet_share <- function(rows, vocational_level, parent_level) {
+  empty <- data.frame(code = character(0), value = numeric(0), year = character(0),
+                      stringsAsFactors = FALSE)
+  if (!nrow(rows)) return(empty)
+  rows$.value <- val_col(rows)
+  voc <- rows[rows$EDUCATION_LEV == vocational_level & is.finite(rows$.value),
+              c("REF_AREA", "TIME_PERIOD", ".value"), drop = FALSE]
+  tot <- rows[rows$EDUCATION_LEV == parent_level & is.finite(rows$.value),
+              c("REF_AREA", "TIME_PERIOD", ".value"), drop = FALSE]
+  if (!nrow(voc) || !nrow(tot)) return(empty)
+  if (anyDuplicated(voc[c("REF_AREA", "TIME_PERIOD")]) ||
+      anyDuplicated(tot[c("REF_AREA", "TIME_PERIOD")]))
+    stop("VET enrolment data contain duplicate area-year observations.")
+  names(voc)[3] <- "numerator"; names(tot)[3] <- "denominator"
+  joined <- merge(voc, tot, by = c("REF_AREA", "TIME_PERIOD"), all = FALSE)
+  joined <- joined[joined$denominator > 0 & joined$numerator >= 0, , drop = FALSE]
+  if (!nrow(joined)) return(empty)
+  joined <- joined[order(joined$REF_AREA, joined$TIME_PERIOD), , drop = FALSE]
+  joined <- joined[!duplicated(joined$REF_AREA, fromLast = TRUE), , drop = FALSE]
+  data.frame(code = joined$REF_AREA,
+             value = joined$numerator / joined$denominator * 100,
+             year = joined$TIME_PERIOD, stringsAsFactors = FALSE)
+}
+
+complement_latest <- function(latest, codes, total = 100) {
+  value <- lba_pick(latest, codes)
+  valid <- !is.na(value) & is.finite(value) & value >= 0 & value <= total
+  data.frame(code = codes,
+             value = ifelse(valid, pmax(0, total - value), NA_real_),
+             year = lba_years(latest, codes), stringsAsFactors = FALSE)
+}
+
+derive_outbound_destinations <- function(origin_rows, enrol_rows, origin_country,
+                                         tertiary_levels, top_n = 10) {
+  empty <- data.frame(code = character(0), label = character(0), value = numeric(0),
+                      year = character(0), stringsAsFactors = FALSE)
+  if (!nrow(origin_rows) || !nrow(enrol_rows) || is.null(origin_country)) return(empty)
+  origin <- origin_rows[origin_rows$ORIGIN == origin_country &
+    origin_rows$REF_AREA != origin_country & grepl("^[A-Z]{3}$", origin_rows$REF_AREA), , drop = FALSE]
+  origin$.share <- val_col(origin)
+  origin <- origin[!is.na(origin$.share) & is.finite(origin$.share) &
+    origin$.share >= 0 & origin$.share <= 100, , drop = FALSE]
+  if (!nrow(origin)) return(empty)
+  if (anyDuplicated(paste(origin$REF_AREA, origin$TIME_PERIOD, sep = "\r")))
+    stop("Outbound origin data contain duplicate host-year observations.")
+  mobility_ok <- if ("MOBILITY" %in% names(enrol_rows)) enrol_rows$MOBILITY == "MOB" else rep(TRUE, nrow(enrol_rows))
+  counts <- enrol_rows[enrol_rows$EDUCATION_LEV %in% tertiary_levels & mobility_ok, , drop = FALSE]
+  counts$.count <- val_col(counts)
+  counts <- counts[!is.na(counts$.count) & is.finite(counts$.count) & counts$.count >= 0, , drop = FALSE]
+  if (!nrow(counts)) return(empty)
+  agg <- stats::aggregate(.count ~ REF_AREA + TIME_PERIOD, counts, sum)
+  names(agg) <- c("REF_AREA", "TIME_PERIOD", ".count")
+  joined <- merge(origin[, c("REF_AREA", "TIME_PERIOD", ".share")],
+                  agg, by = c("REF_AREA", "TIME_PERIOD"), all = FALSE)
+  if (!nrow(joined)) return(empty)
+  joined$value <- joined$.share / 100 * joined$.count
+  joined <- joined[is.finite(joined$value) & joined$value > 0, , drop = FALSE]
+  if (!nrow(joined)) return(empty)
+  joined <- joined[order(joined$REF_AREA, joined$TIME_PERIOD), , drop = FALSE]
+  joined <- joined[!duplicated(joined$REF_AREA, fromLast = TRUE), , drop = FALSE]
+  total <- sum(joined$value, na.rm = TRUE)
+  if (!is.finite(total) || total <= 0) return(empty)
+  labels <- joined$REF_AREA
+  if ("REF_AREA_LABEL" %in% names(origin_rows)) {
+    label_map <- origin_rows[!duplicated(origin_rows$REF_AREA), c("REF_AREA", "REF_AREA_LABEL"), drop = FALSE]
+    labels <- label_map$REF_AREA_LABEL[match(joined$REF_AREA, label_map$REF_AREA)]
+  }
+  labels[is.na(labels) | !nzchar(labels)] <- joined$REF_AREA[is.na(labels) | !nzchar(labels)]
+  out <- data.frame(code = joined$REF_AREA, label = labels,
+                    value = joined$value / total * 100,
+                    year = as.character(joined$TIME_PERIOD), stringsAsFactors = FALSE)
+  out <- out[order(-out$value), , drop = FALSE]
+  out[seq_len(min(top_n, nrow(out))), , drop = FALSE]
+}
+
 local({
   FSRC <- paste0(SRC, " — enrol_rate")
 
@@ -119,13 +196,7 @@ local({
       rows <- fetch_data("enrol_counts",
         list(EDUCATION_LEV = c(lev, tot_lev), MEASURE = "ENRL", MOBILITY = "_T", SEX = sex),
         start = "2015")
-      mv <- latest_by_area(rows[rows$EDUCATION_LEV == lev, , drop = FALSE])
-      mt <- latest_by_area(rows[rows$EDUCATION_LEV == tot_lev, , drop = FALSE])
-      codes <- intersect(mv$code, mt$code)
-      same_yr <- lba_years(mv, codes) == lba_years(mt, codes)   # ratio only within one year
-      value <- ifelse(same_yr, lba_pick(mv, codes) / lba_pick(mt, codes) * 100, NA_real_)
-      items <- data.frame(code = codes, value = value, year = lba_years(mv, codes),
-                          stringsAsFactors = FALSE)
+      items <- derive_vet_share(rows, lev, tot_lev)
       items <- items[!is.na(items$value), , drop = FALSE]
       if (!nrow(items)) stop("No enrolment counts available for this level.")
       barH(items, list(unit = "%", max = 100, decimals = 1), country = rv$country, country2 = rv$country2)
@@ -136,14 +207,15 @@ local({
     output$ch_b2_share <- renderChart({
       rSw <- fetch_data("vet_share", list(EDUCATION_LEV = "ISCED11_35SW", SEX = "_T"), start = "2015")
       mSw <- latest_by_area(rSw)
-      sorted <- sort_items(data.frame(code = mSw$code, value = mSw$value, stringsAsFactors = FALSE))
+      sorted <- sort_items(data.frame(code = mSw$code, value = mSw$value, year = mSw$year,
+                                      stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       codes  <- sorted$code
       sw_vals <- lba_pick(mSw, codes)
-      school_vals <- ifelse(is.na(sw_vals), NA_real_, pmax(0, 100 - sw_vals))
+      school <- complement_latest(mSw, codes)
       stackedH(labels, list(
         list(label = "School+work-based VET", data = sw_vals,     color = PALETTE[2], years = lba_years(mSw, codes)),
-        list(label = "School-based VET",      data = school_vals, color = PALETTE[1])
+        list(label = "School-based VET",      data = school$value, color = PALETTE[1], years = school$year)
       ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
     })
 
@@ -360,12 +432,18 @@ local({
       countryData <- vapply(ordered_fields, function(f) field_val(fCty, f),  numeric(1))
       oecdData    <- vapply(ordered_fields, function(f) field_val(fOecd, f), numeric(1))
       cmpData     <- vapply(ordered_fields, function(f) field_val(fCmp, f),  numeric(1))
+      field_years <- function(df) vapply(ordered_fields, function(f) {
+        i <- match(f, df$field); if (is.na(i)) NA_character_ else as.character(df$year[i])
+      }, character(1))
       hasOecd <- any(!is.na(oecdData))
       hasCmp  <- !is.null(cmp_code) && any(!is.na(cmpData))
 
-      series <- list(list(label = area_label(co), data = countryData, color = HL_COLOR))
-      if (hasCmp)  series <- c(series, list(list(label = area_label(cc), data = cmpData, color = CMP_COLOR)))
-      if (hasOecd) series <- c(series, list(list(label = "OECD average", data = oecdData, color = "#003865")))
+      series <- list(list(label = area_label(co), data = countryData, color = HL_COLOR,
+                          years = field_years(fCty)))
+      if (hasCmp)  series <- c(series, list(list(label = area_label(cc), data = cmpData,
+                                                   color = CMP_COLOR, years = field_years(fCmp))))
+      if (hasOecd) series <- c(series, list(list(label = "OECD average", data = oecdData,
+                                                   color = "#003865", years = field_years(fOecd))))
 
       groupedH(labels, series, list(unit = "%", decimals = 1))
     })
@@ -385,9 +463,11 @@ local({
 
       if (view == "country") {
         vals <- vapply(maps, function(m) lba_value(m, rv$country), numeric(1))
+        yrs <- vapply(maps, function(m) lba_year(m, rv$country), character(1))
         keep <- !is.na(vals)
         if (!any(keep)) stop(paste("No data for", area_label(rv$country)))
         items <- data.frame(code = levels[keep], label = levelLabels[keep], value = vals[keep],
+                            year = yrs[keep],
                             stringsAsFactors = FALSE)
         barH(items, list(unit = "%", max = 100, decimals = 1), country = rv$country, country2 = rv$country2)
       } else {
@@ -507,26 +587,12 @@ local({
     output$ch_b5_dest <- renderChart({
       co <- rv$country
       sh <- fetch_data("mobile_origin", list(), start = "2015")
-      sh <- sh[sh$ORIGIN == co & sh$REF_AREA != co & grepl("^[A-Z]{3}$", sh$REF_AREA), , drop = FALSE]
-      msh <- latest_by_area(sh)
       ct <- fetch_data("enrol_counts",
         list(EDUCATION_LEV = TERT_LEAF, MEASURE = "ENRL", MOBILITY = "MOB", SEX = "_T"),
         start = "2015")
-      ct$.v <- val_col(ct)
-      ct <- ct[!is.na(ct$.v), , drop = FALSE]
-      agg <- stats::aggregate(.v ~ REF_AREA + TIME_PERIOD, ct, sum)
-      names(agg) <- c("REF_AREA", "TIME_PERIOD", "OBS_VALUE")
-      mct <- latest_by_area(agg)
-      hosts <- intersect(msh$code, mct$code)
-      cnt <- lba_pick(msh, hosts) / 100 * lba_pick(mct, hosts)
-      tot <- sum(cnt, na.rm = TRUE)
-      if (!length(hosts) || !is.finite(tot) || tot <= 0)
+      items <- derive_outbound_destinations(sh, ct, co, TERT_LEAF)
+      if (!nrow(items))
         stop(paste("No destination data available for", area_label(co)))
-      items <- data.frame(code = hosts, value = cnt / tot * 100,
-                          year = lba_years(msh, hosts), stringsAsFactors = FALSE)
-      items <- items[!is.na(items$value) & items$value > 0, , drop = FALSE]
-      items <- items[order(-items$value), , drop = FALSE]
-      items <- items[seq_len(min(10, nrow(items))), , drop = FALSE]
       barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
     })
   }

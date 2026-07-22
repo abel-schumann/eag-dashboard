@@ -1,29 +1,67 @@
-# Refresh every snapshot entry in place (re-fetch its URL; keep the old copy when a
-# fetch fails). Spawned daily by the running app (see global.R) as a DETACHED process,
-# so users are never blocked; can also be run manually or from cron.
-#   Rscript tools/refresh_snapshot.R
-options(eag.pace = 2.2)   # slow pacing — this touches every query in one run
+# Refresh every snapshot entry in place. This script is invoked by snapshot_job.R,
+# which owns the inter-process lock; run snapshot_job.R rather than this file directly.
+options(eag.pace = 2.2, eag.no_refresh = TRUE)
 
-# Locate the app dir from the script path (cwd is not guaranteed when spawned).
-APP_DIR <- normalizePath(file.path(dirname(sub("--file=", "", grep("--file=", commandArgs(FALSE), value = TRUE)[1])), ".."), winslash = "/")
-suppressPackageStartupMessages({library(jsonlite); library(httr2)})
+script_arg <- grep("--file=", commandArgs(FALSE), value = TRUE)[1]
+APP_DIR <- normalizePath(file.path(dirname(sub("--file=", "", script_arg)), ".."), winslash = "/")
+suppressPackageStartupMessages({library(jsonlite); library(httr2); library(rlang)})
 CATALOG <- fromJSON(file.path(APP_DIR, "data", "catalog.json"), simplifyVector = FALSE)
 SDMX_BASE <- CATALOG$SDMX_BASE; AGENCY <- CATALOG$AGENCY
 AREA_NAMES <- CATALOG$AREA_NAMES; FLOWS <- CATALOG$FLOWS
 source(file.path(APP_DIR, "R", "sdmx.R"))
 
-files <- list.files(SNAP_DIR, pattern = "^q_.*\\.rds$", full.names = TRUE)
-ok <- 0; failed <- 0
+manifest <- if (file.exists(SNAP_MANIFEST_FILE))
+  tryCatch(fromJSON(SNAP_MANIFEST_FILE, simplifyVector = FALSE), error = function(e) NULL) else NULL
+query_names <- if (is.null(manifest$queries)) character(0) else unlist(manifest$queries)
+files <- if (length(query_names)) file.path(SNAP_DIR, query_names) else .snapshot_files()
+if (!length(files)) {
+  write_snapshot_health("initializing", "No entries exist; a full build is required")
+  quit(status = 2)
+}
+
+write_snapshot_health("refreshing", sprintf("Refreshing %d entries", length(files)))
+ok <- 0L; failed <- 0L; corrupt <- 0L
 for (f in files) {
   e <- tryCatch(readRDS(f), error = function(err) NULL)
-  if (is.null(e) || is.null(e$url)) next
+  if (is.null(e) || is.null(e$url)) {
+    corrupt <- corrupt + 1L
+    next
+  }
   body <- tryCatch(.fetch_csv_network(e$url), error = function(err) err)
-  if (inherits(body, "error")) { failed <- failed + 1; next }   # keep the previous copy
-  saveRDS(list(url = e$url, t = as.numeric(Sys.time()), body = body), f)
-  ok <- ok + 1
+  if (inherits(body, "error")) {
+    failed <- failed + 1L
+    next
+  }
+  .write_rds_atomic(list(url = e$url, t = as.numeric(Sys.time()), body = body), f)
+  ok <- ok + 1L
 }
-file.create(file.path(SNAP_DIR, ".last_refresh"))
-writeLines(sprintf("%s  refreshed %d/%d entries (%d kept previous copy)",
-                   format(Sys.time()), ok, length(files), failed),
-           file.path(SNAP_DIR, "refresh.log"))
-cat(sprintf("refreshed %d/%d, failed %d\n", ok, length(files), failed))
+
+files_after <- files
+readable <- vapply(files_after, function(f) {
+  e <- tryCatch(readRDS(f), error = function(err) NULL)
+  !is.null(e) && is.character(e$url) && length(e$url) == 1 && is.character(e$body)
+}, logical(1))
+expected <- suppressWarnings(as.integer(if (is.null(manifest$count)) length(files) else manifest$count))
+coverage_ok <- length(files_after) >= expected && all(readable)
+
+log_line <- sprintf("%s refreshed %d/%d; fetch failures=%d; corrupt=%d; coverage=%s",
+                    format(Sys.time(), tz = "UTC", usetz = TRUE), ok, length(files),
+                    failed, corrupt, if (coverage_ok) "ok" else "failed")
+.atomic_replace(file.path(SNAP_DIR, "refresh.log"),
+                function(tmp) writeLines(log_line, tmp, useBytes = TRUE))
+
+if (failed == 0L && corrupt == 0L && coverage_ok) {
+  .write_json_atomic(list(schema = 1L, end_period = default_end_period(),
+                          count = length(files_after),
+                          queries = sort(basename(files_after))), SNAP_MANIFEST_FILE)
+  mark_snapshot_success()
+  write_snapshot_health("ready", sprintf("Refreshed and validated %d entries", ok))
+  cat(sprintf("refreshed %d/%d; validation clean\n", ok, length(files)))
+  quit(status = 0)
+}
+
+msg <- sprintf("Refresh incomplete: %d fetch failures, %d corrupt entries; previous data retained",
+               failed, corrupt)
+write_snapshot_health(if (coverage_ok) "degraded" else "unhealthy", msg, failed + corrupt)
+cat(msg, "\n")
+quit(status = 1)

@@ -5,7 +5,26 @@
 
 function(input, output, session) {
 
-  rv <- reactiveValues(page = "overview", country = "DEU", country2 = NULL)
+  configured_country <- toupper(trimws(Sys.getenv("EAG_DEFAULT_COUNTRY", unset = "DEU")))
+  if (!is_country(configured_country) || is.null(AREA_NAMES[[configured_country]]))
+    configured_country <- "DEU"
+  rv <- reactiveValues(page = "overview", country = configured_country, country2 = NULL)
+
+  # Keep the header badge truthful as the daily snapshot worker progresses. The
+  # badge communicates state, not a date; provenance controls provide detail.
+  output$freshness_badge <- renderUI({
+    invalidateLater(60000, session)
+    status <- tryCatch(snapshot_status(validate = FALSE)$status,
+                       error = function(e) "initializing")
+    label <- switch(status,
+      ready = "Updated daily",
+      degraded = "Using last complete snapshot",
+      stale = "Using last complete snapshot",
+      "Data snapshot loading")
+    cls <- paste("hdr-badge", paste0("hdr-badge-", status))
+    tags$span(class = cls, role = "status", `aria-live` = "polite",
+              `aria-atomic` = "true", `aria-label` = paste("Data status:", label), label)
+  })
 
   # ── initialise from the URL query string (?page=&country=&compare=) ──
   observe({

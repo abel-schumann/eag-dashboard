@@ -2,7 +2,7 @@
 # Port of js/sdmx.js. Server-side R fetches the OECD API directly with a browser-ish
 # User-Agent (curl-style requests pass Cloudflare's bot management far more easily than
 # cross-origin browser fetches, so no proxy is needed here). Successful responses are
-# cached on disk (7 days) so revisits and shared sessions are free.
+# served from a durable daily snapshot so revisits and shared sessions are free.
 
 # Dims that get a default when present in a flow and not specified by the caller.
 DIM_DEFAULTS <- list(STATISTICAL_OPERATION = "OBS")
@@ -48,12 +48,137 @@ build_key <- function(flow_key, filters = list()) {
 # The app is offline-first: every SDMX response lives as an .rds under data/snapshot/
 # (list(url, t, body)). A file on disk is ALWAYS served — regardless of age — so pages
 # render instantly and never depend on the OECD API being reachable or willing.
-# Freshness comes from the refresh cycle (tools/refresh_snapshot.R, spawned daily by
-# global.R), which re-fetches every entry in place. A cache miss (a query the snapshot
-# has never seen) falls through to a live fetch and is added to the snapshot.
+# Freshness comes from the separate snapshot worker (tools/snapshot_job.R), which
+# re-fetches entries without occupying the Shiny process. Development cache misses can
+# fall through to a live fetch; production uses EAG_SNAPSHOT_READ_ONLY=true.
 SNAP_DIR <- file.path(APP_DIR, "data", "snapshot")
 dir.create(SNAP_DIR, showWarnings = FALSE, recursive = TRUE)
 .snap_path <- function(url) file.path(SNAP_DIR, paste0("q_", substr(rlang::hash(url), 1, 24), ".rds"))
+SNAP_HEALTH_DIR <- file.path(SNAP_DIR, "healthz")
+dir.create(SNAP_HEALTH_DIR, showWarnings = FALSE, recursive = TRUE)
+SNAP_HEALTH_FILE <- file.path(SNAP_HEALTH_DIR, "health.json")
+SNAP_MANIFEST_FILE <- file.path(SNAP_DIR, "manifest.json")
+SNAP_SUCCESS_FILE <- file.path(SNAP_DIR, ".last_success")
+SNAP_LOCK_DIR <- file.path(SNAP_DIR, ".worker.lock")
+
+.env_true <- function(name, default = FALSE) {
+  raw <- Sys.getenv(name, if (default) "true" else "false")
+  tolower(trimws(raw)) %in% c("1", "true", "yes", "on")
+}
+
+# Save to a complete temporary file and replace the destination only after it can be
+# read back. POSIX rename is atomic; the backup branch keeps Windows development runs
+# recoverable where rename-over-existing is not supported.
+.atomic_replace <- function(path, write_tmp, verify_tmp = NULL) {
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  tmp <- tempfile(paste0(basename(path), "."), tmpdir = dirname(path))
+  on.exit(unlink(tmp, force = TRUE), add = TRUE)
+  write_tmp(tmp)
+  if (!is.null(verify_tmp)) verify_tmp(tmp)
+  if (file.rename(tmp, path)) return(invisible(path))
+  bak <- paste0(path, ".bak")
+  unlink(bak, force = TRUE)
+  had_old <- file.exists(path)
+  if (had_old && !file.rename(path, bak)) stop("Could not protect existing file: ", path)
+  ok <- file.rename(tmp, path)
+  if (!ok && had_old) file.rename(bak, path)
+  if (!ok) stop("Could not replace file atomically: ", path)
+  unlink(bak, force = TRUE)
+  invisible(path)
+}
+
+.write_rds_atomic <- function(object, path) {
+  .atomic_replace(path,
+    function(tmp) saveRDS(object, tmp),
+    function(tmp) invisible(readRDS(tmp)))
+}
+
+.write_json_atomic <- function(object, path, pretty = TRUE) {
+  .atomic_replace(path,
+    function(tmp) writeLines(jsonlite::toJSON(object, auto_unbox = TRUE, null = "null",
+                                               pretty = pretty), tmp, useBytes = TRUE),
+    function(tmp) invisible(jsonlite::fromJSON(tmp, simplifyVector = FALSE)))
+}
+
+.snapshot_files <- function() list.files(SNAP_DIR, pattern = "^q_.*\\.rds$", full.names = TRUE)
+.snapshot_manifest_seen <- new.env(parent = emptyenv())
+.snapshot_rollover_index <- NULL
+
+# At a calendar-year rollover the SDMX query body normally remains unchanged; only
+# endPeriod advances. A full builder may clone the most recent matching body to the
+# new key and let the daily refresher replace it from the API. Normal app requests do
+# not use this path, and filter/start-period changes never match.
+.snapshot_period_key <- function(url)
+  sub("([?&])endPeriod=[^&]*", "\\1endPeriod=*", url)
+
+.snapshot_rollover_entry <- function(url) {
+  if (!isTRUE(getOption("eag.allow_period_rollover"))) return(NULL)
+  if (is.null(.snapshot_rollover_index)) {
+    idx <- new.env(parent = emptyenv())
+    for (f in .snapshot_files()) {
+      e <- tryCatch(readRDS(f), error = function(err) NULL)
+      if (is.null(e) || !is.character(e$url) || length(e$url) != 1 ||
+          !is.character(e$body)) next
+      key <- .snapshot_period_key(e$url)
+      prior <- idx[[key]]
+      if (is.null(prior) || is.null(prior$t) || e$t > prior$t) idx[[key]] <- e
+    }
+    .snapshot_rollover_index <<- idx
+  }
+  candidate <- .snapshot_rollover_index[[.snapshot_period_key(url)]]
+  if (is.null(candidate) || identical(candidate$url, url)) NULL else candidate
+}
+
+snapshot_lock_acquire <- function() {
+  ok <- dir.create(SNAP_LOCK_DIR, showWarnings = FALSE)
+  if (ok) writeLines(sprintf("pid=%s started=%s", Sys.getpid(), format(Sys.time(), tz = "UTC", usetz = TRUE)),
+                     file.path(SNAP_LOCK_DIR, "owner"), useBytes = TRUE)
+  ok
+}
+
+snapshot_lock_release <- function() {
+  if (dir.exists(SNAP_LOCK_DIR)) unlink(SNAP_LOCK_DIR, recursive = TRUE, force = TRUE)
+  invisible()
+}
+
+snapshot_status <- function(state = NULL, message = NULL, failures = NULL, validate = TRUE) {
+  manifest <- if (file.exists(SNAP_MANIFEST_FILE))
+    tryCatch(jsonlite::fromJSON(SNAP_MANIFEST_FILE, simplifyVector = FALSE), error = function(e) NULL) else NULL
+  expected <- suppressWarnings(as.integer(if (is.null(manifest$count)) NA_integer_ else manifest$count))
+  all_files <- .snapshot_files()
+  names_expected <- if (is.null(manifest$queries)) character(0) else unlist(manifest$queries)
+  files <- if (length(names_expected)) file.path(SNAP_DIR, names_expected) else all_files
+  readable <- vapply(files, function(f) file.exists(f) &&
+                       (!validate || !is.null(tryCatch(readRDS(f), error = function(e) NULL))), logical(1))
+  success <- if (file.exists(SNAP_SUCCESS_FILE)) format(file.mtime(SNAP_SUCCESS_FILE), tz = "UTC", usetz = TRUE) else NULL
+  success_age_h <- if (file.exists(SNAP_SUCCESS_FILE))
+    as.numeric(difftime(Sys.time(), file.mtime(SNAP_SUCCESS_FILE), units = "hours")) else Inf
+  period_current <- !is.null(manifest$end_period) &&
+    identical(as.character(manifest$end_period), default_end_period())
+  inferred <- if (is.null(manifest) || !length(files)) "initializing" else
+    if (!all(readable)) "unhealthy" else
+    if (!period_current || (!is.na(expected) && length(files) < expected)) "degraded" else
+    if (!is.finite(success_age_h) || success_age_h > 36) "stale" else "ready"
+  list(status = if (is.null(state)) inferred else state, entries = length(files),
+       readable = sum(readable), expected = if (is.na(expected)) NULL else expected,
+       orphaned = max(0L, length(all_files) - length(files)),
+       last_success = success,
+       success_age_hours = if (is.finite(success_age_h)) round(success_age_h, 1) else NULL,
+       message = message,
+       failures = if (is.null(failures)) 0L else failures)
+}
+
+write_snapshot_health <- function(state = NULL, message = NULL, failures = NULL) {
+  h <- snapshot_status(state, message, failures)
+  .write_json_atomic(h, SNAP_HEALTH_FILE)
+  invisible(h)
+}
+
+mark_snapshot_success <- function() {
+  .atomic_replace(SNAP_SUCCESS_FILE,
+    function(tmp) writeLines(format(Sys.time(), tz = "UTC", usetz = TRUE), tmp, useBytes = TRUE))
+  invisible(SNAP_SUCCESS_FILE)
+}
 
 # In-memory memo (1 h) so repeated panel loads skip the disk read, while still picking
 # up files rewritten by the daily refresh process within the hour.
@@ -70,6 +195,8 @@ dir.create(SNAP_DIR, showWarnings = FALSE, recursive = TRUE)
 
 # Low-level fetch of one CSV url. Returns character(1) body ("" for 404 = no data).
 .fetch_csv <- function(url) {
+  if (isTRUE(getOption("eag.test_fixtures")) || .env_true("EAG_TEST_FIXTURES"))
+    return(.snapshot_fixture_csv(url))
   m <- .memo[[url]]
   if (!is.null(m) && as.numeric(Sys.time()) - m$t < 3600) return(m$body)
   p <- .snap_path(url)
@@ -80,10 +207,48 @@ dir.create(SNAP_DIR, showWarnings = FALSE, recursive = TRUE)
       return(e$body)
     }
   }
+  rollover <- .snapshot_rollover_entry(url)
+  if (!is.null(rollover)) {
+    entry <- list(url = url, t = as.numeric(Sys.time()), body = rollover$body)
+    .write_rds_atomic(entry, p)
+    .memo[[url]] <- list(t = entry$t, body = entry$body)
+    message("[snapshot] reused the prior period while the daily worker refreshes it")
+    return(entry$body)
+  }
+  if (.env_true("EAG_SNAPSHOT_READ_ONLY"))
+    stop("This view is not yet available in the data snapshot; the refresh worker will add it shortly")
   body <- .fetch_csv_network(url)              # snapshot miss → live fetch (errors reach the panel)
-  saveRDS(list(url = url, t = as.numeric(Sys.time()), body = body), p)
+  .write_rds_atomic(list(url = url, t = as.numeric(Sys.time()), body = body), p)
   .memo[[url]] <- list(t = as.numeric(Sys.time()), body = body)
   body
+}
+
+# Deterministic, offline rows used only by the browser regression suite. Keeping this
+# hook below the snapshot boundary exercises the real parsing, shaping, chart and export
+# paths while preventing CI from depending on the OECD rate limiter.
+.snapshot_fixture_csv <- function(url) {
+  areas <- c("DEU", "FRA", "ESP", "ITA", "NLD", "BEL", "AUT", "CHE",
+             "DNK", "SWE", "NOR", "FIN", "POL", "CZE", "SVK", "PRT",
+             "IRL", "GRC", "CAN", "AUS", "JPN", "KOR", "OECD")
+  years <- c("2023", "2024")
+  d <- expand.grid(REF_AREA = areas, TIME_PERIOD = years,
+                   stringsAsFactors = FALSE, KEEP.OUT.ATTRS = FALSE)
+  base <- stats::setNames(seq(42, 64, length.out = length(areas)), areas)
+  base["DEU"] <- 61; base["FRA"] <- 57; base["OECD"] <- 55
+  d$OBS_VALUE <- as.character(base[d$REF_AREA] + ifelse(d$TIME_PERIOD == "2024", 1, 0))
+  if (grepl("ISCED11_35+ISCED11_3", url, fixed = TRUE)) {
+    voc <- d
+    voc$EDUCATION_LEV <- "ISCED11_35"
+    voc$OBS_VALUE <- as.character(as.numeric(voc$OBS_VALUE) * 0.48)
+    tot <- d
+    tot$EDUCATION_LEV <- "ISCED11_3"
+    d <- rbind(voc, tot)
+    d <- d[, c("REF_AREA", "EDUCATION_LEV", "TIME_PERIOD", "OBS_VALUE")]
+  }
+  con <- textConnection("out", "w", local = TRUE)
+  on.exit(close(con), add = TRUE)
+  utils::write.csv(d, con, row.names = FALSE, quote = TRUE, na = "")
+  paste(out, collapse = "\n")
 }
 
 .fetch_csv_network <- function(url) {
@@ -109,7 +274,9 @@ dir.create(SNAP_DIR, showWarnings = FALSE, recursive = TRUE)
     if (st == 429) {
       if (attempt == max_try) stop("OECD API rate limit (HTTP 429) — wait a minute and retry")
       ra <- suppressWarnings(as.numeric(httr2::resp_header(resp, "Retry-After")))
-      Sys.sleep(if (!is.na(ra)) ra else if (attempt == 1) 3 else 12); next
+      # Avoid a single Retry-After monopolising the worker for hours. A failed cycle
+      # retains the complete snapshot and snapshot_daemon.R retries after one hour.
+      Sys.sleep(if (!is.na(ra)) min(ra, 120) else if (attempt == 1) 3 else 12); next
     }
     if (st >= 400) stop(sprintf("OECD API error %d", st))
     return(httr2::resp_body_string(resp))
@@ -136,14 +303,27 @@ dir.create(SNAP_DIR, showWarnings = FALSE, recursive = TRUE)
        nrow = nrow(rows), years = yrs, flags = flags)
 }
 
-# fetch_data(flow_key, filters, start, end) -> data.frame of rows.
-# Columns are the CSV headers (REF_AREA, TIME_PERIOD, OBS_VALUE, plus <DIM>_LABEL).
-fetch_data <- function(flow_key, filters = list(), start = "2010", end = "2025") {
+# The API returns no later observations when a flow has not reached the current year,
+# so a dynamic bound is safer than freezing the dashboard at one release year.
+default_end_period <- function() format(Sys.Date(), "%Y")
+
+sdmx_query_url <- function(flow_key, filters = list(), start = "2010",
+                           end = default_end_period()) {
   f <- flow_meta(flow_key)
   key <- build_key(flow_key, filters)
   path <- sprintf("data/%s,%s,%s/%s?format=csvfilewithlabels&startPeriod=%s&endPeriod=%s",
                   AGENCY, f$id, f$version, key, start, end)
-  url <- paste0(SDMX_BASE, "/", path)
+  paste0(SDMX_BASE, "/", path)
+}
+
+# fetch_data(flow_key, filters, start, end) -> data.frame of rows.
+# Columns are the CSV headers (REF_AREA, TIME_PERIOD, OBS_VALUE, plus <DIM>_LABEL).
+fetch_data <- function(flow_key, filters = list(), start = "2010",
+                       end = default_end_period()) {
+  f <- flow_meta(flow_key)
+  url <- sdmx_query_url(flow_key, filters, start, end)
+  if (isTRUE(getOption("eag.collect_snapshot_manifest")))
+    .snapshot_manifest_seen[[basename(.snap_path(url))]] <- TRUE
   message(sprintf("[sdmx] %s %s", flow_key, url))
   body <- .fetch_csv(url)
   rows <- parse_csv(body)

@@ -1,6 +1,13 @@
 # Keep the build context small. tools/ IS copied (snapshot build/refresh scripts).
 data/snapshot/
 cache/
+renv/
+.renv/
+.Rproj.user/
+.git/
+tools/*.log
+tools/shot_*.png
+tools/sweep_*.png
 *.png
 README.md
 PORTING_GUIDE.md
