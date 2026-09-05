@@ -4,7 +4,7 @@
 # A selectable country: plain ISO-3, excluding averages and subnational entities.
 is_country <- function(c) {
   !is.null(c) && length(c) == 1L && !is.na(c) && nzchar(c) &&
-    grepl("^[A-Z]{3}$", c) && !(c %in% AVG_CODES)
+    grepl("^[A-Z]{3}$", c) && !(c %in% AVG_CODES) && !(c %in% SUBNAT_CODES)
 }
 
 country_choices <- function() {

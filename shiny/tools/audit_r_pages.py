@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Offline audit of the R page modules: validate every fetch_data() call's flow key
 and any literal dimension codes against data/catalog.json. No network. Mirrors the
-spirit of ../tools/audit_pages.py for the R port.
+spirit of ../../archive/js-edition/tools/audit_pages.py for the R port.
 
 Catches: typo'd flow keys, codes that don't exist in a flow, and DIM names that aren't
 dims of the flow. Skips codes given as R variables (e.g. AGE = age) — can't resolve those

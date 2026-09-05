@@ -47,7 +47,7 @@ local({
       unit = "%", dec = 1, dir = "neutral", page = "C3",
       flow = "fund_source",
       filters = list(EDUCATION_LEV = "ISCED11_1T8", EXP_SOURCE = "S13", EXP_DESTINATION = "INST_EDU",
-                     UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z"),
+                     UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z", Q_SHEET = "_Z"),
       sentence = function(v, c) paste0(v, " of education funding comes from government")),
     list(id = "sal", label = "Teacher salary (actual, lower secondary)",
       unit = "USD", dec = 0, dir = "high", page = "D3",
@@ -72,7 +72,7 @@ local({
       unit = "%", dec = 1, dir = "neutral", page = "B5",
       flow = "mobile_share",
       filters = list(EDUCATION_LEV = "ISCED11_6", MEASURE = "ENRL", SEX = "_T"),
-      sentence = function(v, c) paste0(v, " of bachelor’s students come from abroad")),
+      sentence = function(v, c) paste0(v, " of bachelor’s students are internationally mobile (includes citizens returning from study abroad)")),
     list(id = "vet", label = "VET share, upper secondary",
       unit = "%", dec = 1, dir = "neutral", page = "B2",
       noteUnit = "% of upper-secondary students in vocational programmes",
@@ -246,15 +246,19 @@ local({
     c_lab <- area_label(co)
     lis <- vapply(keep, function(r) {
       ind <- r$ind; a <- r$a
-      above <- a$v > a$mean
+      # a$mean is an unweighted mean over reporting countries in mixed years; prefer the
+      # genuinely fetched OECD aggregate and only call it "the OECD average" when it exists.
+      ref     <- if (!is.na(a$oecd)) a$oecd else a$mean
+      ref_lab <- if (!is.na(a$oecd)) "the OECD average" else "the cross-country average"
+      above <- a$v > ref
       strength <- if (abs(a$z) > 1.6) "far " else if (abs(a$z) > 0.9) "well " else "somewhat "
       dir_word <- if (above) "above" else "below"
       v_txt <- if (ind$unit == "USD") paste0(fmt(a$v, ind$dec), " USD")
                else paste0(fmt(a$v, ind$dec), if (nzchar(ind$unit)) paste0(" ", ind$unit) else "")
       sprintf(
-        '<li onclick="eagGoPage(\'%s\')"><strong>%s</strong> — %s, %s%s the OECD average of %s%s <span class="pf-golink">%s →</span></li>',
+        '<li onclick="eagGoPage(\'%s\')"><strong>%s</strong> — %s, %s%s %s of %s%s <span class="pf-golink">%s →</span></li>',
         ind$page, ind$label, ind$sentence(v_txt, c_lab), strength, dir_word,
-        fmt(a$mean, ind$dec), if (ind$unit == "%") " %" else "", ind$page)
+        ref_lab, fmt(ref, ind$dec), if (ind$unit == "%") " %" else "", ind$page)
     }, character(1))
     # Keep list semantics while making the whole finding a native keyboard-operable link.
     lis <- gsub(
@@ -327,11 +331,11 @@ local({
       v_txt <- function(r) if (r$ind$unit == "USD") paste0(fmt(r$a$v, r$ind$dec), " USD")
         else paste0(fmt(r$a$v, r$ind$dec), if (nzchar(r$ind$unit)) paste0(" ", r$ind$unit) else "")
       if (!is.null(hi)) sentences <- c(sentences, sprintf(
-        "Its most distinctive result on the high side is <strong>%s</strong>: %s, %s the OECD average.",
+        "Its most distinctive result on the high side is <strong>%s</strong>: %s, %s the cross-country average.",
         tolower(hi$ind$label), hi$ind$sentence(v_txt(hi), c_lab),
         if (abs(hi$a$z) > 1.6) "far above" else "well above"))
       if (!is.null(lo)) sentences <- c(sentences, sprintf(
-        "The clearest outlier in the other direction is <strong>%s</strong>: %s, %s the OECD average.",
+        "The clearest outlier in the other direction is <strong>%s</strong>: %s, %s the cross-country average.",
         tolower(lo$ind$label), lo$ind$sentence(v_txt(lo), c_lab),
         if (abs(lo$a$z) > 1.6) "far below" else "below"))
     }
@@ -357,8 +361,8 @@ local({
     paste0('<p class="b-exec">', paste(sentences, collapse = " "), "</p>")
   }
 
-  # Report card: one row per indicator — the OECD min→max range as a track, the OECD
-  # mean as a tick, the country (orange) and compare country (teal) as dots. Position
+  # Report card: one row per indicator — the cross-country min→max range as a track, the
+  # cross-country mean as a tick, the country (orange) and compare country (teal) as dots. Position
   # within the distribution is readable at a glance; pure inline SVG.
   report_card_html <- function(res, co, cc) {
     W <- 260; H <- 20
@@ -387,8 +391,8 @@ local({
       area_label(co), "</span>",
       if (!is.null(cc)) paste0('<span><svg width="14" height="10"><circle cx="7" cy="5" r="5" fill="#00877A"/></svg> ',
                                area_label(cc), "</span>"),
-      '<span><svg width="14" height="10"><line x1="7" y1="0" x2="7" y2="10" stroke="#003865" stroke-width="2"/></svg> OECD average</span>',
-      '<span><svg width="30" height="10"><line x1="2" y1="5" x2="28" y2="5" stroke="#E1E5EA" stroke-width="4" stroke-linecap="round"/></svg> OECD range (min–max)</span></div>')
+      '<span><svg width="14" height="10"><line x1="7" y1="0" x2="7" y2="10" stroke="#003865" stroke-width="2"/></svg> Cross-country average</span>',
+      '<span><svg width="30" height="10"><line x1="2" y1="5" x2="28" y2="5" stroke="#E1E5EA" stroke-width="4" stroke-linecap="round"/></svg> Range across countries (min–max)</span></div>')
     paste0(legend, '<div class="rc-grid">', paste(rows, collapse = ""), "</div>")
   }
 

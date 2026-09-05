@@ -68,7 +68,7 @@ local({
           ),
           "ISCED11_1")),
       panel("ch_d2_age", "Teacher age composition by country", kicker = "Age Profile",
-        note = "Share of teachers in each age group (% of total), primary level",
+        note = "Share of teachers in each age group (% of total)",
         source = paste0(SRC, " — teacher_age"), height = 1000,
         controls = pbtn_group("d2-age-lev",
           list(
@@ -137,7 +137,7 @@ local({
           source = paste0(SRC, " — sal_actual"), height = 1000,
           controls = tagList(
             pbtn_group("d3-act-lev",
-              list(c("ISCED11_1", "Primary"), c("ISCED11_24", "Lower secondary"), c("ISCED11_34", "Upper secondary")),
+              list(c("ISCED11_1", "Primary"), c("ISCED11_24", "Lower secondary (general)"), c("ISCED11_34", "Upper secondary (general)")),
               "ISCED11_24"),
             pbtn_group("d3-act-sex",
               list(c("_T", "Total"), c("F", "Women"), c("M", "Men")),
@@ -146,10 +146,10 @@ local({
       ),
       div(class = "panel-grid",
         panel("ch_d3_rel", "Actual teacher pay relative to tertiary-educated workers", kicker = "Relative Pay",
-          note = "Ratio vs full-time tertiary graduates, lower secondary, teachers aged 25–64",
+          note = "Ratio vs full-time, full-year tertiary graduates, lower secondary (general), teachers aged 25–64",
           source = paste0(SRC, " — sal_act_rel"), height = 1000),
         panel("ch_d3_trend", "Teacher salary trend since 2000", kicker = "Salary Trend",
-          note = "Index (2015 = 100), lower secondary — highlight country vs OECD average",
+          note = "Index (2015 = 100), lower secondary (general) — no OECD aggregate is published for this series",
           source = paste0(SRC, " — sal_trend_sta / sal_trend_act"), height = 340,
           controls = pbtn_group("d3-trend-type",
             list(c("sta", "Statutory"), c("act", "Actual")),
@@ -160,7 +160,7 @@ local({
           note = "Ratio vs full-time, full-year tertiary graduates; teachers with 15 years of experience",
           source = paste0(SRC, " — sal_sta_rel"), height = 1000,
           controls = pbtn_group("d3-staRel-lev",
-            list(c("ISCED11_1", "Primary"), c("ISCED11_24", "Lower secondary"), c("ISCED11_34", "Upper secondary")),
+            list(c("ISCED11_1", "Primary"), c("ISCED11_24", "Lower secondary (general)"), c("ISCED11_34", "Upper secondary (general)")),
             "ISCED11_24")),
         panel("ch_d3_chg", "How statutory salaries change over a teaching career", kicker = "Career Trajectory",
           note = "Most prevalent qualification, lower secondary, public institutions",
@@ -246,7 +246,8 @@ local({
       series <- list(list(label = area_label(co), data = pick(mine), color = HL_COLOR))
       if (!is.null(cmp) && length(cmp$years))
         series <- c(series, list(list(label = area_label(cc), data = pick(cmp), color = CMP_COLOR)))
-      series <- c(series, list(list(label = "OECD average", data = pick(oecd), color = "#003865")))
+      if (length(oecd$years))
+        series <- c(series, list(list(label = "OECD average", data = pick(oecd), color = "#003865")))
       lineChart(years, series, list(unit = "(index)"))
     })
 
@@ -302,13 +303,13 @@ local({
           note = "USD PPP, minimum and maximum of scale, public institutions",
           source = paste0(SRC, " — sal_head_sta"), height = 1000,
           controls = pbtn_group("d4-sta-lev",
-            list(c("ISCED11_1", "Primary"), c("ISCED11_24", "Lower secondary"), c("ISCED11_34", "Upper secondary")),
+            list(c("ISCED11_1", "Primary"), c("ISCED11_24", "Lower secondary (general)"), c("ISCED11_34", "Upper secondary (general)")),
             "ISCED11_24")),
         panel("ch_d4_act", "Actual salaries of school heads by country", kicker = "Actual Salaries",
           note = "USD PPP, school heads aged 25–64, public institutions",
           source = paste0(SRC, " — sal_head_act"), height = 1000,
           controls = pbtn_group("d4-act-lev",
-            list(c("ISCED11_1", "Primary"), c("ISCED11_24", "Lower secondary"), c("ISCED11_34", "Upper secondary")),
+            list(c("ISCED11_1", "Primary"), c("ISCED11_24", "Lower secondary (general)"), c("ISCED11_34", "Upper secondary (general)")),
             "ISCED11_24"))
       )
     )
@@ -371,26 +372,26 @@ local({
           note = "Hours per year, public institutions",
           source = paste0(SRC, " — teach_time_sta"), height = 1000,
           controls = pbtn_group("d5-sta-lev",
-            list(c("ISCED11_1", "Primary"), c("ISCED11_24", "Lower secondary"), c("ISCED11_34", "Upper secondary")),
+            list(c("ISCED11_1", "Primary"), c("ISCED11_24", "Lower secondary (general)"), c("ISCED11_34", "Upper secondary (general)")),
             "ISCED11_1")),
         panel("ch_d5_act", "Actual teaching hours per year", kicker = "Actual Teaching Time",
           note = "Hours per year, public institutions",
           source = paste0(SRC, " — teach_time_act"), height = 1000,
           controls = pbtn_group("d5-act-lev",
-            list(c("ISCED11_1", "Primary"), c("ISCED11_24", "Lower secondary"), c("ISCED11_34", "Upper secondary")),
+            list(c("ISCED11_1", "Primary"), c("ISCED11_24", "Lower secondary (general)"), c("ISCED11_34", "Upper secondary (general)")),
             "ISCED11_1"))
       ),
-      panel("ch_d5_instr", "Compulsory instruction time — primary vs lower secondary", kicker = "Instruction Time",
+      panel("ch_d5_instr", "Compulsory instruction time — primary vs lower secondary (general)", kicker = "Instruction Time",
         note = "Hours per year, compulsory curriculum, public institutions",
         source = paste0(SRC, " — instr_time"), height = 1000),
       panel("ch_d5_subj", "Instruction time by subject — highlight country, primary level", kicker = "Subjects",
         note = "% of compulsory instruction time, public institutions",
         source = paste0(SRC, " — instr_time_subj"), height = 1000),
       panel("ch_d5_ttrend", "Statutory teaching hours since 2000", kicker = "Teaching Time Trend",
-        note = "Hours per year, public institutions — highlight country vs OECD average",
+        note = "Hours per year, public institutions — no OECD aggregate is published for this series",
         source = paste0(SRC, " — teach_time_trend"), height = 340,
         controls = pbtn_group("d5-ttrend-lev",
-          list(c("ISCED11_1", "Primary"), c("ISCED11_24", "Lower secondary"), c("ISCED11_34", "Upper secondary")),
+          list(c("ISCED11_1", "Primary"), c("ISCED11_24", "Lower secondary (general)"), c("ISCED11_34", "Upper secondary (general)")),
           "ISCED11_1"))
     )
   }
@@ -434,7 +435,7 @@ local({
 
       groupedH(labels, list(
         list(label = "Primary",         data = lba_pick(m_pri, codes), color = PALETTE[1], years = lba_years(m_pri, codes)),
-        list(label = "Lower secondary", data = lba_pick(m_low, codes), color = PALETTE[2], years = lba_years(m_low, codes))
+        list(label = "Lower secondary (general)", data = lba_pick(m_low, codes), color = PALETTE[2], years = lba_years(m_low, codes))
       ), list(unit = "hrs/yr", decimals = 0), country = rv$country, country2 = rv$country2)
     })
 
@@ -483,7 +484,8 @@ local({
       series <- list(list(label = area_label(co), data = pick(mine), color = HL_COLOR))
       if (!is.null(cmp) && length(cmp$years))
         series <- c(series, list(list(label = area_label(cc), data = pick(cmp), color = CMP_COLOR)))
-      series <- c(series, list(list(label = "OECD average", data = pick(oecd), color = "#003865")))
+      if (length(oecd$years))
+        series <- c(series, list(list(label = "OECD average", data = pick(oecd), color = "#003865")))
       lineChart(years, series, list(unit = "hrs/yr"))
     })
   }
@@ -506,14 +508,14 @@ local({
         note = "Years of age; public institutions; national systems only (Belgian communities included)",
         source = paste0(SRC, " — school_org"), height = 1000,
         controls = pbtn_group("d6-lev",
-          list(c("ISCED11_1", "Primary"), c("ISCED11_24", "Lower secondary"), c("ISCED11_34", "Upper secondary")),
+          list(c("ISCED11_1", "Primary"), c("ISCED11_24", "Lower secondary (general)"), c("ISCED11_34", "Upper secondary (general)")),
           "ISCED11_1")),
       div(class = "panel-grid",
         panel("ch_d6_gra", "Number of grades in compulsory education", kicker = "Number of Grades",
-          note = "Grades; public institutions; national systems only",
+          note = "Grades; public institutions; national systems only (education level set by the toggle above)",
           source = paste0(SRC, " — school_org"), height = 1000),
         panel("ch_d6_days", "Instruction days per year", kicker = "Instruction Days",
-          note = "Days per year; compulsory curriculum; public institutions; national systems only",
+          note = "Days per year; compulsory curriculum; public institutions; national systems only (education level set by the toggle above)",
           source = paste0(SRC, " — school_org"), height = 1000)
       )
     )

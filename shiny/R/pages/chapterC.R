@@ -8,7 +8,7 @@ local({
       div(class = "panel-grid",
         panel("ch_c1_usd", "Annual expenditure per student (primary to tertiary)",
           kicker = "Spending per Student",
-          note = "USD PPP, all educational institutions, all sources",
+          note = "USD PPP, all educational institutions, all sources (includes tertiary research expenditure)",
           source = paste0(SRC, " — exp_per_student"), height = 1000),
         panel("ch_c1_gdp", "Expenditure on education as % of GDP",
           kicker = "Expenditure vs GDP",
@@ -83,7 +83,7 @@ local({
       rows <- fetch_data("gov_exp_share", list(EDUCATION_LEV = "ISCED11_1T8"), start = "2015")
       lat <- latest_by_area(rows)
       items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "%", decimals = 2, max = 15), country = rv$country, country2 = rv$country2)
+      barH(items, list(unit = "%", decimals = 2), country = rv$country, country2 = rv$country2)
     })
 
     # Staff compensation as % of total current expenditure (derived from USD_PPP amounts).

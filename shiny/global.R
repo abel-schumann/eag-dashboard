@@ -29,6 +29,9 @@ AVG_COLOR  <- "#003865"   # OECD/EU/G20 averages (navy)
 BAR_COLOR  <- "#B9D6EE"   # default bar (pale blue)
 AXIS_COLOR <- "#45525E"
 AVG_CODES  <- c("OECD", "EU25", "EU22", "G20")
+# Subnational reporting units that appear alongside their parent country in some flows
+# (e.g. UKB/UKM beside GBR in sal_actual). Never rank these as countries.
+SUBNAT_CODES <- c("UKB", "UKM", "BEFL", "BEFR", "BFL", "BFR")
 
 SRC <- "OECD Education at a Glance, OECD Data Explorer (daily data snapshot)"
 

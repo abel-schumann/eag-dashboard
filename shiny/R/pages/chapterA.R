@@ -58,7 +58,7 @@ local({
           note = "% of 25–34 year-olds with tertiary qualification, women vs men",
           source = FSRC, height = 1000),
         panel("ch_a1_trend", "Tertiary attainment over time (25–34)", kicker = "Trend",
-          note = "%, highlight country vs OECD and EU averages, from 2000",
+          note = "%, highlight country vs OECD and EU25 averages, from 2000",
           source = FSRC, height = 340)
       )
     )
@@ -114,7 +114,7 @@ local({
         series <- c(series, list(list(label = area_label(cc), data = pick(cmp), color = CMP_COLOR)))
       series <- c(series,
         list(list(label = "OECD average", data = pick(oecd), color = "#003865"),
-             list(label = "EU average",   data = pick(eu),   color = "#9DC3E6")))
+             list(label = "EU25 average", data = pick(eu),   color = "#9DC3E6")))
       lineChart(years, series, list(unit = "%"))
     })
   }
@@ -221,7 +221,7 @@ local({
           source = paste0(SRC, " — emp_rate"), height = 1000,
           controls = pbtn_group("a3-sex", list(c("_T", "Total"), c("F", "Women"), c("M", "Men")), "_T")),
         panel("ch_a3_lm", "Labour market rates by attainment level", kicker = "Labour market",
-          note = "% of adults (25–64), by educational qualification — sex filter applies",
+          note = "By educational qualification, sex filter applies — participation and inactivity are % of the population 25–64; unemployment is % of the labour force 25–64",
           source = paste0(SRC, " — unemp_rate / lf_rate / inactivity"), height = 1000,
           controls = pbtn_group("a3-measure",
             list(c("unemp_rate", "Unemployment"), c("lf_rate", "Participation"), c("inactivity", "Inactivity")),
@@ -427,12 +427,12 @@ local({
     tagList(
       panel("ch_a5_emp", "Employment rate of tertiary graduates by field of study",
         kicker = "Employment by field",
-        note = "% employed (25–64, all tertiary), highlight country and OECD average",
+        note = "% employed (25–64, all tertiary), highlight country and OECD average — triennial data",
         source = paste0(SRC, " — emp_rate_field"), height = 500),
       div(class = "panel-grid",
         panel("ch_a5_unemp", "Unemployment rate of tertiary graduates by field of study",
           kicker = "Unemployment by field",
-          note = "% unemployed (25–64, all tertiary), highlight country and OECD average — triennial data",
+          note = "% of the labour force unemployed (25–64, all tertiary), highlight country and OECD average — triennial data",
           source = paste0(SRC, " — unemp_field"), height = 500),
         panel("ch_a5_field_att", "What tertiary-educated adults studied",
           kicker = "Field distribution",
@@ -441,7 +441,7 @@ local({
       ),
       panel("ch_a5_earn", "Relative earnings by field of study (highlight country)",
         kicker = "Earnings by field",
-        note = "Index vs all tertiary workers = 100, workers 25–64",
+        note = "Index vs all tertiary workers = 100, workers 25–64 — triennial data",
         source = paste0(SRC, " — earn_field"), height = 500)
     )
   }
