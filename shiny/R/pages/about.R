@@ -13,6 +13,7 @@ local({
   }
 
   ui <- function() {
+    health <- snapshot_status(validate = FALSE)
     tagList(
       about_panel("Provenance", "Where the data comes from",
         p("Every figure is drawn from the ",
@@ -21,9 +22,11 @@ local({
           " (SDMX API, agency ", tags$code("OECD.EDU.IMEP"), ") — the same database behind the
            OECD's annual ", tags$em("Education at a Glance"), " (EAG) publication. This site is an
            unofficial interactive companion to EAG, not an OECD product."),
-        p("The dashboard serves data from a local snapshot that is ", tags$b("refreshed daily"),
-          " from the OECD API. Because the OECD revises its database continuously, values here can
-           differ from the printed EAG edition — where they do, this site reflects the newer data."),
+        p("The dashboard serves a local snapshot. A separate worker is scheduled to refresh it daily;
+           failed refreshes leave the previous snapshot available. Values may differ from the printed
+           EAG edition, and are not guaranteed to be newer."),
+        p("Snapshot status: ", tags$b(health$status), ". Last recorded successful refresh: ",
+          health$last_success %||% "not recorded", ". This is a fetch date, not an observation year."),
         p("Each chart panel's ", tags$b("ⓘ Source"), " button shows exactly which dataset and filter
            selections produced that chart, any quality flags the OECD attaches to the observations
            (breaks in series, estimates, provisional values), and links to the same dataset in the
@@ -39,7 +42,14 @@ local({
           tags$li(tags$b("Reference years differ by country. "), "Countries report at different
             times, so one ranking can mix years — each bar's tooltip shows the year behind it."),
           tags$li(tags$b("Missing bars are missing data. "), "Not every country reports every
-            indicator; absence from a chart means no comparable data, not a zero."),
+            indicator; absence from a chart means no comparable data, not a zero. Complete
+            distributions use same-year components and exclude invalid shares or totals more
+            than 0.2 percentage points from 100, without rescaling published numbers. Published
+            aggregate components can have different coverage and may therefore be omitted.
+            Raw source observations remain available in the Source download."),
+          tags$li(tags$b("Profile rankings cover reporting countries. "), "These can include
+            non-OECD countries. Each country contributes its latest available observation;
+            reference years may differ. Profile sparklines share a calendar-year axis."),
           tags$li(tags$b("Averages are OECD calculations. "), "The OECD average is the average of
             member-country values with equal weight per country, as published by the OECD."))),
 

@@ -102,6 +102,11 @@ SNAP_LOCK_DIR <- file.path(SNAP_DIR, ".worker.lock")
 
 .snapshot_files <- function() list.files(SNAP_DIR, pattern = "^q_.*\\.rds$", full.names = TRUE)
 .snapshot_manifest_seen <- new.env(parent = emptyenv())
+.snapshot_contract_id <- function() {
+  paths <- sort(c(list.files(file.path(APP_DIR, "R", "pages"), pattern = "\\.R$", full.names = TRUE),
+                  file.path(APP_DIR, "R", "sdmx.R"), file.path(APP_DIR, "data", "catalog.json")))
+  rlang::hash(lapply(paths, function(p) readLines(p, warn = FALSE, encoding = "UTF-8")))
+}
 .snapshot_rollover_index <- NULL
 
 # At a calendar-year rollover the SDMX query body normally remains unchanged; only
@@ -155,14 +160,17 @@ snapshot_status <- function(state = NULL, message = NULL, failures = NULL, valid
     as.numeric(difftime(Sys.time(), file.mtime(SNAP_SUCCESS_FILE), units = "hours")) else Inf
   period_current <- !is.null(manifest$end_period) &&
     identical(as.character(manifest$end_period), default_end_period())
+  contract_current <- !is.null(manifest$contract_id) &&
+    identical(manifest$contract_id, .snapshot_contract_id())
   inferred <- if (is.null(manifest) || !length(files)) "initializing" else
     if (!all(readable)) "unhealthy" else
-    if (!period_current || (!is.na(expected) && length(files) < expected)) "degraded" else
+    if (!period_current || !contract_current || (!is.na(expected) && length(files) < expected)) "degraded" else
     if (!is.finite(success_age_h) || success_age_h > 36) "stale" else "ready"
   list(status = if (is.null(state)) inferred else state, entries = length(files),
        readable = sum(readable), expected = if (is.na(expected)) NULL else expected,
        orphaned = max(0L, length(all_files) - length(files)),
        last_success = success,
+       contract_current = contract_current,
        success_age_hours = if (is.finite(success_age_h)) round(success_age_h, 1) else NULL,
        message = message,
        failures = if (is.null(failures)) 0L else failures)
@@ -209,7 +217,7 @@ mark_snapshot_success <- function() {
   }
   rollover <- .snapshot_rollover_entry(url)
   if (!is.null(rollover)) {
-    entry <- list(url = url, t = as.numeric(Sys.time()), body = rollover$body)
+    entry <- list(url = url, t = rollover$t, body = rollover$body)
     .write_rds_atomic(entry, p)
     .memo[[url]] <- list(t = entry$t, body = entry$body)
     message("[snapshot] reused the prior period while the daily worker refreshes it")
@@ -365,7 +373,52 @@ val_col <- function(rows) {
   if (!nrow(rows) || is.null(rows$OBS_VALUE)) return(numeric(0))
   v <- suppressWarnings(as.numeric(rows$OBS_VALUE))
   v[!is.finite(v)] <- NA_real_
+  # These units are bounded shares, unlike earnings indices or spending relative
+  # to GDP per capita. Preserve raw OBS_VALUE for provenance/downloads.
+  if ("UNIT_MEASURE" %in% names(rows)) {
+    bounded <- rows$UNIT_MEASURE %in% c("PT_EXP", "PT_OTE_S13")
+    v[bounded & !is.na(v) & (v < 0 | v > 100)] <- NA_real_
+  }
   v
+}
+
+# Latest complete, same-year components. Never normalise published percentages:
+# independently calculated aggregate means need not form a distribution.
+common_latest <- function(parts, total = 100, tolerance = 0.2) {
+  empty <- data.frame(code = character(), value = numeric(), year = character())
+  frames <- lapply(seq_along(parts), function(i) {
+    r <- parts[[i]]
+    if (!nrow(r)) return(NULL)
+    d <- data.frame(REF_AREA = r$REF_AREA, TIME_PERIOD = r$TIME_PERIOD,
+                    value = val_col(r), stringsAsFactors = FALSE)
+    if (anyDuplicated(d[c("REF_AREA", "TIME_PERIOD")]))
+      stop("Distribution contains duplicate area-year observations.")
+    names(d)[3] <- paste0("v", i)
+    d
+  })
+  if (any(vapply(frames, is.null, logical(1)))) return(lapply(parts, function(x) empty))
+  joined <- Reduce(function(a, b) merge(a, b, by = c("REF_AREA", "TIME_PERIOD")), frames)
+  vals <- paste0("v", seq_along(parts))
+  joined <- joined[complete.cases(joined[, vals, drop = FALSE]), , drop = FALSE]
+  joined <- joined[order(joined$REF_AREA, joined$TIME_PERIOD), , drop = FALSE]
+  joined <- joined[!duplicated(joined$REF_AREA, fromLast = TRUE), , drop = FALSE]
+  valid <- rowSums(joined[, vals, drop = FALSE] < 0 | joined[, vals, drop = FALSE] > 100) == 0
+  sums <- rowSums(joined[, vals, drop = FALSE])
+  valid <- valid & if (is.null(total)) sums <= 100 + tolerance else abs(sums - total) <= tolerance
+  joined <- joined[valid, , drop = FALSE]
+  lapply(vals, function(v) data.frame(code = joined$REF_AREA, value = joined[[v]],
+                                     year = joined$TIME_PERIOD, stringsAsFactors = FALSE))
+}
+
+# One reference year per area for a category comparison; do not backfill missing
+# categories with older observations and present them as one distribution.
+latest_area_rows <- function(rows) {
+  if (!nrow(rows)) return(rows)
+  reported <- rows[is.finite(val_col(rows)), , drop = FALSE]
+  if (!nrow(reported)) return(rows[FALSE, , drop = FALSE])
+  years <- vapply(split(as.character(reported$TIME_PERIOD), reported$REF_AREA), max, character(1))
+  keep <- rows$TIME_PERIOD == years[rows$REF_AREA]
+  rows[!is.na(keep) & keep, , drop = FALSE]
 }
 
 # Most recent row per REF_AREA -> data.frame(code, value, year, + all original cols).

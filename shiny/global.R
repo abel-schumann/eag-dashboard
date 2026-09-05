@@ -33,7 +33,7 @@ AVG_CODES  <- c("OECD", "EU25", "EU22", "G20")
 # (e.g. UKB/UKM beside GBR in sal_actual). Never rank these as countries.
 SUBNAT_CODES <- c("UKB", "UKM", "BEFL", "BEFR", "BFL", "BFR")
 
-SRC <- "OECD Education at a Glance, OECD Data Explorer (daily data snapshot)"
+SRC <- "OECD Education at a Glance, OECD Data Explorer (local data snapshot)"
 
 # Cache-buster for www/ assets: browsers cache app.js/style.css across releases, which
 # left users running stale JS after updates. The mtime-derived version string changes

@@ -30,6 +30,7 @@ run_job <- function() {
   min_entries <- suppressWarnings(as.integer(Sys.getenv("EAG_SNAPSHOT_MIN_ENTRIES", "250")))
   if (is.na(min_entries)) min_entries <- 250L
   cold <- is.null(manifest) || !identical(as.character(manifest$end_period), default_end_period()) ||
+    !isTRUE(current$contract_current) ||
     current$entries < min_entries ||
     current$readable < current$entries
   script <- file.path(APP_DIR, "tools", if (cold) "build_snapshot.R" else "refresh_snapshot.R")

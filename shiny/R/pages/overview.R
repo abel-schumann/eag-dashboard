@@ -38,7 +38,7 @@ local({
         panel("ch_ov_tert", "Tertiary attainment of young adults", kicker = "Outcomes",
               note = "25-34 year-olds with a tertiary qualification, %", source = SRC, height = 1000),
         panel("ch_ov_exp", "Annual expenditure per student", kicker = "Finance",
-              note = "USD PPP, primary to tertiary, all services", source = SRC, height = 1000)
+              note = "USD PPP per full-time-equivalent student, primary to tertiary, all services", source = SRC, height = 1000)
       ),
       panel("ch_ov_trend", "Tertiary attainment over time", kicker = "Trend",
             note = "25-34 year-olds, % — highlight country vs OECD and EU averages",

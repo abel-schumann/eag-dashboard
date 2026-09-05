@@ -69,5 +69,73 @@ duplicate_error <- tryCatch({
 }, error = function(e) TRUE)
 chk("duplicate origin host-year observations are rejected", duplicate_error)
 
+cat("== same-year and bounded-share contracts ==\n")
+part <- function(values, years = c("2023", "2024"), area = "PER")
+  data.frame(REF_AREA = area, TIME_PERIOD = years, OBS_VALUE = values)
+parts <- common_latest(list(part(c(50, 60)), part(30, "2023"), part(c(20, 40))))
+chk("distributions select latest common year", all(vapply(parts, function(p) p$year == "2023", logical(1))))
+chk("same-year distribution retains published values", identical(vapply(parts, function(p) p$value, numeric(1)), c(50, 30, 20)))
+bad <- common_latest(list(part(69.3615, "2023", "OECD"), part(36.3527, "2023", "OECD")))
+chk("non-additive aggregate means are omitted, not rescaled", all(vapply(bad, nrow, integer(1)) == 0))
+missing <- common_latest(list(part(60, "2024"), part(NA_real_, "2024")))
+chk("missing distribution components are not zero", all(vapply(missing, nrow, integer(1)) == 0))
+chk("empty distribution input returns empty maps", nrow(common_latest(list(data.frame(), part(50, "2024")))[[1]]) == 0)
+raw <- data.frame(OBS_VALUE = c(275.9684, 13764, 150, 0), UNIT_MEASURE = c("PT_EXP", "PT_OTE_S13", "PT_EARN_WR_ISCED11A_3", "PT_EXP"))
+chk("invalid funding shares rejected; earnings indices retained", identical(val_col(raw), c(NA_real_, NA_real_, 150, 0)))
+chk("range checks preserve raw source observations", raw$OBS_VALUE[1] == 275.9684)
+overflow <- vet_rows
+overflow$OBS_VALUE[1] <- 101
+chk("VET numerator above denominator is rejected", !"DEU" %in% derive_vet_share(overflow, "ISCED11_35", "ISCED11_3")$code)
+
+cat("== complete outbound denominators ==\n")
+counts <- enrol_rows
+counts$OBS_VALUE[1] <- NA_real_
+counts$OBS_STATUS <- "A"
+counts$OBS_STATUS[1] <- "O"
+out <- derive_outbound_destinations(origin_rows, counts, "DEU", c("ISCED11_5", "ISCED11_6"))
+chk("missing tertiary level excludes host denominator", !"AUT" %in% out$code)
+counts$OBS_STATUS[1] <- "K"
+out <- derive_outbound_destinations(origin_rows, counts, "DEU", c("ISCED11_5", "ISCED11_6"))
+chk("explicit included-elsewhere flag permits host total", "AUT" %in% out$code)
+old_origin <- origin_rows[1, ]; old_origin$TIME_PERIOD <- "2022"
+old_counts <- enrol_rows[1:2, ]; old_counts$TIME_PERIOD <- "2022"
+out <- derive_outbound_destinations(rbind(origin_rows, old_origin), rbind(enrol_rows, old_counts), "DEU", c("ISCED11_5", "ISCED11_6"))
+chk("outbound hosts use a single widest-coverage year", identical(unique(out$year), "2024"))
+absent <- derive_outbound_destinations(origin_rows, enrol_rows[-1, ], "DEU", c("ISCED11_5", "ISCED11_6"))
+chk("absent tertiary level is not treated as zero", !"AUT" %in% absent$code)
+
+cat("== profile and provenance ==\n")
+env <- environment(PAGES$profile$server)
+spark <- get("spark_svg", env)(list(years = c("2020", "2022", "2024"), values = c(1, 2, 3)),
+                              list(years = c("2022", "2023", "2024"), values = c(1, 2, 3)))
+chk("sparklines align common calendar years", grepl('points="55,27 82.5,15 110,3"', spark, fixed = TRUE) && grepl('points="0,27 55,15 110,3"', spark, fixed = TRUE))
+ind <- get("INDICATORS", env)[[1]]
+a <- get("analyse", env)(data.frame(REF_AREA = c("DEU", "FRA", "OECD"), TIME_PERIOD = c("2024", "2022", "2023"), OBS_VALUE = c(40, 45, 44)), ind, "DEU", "FRA")
+html <- get("card", env)(ind, a, "DEU", "FRA")
+chk("profile shows each country and OECD reference year", all(vapply(c("(2024)", "(2022)", "(2023)"), grepl, logical(1), x = html, fixed = TRUE)))
+filters_html <- as.character(tagList(.prov_filters(list(flow = "students_abroad", filters = list()))))
+chk("source filters include singleton pins", grepl("UNIT_MEASURE", filters_html) && !grepl("No additional filters", filters_html))
+chk("profile declares a complete snapshot fetch contract", is.function(PAGES$profile$snapshot_fetch))
+fields <- latest_area_rows(data.frame(REF_AREA = c("LUX", "LUX", "DEU"), TIME_PERIOD = c("2021", "2024", "2023"), OBS_VALUE = 1))
+chk("category comparisons do not backfill older fields", identical(fields$TIME_PERIOD, c("2024", "2023")))
+chk("B4 label matches level/country data", grepl("by education level or country", as.character(PAGES$B4$ui())))
+chk("D6 starting age is scoped to selected level", grepl("starting age of the selected education level", as.character(PAGES$D6$ui())))
+
+cat("== compulsory curriculum ==\n")
+subjects <- data.frame(REF_AREA = "ITA", SUBJ_TYPE = c("FXTM", "RELI", "PHED", "NCOMPUL", "READ"),
+  TIME_PERIOD = c("2025", "2025", "2025", "2025", "2024"),
+  OBS_VALUE = c(89.92806, 7.19424, 2.8777, 20, 10))
+curriculum <- compulsory_subject_rows(subjects, "ITA")
+chk("Italy flexible curriculum remains in compulsory total", "FXTM" %in% curriculum$SUBJ_TYPE && abs(sum(curriculum$.val) - 100) < 0.001)
+chk("non-compulsory and older subjects are excluded", !any(c("NCOMPUL", "READ") %in% curriculum$SUBJ_TYPE))
+subjects$SUBJ_TYPE[1:2] <- c("OSCH", "OSTU")
+chk("school/student-chosen compulsory categories retained", all(c("OSCH", "OSTU") %in% compulsory_subject_rows(subjects, "ITA")$SUBJ_TYPE))
+newest_missing <- rbind(part(40, "2023"), part(NA_real_, "2024"))
+chk("all-missing placeholder year does not hide latest data", identical(latest_area_rows(newest_missing)$TIME_PERIOD, "2023"))
+origin_groups <- data.frame(REF_AREA = "DEU", ORIGIN = c("FRA", "ITA", "E"),
+                           TIME_PERIOD = c("2023", "2023", "2024"), OBS_VALUE = c(10, 20, 50))
+origins <- get("top10_by_dim", environment(PAGES$B5$server))(origin_groups, "ORIGIN")
+chk("regional-only newer mobility year cannot hide countries", setequal(origins$code, c("FRA", "ITA")) && all(origins$year == "2023"))
+
 if (!ok) quit(status = 1)
 cat("DATA CONTRACTS OK\n")

@@ -215,10 +215,15 @@ renderPanelUI <- function(expr) {
 # Human-readable filter lines: "AGE: From 25 to 34 years (Y25T34)".
 .prov_filters <- function(q) {
   f <- FLOWS[[q$flow]]
-  dims <- names(q$filters)
-  if (!length(dims)) return(tags$li("No additional filters — all available breakdowns included."))
+  dims <- unlist(f$dims)
+  # Decode the actual key: includes defaults and singleton auto-pins, not just
+  # caller-supplied filters. Empty components are genuinely unconstrained.
+  key <- build_key(q$flow, q$filters)
+  parts <- strsplit(paste0(key, ".END"), ".", fixed = TRUE)[[1]][seq_along(dims)]
   lapply(dims, function(d) {
-    codes <- unlist(q$filters[[d]])
+    part <- parts[match(d, dims)]
+    if (!nzchar(part)) return(tags$li(tags$b(d), ": All available codes (wildcard)"))
+    codes <- strsplit(part, "+", fixed = TRUE)[[1]]
     labs <- vapply(codes, function(cc) {
       l <- f$codes[[d]][[cc]]
       if (is.null(l)) cc else sprintf("%s (%s)", l, cc)

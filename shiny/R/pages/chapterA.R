@@ -47,7 +47,7 @@ local({
     tagList(
       panel("ch_a1_stack", "Educational attainment distribution by country",
         kicker = "Attainment",
-        note = "% of population — below upper secondary / upper secondary / tertiary",
+        note = "% of population — below upper secondary / upper secondary or post-secondary non-tertiary / tertiary. Complete same-year distributions only; inconsistent totals (over 0.2 percentage points from 100) omitted.",
         source = FSRC, height = 1000,
         controls = tagList(
           pbtn_group("a1-age", list(c("Y25T64", "25–64 years"), c("Y25T34", "25–34 years")), "Y25T64"),
@@ -73,14 +73,15 @@ local({
       r_low  <- fetch_data("attainment", list(SEX = sex, AGE = age, ATTAINMENT_LEV = "ISCED11A_0T2"), start = "2015")
       r_mid  <- fetch_data("attainment", list(SEX = sex, AGE = age, ATTAINMENT_LEV = "ISCED11A_3_4"), start = "2015")
       r_tert <- fetch_data("attainment", list(SEX = sex, AGE = age, ATTAINMENT_LEV = "ISCED11A_5T8"), start = "2015")
-      m_low <- latest_by_area(r_low); m_mid <- latest_by_area(r_mid); m_tert <- latest_by_area(r_tert)
+      parts <- common_latest(list(r_low, r_mid, r_tert))
+      m_low <- parts[[1]]; m_mid <- parts[[2]]; m_tert <- parts[[3]]
       codes <- unique(c(m_tert$code, m_mid$code, m_low$code))
       sorted <- sort_items(data.frame(code = codes,
                                       value = lba_pick(m_tert, codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       stackedH(labels, list(
         list(label = "Below upper secondary", data = lba_pick(m_low, sorted$code),  color = PALETTE[4], years = lba_years(m_low, sorted$code)),
-        list(label = "Upper secondary",       data = lba_pick(m_mid, sorted$code),  color = PALETTE[3], years = lba_years(m_mid, sorted$code)),
+        list(label = "Upper secondary or post-secondary non-tertiary",       data = lba_pick(m_mid, sorted$code),  color = PALETTE[3], years = lba_years(m_mid, sorted$code)),
         list(label = "Tertiary",              data = lba_pick(m_tert, sorted$code), color = PALETTE[1], years = lba_years(m_tert, sorted$code))
       ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
     })
@@ -122,7 +123,7 @@ local({
   PAGES[["A1"]] <<- list(
     title = "Educational Attainment",
     subtitle = paste("How educated are adults across OECD countries?",
-      "Explore the share of people with below upper secondary, upper secondary,",
+      "Explore the share of people with below upper secondary, upper secondary or post-secondary non-tertiary,",
       "and tertiary qualifications — and how fast the tertiary share is growing."),
     ui = ui, server = server
   )
@@ -143,7 +144,7 @@ local({
           "Y18T24")),
       div(class = "panel-grid",
         panel("ch_a2_comp", "NEET composition: unemployed vs inactive (18–24)", kicker = "Composition",
-          note = "% of 18–24 year-olds — unemployed NEETs vs inactive NEETs",
+          note = "% of 18–24 year-olds — unemployed NEETs vs inactive NEETs; complete same-year components only",
           source = FSRC, height = 1000),
         panel("ch_a2_gender", "NEET rate by gender (18–24)", kicker = "Gender",
           note = "% of 18–24 year-olds not in employment, education or training",
@@ -172,7 +173,8 @@ local({
                                        EDU_STATUS = "NED", LABOUR_FORCE_STATUS = "UNE"), start = "2015")
       r_olf <- fetch_data("neet", list(SEX = "_T", AGE = "Y18T24", ATTAINMENT_LEV = "_T",
                                        EDU_STATUS = "NED", LABOUR_FORCE_STATUS = "OLF"), start = "2015")
-      m_une <- latest_by_area(r_une); m_olf <- latest_by_area(r_olf)
+      parts <- common_latest(list(r_une, r_olf), total = NULL)
+      m_une <- parts[[1]]; m_olf <- parts[[2]]
       codes <- unique(c(m_une$code, m_olf$code))
       v_une <- lba_pick(m_une, codes); v_une0 <- v_une; v_une0[is.na(v_une0)] <- 0
       v_olf <- lba_pick(m_olf, codes); v_olf0 <- v_olf; v_olf0[is.na(v_olf0)] <- 0
@@ -233,7 +235,7 @@ local({
         source = paste0(SRC, " — unemp_duration"), height = 1000,
         controls = pbtn_group("a3-dur-att",
           list(c("_T", "All levels"), c("ISCED11A_0T2", "Below upper secondary"),
-               c("ISCED11A_3_4", "Upper secondary"), c("ISCED11A_5T8", "Tertiary")),
+               c("ISCED11A_3_4", "Upper secondary or post-secondary non-tertiary"), c("ISCED11A_5T8", "Tertiary")),
           "_T"))
     )
   }
@@ -252,7 +254,7 @@ local({
       labels <- vapply(sorted$code, area_label, character(1))
       groupedH(labels, list(
         list(label = "Below upper secondary", data = lba_pick(m_low, sorted$code),  color = PALETTE[4], years = lba_years(m_low, sorted$code)),
-        list(label = "Upper secondary",       data = lba_pick(m_mid, sorted$code),  color = PALETTE[3], years = lba_years(m_mid, sorted$code)),
+        list(label = "Upper secondary or post-secondary non-tertiary",       data = lba_pick(m_mid, sorted$code),  color = PALETTE[3], years = lba_years(m_mid, sorted$code)),
         list(label = "Tertiary",              data = lba_pick(m_tert, sorted$code), color = PALETTE[1], years = lba_years(m_tert, sorted$code))
       ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
     })
@@ -272,7 +274,7 @@ local({
       labels <- vapply(sorted$code, area_label, character(1))
       groupedH(labels, list(
         list(label = "Below upper secondary", data = lba_pick(m_low, sorted$code),  color = PALETTE[4], years = lba_years(m_low, sorted$code)),
-        list(label = "Upper secondary",       data = lba_pick(m_mid, sorted$code),  color = PALETTE[3], years = lba_years(m_mid, sorted$code)),
+        list(label = "Upper secondary or post-secondary non-tertiary",       data = lba_pick(m_mid, sorted$code),  color = PALETTE[3], years = lba_years(m_mid, sorted$code)),
         list(label = "Tertiary",              data = lba_pick(m_tert, sorted$code), color = PALETTE[1], years = lba_years(m_tert, sorted$code))
       ), list(unit = "%"), country = rv$country, country2 = rv$country2)
     })
@@ -306,13 +308,13 @@ local({
     tagList(
       div(class = "panel-grid",
         panel("ch_a4_rel", "Earnings relative to upper secondary workers", kicker = "Relative earnings",
-          note = "Index: upper secondary = 100, all workers 25–64, total hours arrangement",
+          note = "Index: upper secondary = 100, all workers 25–64, total hours arrangement. Baseline also includes post-secondary non-tertiary in Colombia, France, Italy, Peru and Switzerland.",
           source = paste0(SRC, " — earn_rel"), height = 1000),
         panel("ch_a4_distr", "Share of workers above 150% of median earnings", kicker = "Earnings distribution",
           note = "% of employed adults 25–64 earning more than 150% of the national median",
           source = paste0(SRC, " — earn_distr"), height = 1000,
           controls = pbtn_group("a4-distr-att",
-            list(c("ISCED11A_0T2", "Below upper secondary"), c("ISCED11A_3_4", "Upper secondary"),
+            list(c("ISCED11A_0T2", "Below upper secondary"), c("ISCED11A_3_4", "Upper secondary or post-secondary non-tertiary"),
                  c("ISCED11A_5T8", "Tertiary")),
             "ISCED11A_5T8"))
       )
@@ -340,10 +342,11 @@ local({
       att <- input[["a4-distr-att"]] %||% "ISCED11A_5T8"
       r_b1 <- fetch_data("earn_distr", list(SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = att, INCOME = "MIGT_150_LE200"), start = "2015")
       r_b2 <- fetch_data("earn_distr", list(SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = att, INCOME = "MIGT_200"), start = "2015")
-      m1 <- latest_by_area(r_b1); m2 <- latest_by_area(r_b2)
+      parts <- common_latest(list(r_b1, r_b2), total = NULL)
+      m1 <- parts[[1]]; m2 <- parts[[2]]
       codes <- unique(c(m1$code, m2$code))
       items <- same_year_add(m1, m2, codes)
-      items <- items[!is.na(items$value) & items$value > 0, , drop = FALSE]
+      items <- items[!is.na(items$value) & items$value >= 0, , drop = FALSE]
       barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
     })
   }
@@ -378,6 +381,7 @@ local({
     if (!nrow(rows)) return(empty)
     rows$.val <- val_col(rows)
     rows <- rows[!is.na(rows$.val) & rows$EDUCATION_FIELD %in% BROAD_FIELDS, , drop = FALSE]
+    rows <- latest_area_rows(rows)
     if (!nrow(rows)) return(empty)
     has_label <- "EDUCATION_FIELD_LABEL" %in% names(rows)
     out <- list()
@@ -436,7 +440,7 @@ local({
           source = paste0(SRC, " — unemp_field"), height = 500),
         panel("ch_a5_field_att", "What tertiary-educated adults studied",
           kicker = "Field distribution",
-          note = "% of tertiary-educated adults (25–64) by field of study, highlight country and OECD — triennial data",
+          note = "% of tertiary-educated adults (25–64) by broad field, highlight country and OECD — latest year per area, no older-field backfilling; generic/unknown fields omitted; triennial data",
           source = paste0(SRC, " — attainment_field"), height = 500)
       ),
       panel("ch_a5_earn", "Relative earnings by field of study (highlight country)",
@@ -509,7 +513,7 @@ local({
     # Relative earnings by field, for the highlight country (falls back to OECD if unavailable).
     output$ch_a5_earn <- renderChart({
       co <- rv$country
-      target_area <- if (co %in% unlist(flow_meta("earn_field")$areas)) co else "OECD"
+      target_area <- co
       rows <- fetch_data("earn_field",
         list(SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = "ISCED11A_5T8",
              EDUCATION_FIELD = BROAD_FIELDS, WORK_TIME_ARNGMNT = "_T"), start = "2010")
@@ -566,7 +570,7 @@ local({
           source = paste0(SRC, " — earn_gender"), height = 1000,
           controls = pbtn_group("a6-egap-filter",
             list(c("_T", "All levels"), c("ISCED11A_0T2", "Below upper secondary"),
-                 c("ISCED11A_3_4", "Upper secondary"), c("ISCED11A_5T8", "Tertiary")),
+                 c("ISCED11A_3_4", "Upper secondary or post-secondary non-tertiary"), c("ISCED11A_5T8", "Tertiary")),
             "_T")),
         panel("ch_a6_egap_att", "Gender pay gap across attainment levels", kicker = "Pay gap by level",
           note = "Women's earnings as % of men's, by qualification level — highlight country vs OECD",
@@ -639,7 +643,7 @@ local({
       co <- rv$country; cc <- rv$country2
       att_levels <- list(
         list(code = "ISCED11A_0T2", label = "Below upper sec."),
-        list(code = "ISCED11A_3_4", label = "Upper secondary"),
+        list(code = "ISCED11A_3_4", label = "Upper secondary or post-secondary non-tertiary"),
         list(code = "ISCED11A_5T8", label = "Tertiary")
       )
       cmp_code <- if (!is.null(cc) && cc != co) cc else NULL

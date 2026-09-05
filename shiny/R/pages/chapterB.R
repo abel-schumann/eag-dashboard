@@ -19,7 +19,8 @@ derive_vet_share <- function(rows, vocational_level, parent_level) {
     stop("VET enrolment data contain duplicate area-year observations.")
   names(voc)[3] <- "numerator"; names(tot)[3] <- "denominator"
   joined <- merge(voc, tot, by = c("REF_AREA", "TIME_PERIOD"), all = FALSE)
-  joined <- joined[joined$denominator > 0 & joined$numerator >= 0, , drop = FALSE]
+  joined <- joined[joined$denominator > 0 & joined$numerator >= 0 &
+                     joined$numerator <= joined$denominator, , drop = FALSE]
   if (!nrow(joined)) return(empty)
   joined <- joined[order(joined$REF_AREA, joined$TIME_PERIOD), , drop = FALSE]
   joined <- joined[!duplicated(joined$REF_AREA, fromLast = TRUE), , drop = FALSE]
@@ -52,7 +53,17 @@ derive_outbound_destinations <- function(origin_rows, enrol_rows, origin_country
   mobility_ok <- if ("MOBILITY" %in% names(enrol_rows)) enrol_rows$MOBILITY == "MOB" else rep(TRUE, nrow(enrol_rows))
   counts <- enrol_rows[enrol_rows$EDUCATION_LEV %in% tertiary_levels & mobility_ok, , drop = FALSE]
   counts$.count <- val_col(counts)
-  counts <- counts[!is.na(counts$.count) & is.finite(counts$.count) & counts$.count >= 0, , drop = FALSE]
+  if (anyDuplicated(counts[c("REF_AREA", "TIME_PERIOD", "EDUCATION_LEV")]))
+    stop("Outbound counts contain duplicate host-year-level observations.")
+  # K explicitly means included in another category. Missing/confidential counts
+  # are not zero and cannot silently disappear from the tertiary denominator.
+  included <- if ("OBS_STATUS" %in% names(counts)) counts$OBS_STATUS %in% "K" else rep(FALSE, nrow(counts))
+  counts$.count[is.na(counts$.count) & included] <- 0
+  groups <- split(counts, interaction(counts$REF_AREA, counts$TIME_PERIOD, drop = TRUE))
+  complete <- Filter(function(g) setequal(g$EDUCATION_LEV, tertiary_levels) &&
+    all(is.finite(g$.count) & g$.count >= 0), groups)
+  if (!length(complete)) return(empty)
+  counts <- do.call(rbind, complete)
   if (!nrow(counts)) return(empty)
   agg <- stats::aggregate(.count ~ REF_AREA + TIME_PERIOD, counts, sum)
   names(agg) <- c("REF_AREA", "TIME_PERIOD", ".count")
@@ -62,8 +73,11 @@ derive_outbound_destinations <- function(origin_rows, enrol_rows, origin_country
   joined$value <- joined$.share / 100 * joined$.count
   joined <- joined[is.finite(joined$value) & joined$value > 0, , drop = FALSE]
   if (!nrow(joined)) return(empty)
-  joined <- joined[order(joined$REF_AREA, joined$TIME_PERIOD), , drop = FALSE]
-  joined <- joined[!duplicated(joined$REF_AREA, fromLast = TRUE), , drop = FALSE]
+  # Use the year with the widest complete reporting-host coverage, latest on a
+  # tie. The resulting estimate describes that reporting subset, not the world.
+  coverage <- table(joined$TIME_PERIOD)
+  year <- max(names(coverage)[coverage == max(coverage)])
+  joined <- joined[joined$TIME_PERIOD == year, , drop = FALSE]
   total <- sum(joined$value, na.rm = TRUE)
   if (!is.finite(total) || total <= 0) return(empty)
   labels <- joined$REF_AREA
@@ -175,7 +189,7 @@ local({
         source = paste0(SRC, " — repeaters"), height = 1000,
         controls = pbtn_group("b2-rptr-lev", list(
           c("ISCED11_1",  "Primary"),
-          c("ISCED11_24", "Lower secondary"),
+          c("ISCED11_24", "Lower secondary (general)"),
           c("ISCED11_34", "Upper secondary general")
         ), "ISCED11_1"))
     )
@@ -239,7 +253,7 @@ local({
   PAGES[["B2"]] <<- list(
     title = "Upper Secondary & VET",
     subtitle = paste("How is vocational education organised across countries?",
-      "See how each country's VET students are distributed across education levels,",
+      "See how the share of VET students varies within each country's education levels,",
       "how upper-secondary VET splits between school-based and combined",
       "school-and-work-based programmes, and which countries repeat students the most."),
     ui = ui, server = server
@@ -273,7 +287,7 @@ local({
       ),
       panel("ch_b3_inst", "Public vs private institution enrolment at tertiary level",
         kicker = "Institution Type",
-        note = "Share of tertiary students enrolled in public and private institutions (%)",
+        note = "Share of tertiary students enrolled in public and private institutions (%). Complete same-year distributions only; totals over 0.2 percentage points from 100 omitted, including non-additive averages.",
         source = paste0(SRC, " — inst_share"), height = 1000,
         controls = pbtn_group("b3-inst-lev", list(
           c("ISCED11_6", "Bachelor's level"),
@@ -282,7 +296,7 @@ local({
         ), "ISCED11_6")),
       panel("ch_b3_meanage", "Mean age of new tertiary entrants by country",
         kicker = "Age at Entry",
-        note = "Average age (in years) of first-time new entrants at tertiary level",
+        note = "Average age (in years) of new entrants to the selected tertiary level, not necessarily first-time tertiary entrants",
         source = paste0(SRC, " — mean_age"), height = 1000,
         controls = pbtn_group("b3-meanage-lev", list(
           c("ISCED11_6", "Bachelor's level"),
@@ -322,7 +336,8 @@ local({
         list(EDUCATION_LEV = lev, MEASURE = "ENRL", INST_TYPE_EDU = "INST_EDU_PUB", SEX = "_T"), start = "2015")
       rPriv <- fetch_data("inst_share",
         list(EDUCATION_LEV = lev, MEASURE = "ENRL", INST_TYPE_EDU = "INST_EDU_PRIV", SEX = "_T"), start = "2015")
-      mPub <- latest_by_area(rPub); mPriv <- latest_by_area(rPriv)
+      parts <- common_latest(list(rPub, rPriv))
+      mPub <- parts[[1]]; mPriv <- parts[[2]]
       allCodes <- unique(c(mPub$code, mPriv$code))
       sorted <- sort_items(data.frame(code = allCodes, value = lba_pick(mPub, allCodes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
@@ -367,7 +382,8 @@ local({
     if (!nrow(sub)) return(empty)
     sub$.val <- val_col(sub)
     sub <- sub[!is.na(sub$.val) & !is.na(sub$EDUCATION_FIELD) & nzchar(sub$EDUCATION_FIELD) &
-               !(sub$EDUCATION_FIELD %in% c("_TX_U", "F05T07", "F00")), , drop = FALSE]
+               !(sub$EDUCATION_FIELD %in% c("_TX_U", "F05T07")), , drop = FALSE]
+    sub <- latest_area_rows(sub)
     if (!nrow(sub)) return(empty)
     sub <- sub[order(sub$EDUCATION_FIELD, sub$TIME_PERIOD), , drop = FALSE]
     out <- sub[!duplicated(sub$EDUCATION_FIELD, fromLast = TRUE), , drop = FALSE]
@@ -382,13 +398,13 @@ local({
     tagList(
       panel("ch_b4_field", "Tertiary students by field of study — highlight country vs OECD",
         kicker = "Field Distribution",
-        note = "Share of enrolled students, new entrants or graduates in each broad field, all tertiary levels (%)",
+        note = "Share of enrolled students, new entrants or graduates by broad field (%), all tertiary levels; latest year per country, no older-field backfilling. Unknown fields omitted.",
         source = paste0(SRC, " — grad_field"), height = 500,
         controls = pbtn_group("b4-field-measure", list(
           c("ENRL", "Enrolled"), c("NENT", "New entrants"), c("GRAD", "Graduates")
         ), "ENRL")),
-      panel("ch_b4_gender", "Share of women among new tertiary entrants by field",
-        kicker = "Gender & Field",
+      panel("ch_b4_gender", "Share of women among new tertiary entrants by education level or country",
+        kicker = "Gender & Level",
         note = paste("Female share of new entrants (%) — by tertiary level for the highlight country,",
                      "or bachelor's level across countries"),
         source = paste0(SRC, " — gender_share"), height = 1000,
@@ -484,7 +500,7 @@ local({
     title = "What Students Study",
     subtitle = paste("What do students study at tertiary level, and how does gender shape those choices?",
       "See the distribution of enrolled students, new entrants and graduates by broad field,",
-      "and compare the share of women entering each field across countries."),
+      "and compare the share of women among entrants by education level or country."),
     ui = ui, server = server
   )
 })
@@ -503,6 +519,7 @@ local({
     rows$.dim <- rows[[dim_col]]
     sub <- rows[!is.na(rows$.dim) & grepl("^[A-Z]{3}$", rows$.dim) & !is.na(rows$.val), , drop = FALSE]
     if (!is.null(keep)) sub <- sub[sub$.dim %in% keep, , drop = FALSE]
+    sub <- latest_area_rows(sub)
     if (!nrow(sub)) return(empty)
     sub <- sub[order(sub$.dim, sub$TIME_PERIOD), , drop = FALSE]
     out <- sub[!duplicated(sub$.dim, fromLast = TRUE), , drop = FALSE]
@@ -521,7 +538,7 @@ local({
       div(class = "panel-grid",
         panel("ch_b5_inbound", "Mobile students as a share of enrolment by country",
           kicker = "Inbound Mobility",
-          note = "International/mobile students as % of all students enrolled at that level",
+          note = "International/mobile students as % of all students enrolled at that level, including homecoming nationals",
           source = paste0(SRC, " — mobile_share"), height = 1000,
           controls = pbtn_group("b5-inbound-lev", list(
             c("ISCED11_6", "Bachelor's"),
@@ -536,12 +553,12 @@ local({
       ),
       panel("ch_b5_origin", "Where mobile students in the highlight country come from",
         kicker = "Origin of Mobile Students",
-        note = "Top 10 countries of origin of mobile students enrolled at tertiary level (%)",
+        note = "Top 10 foreign origins, latest year (% of all mobile tertiary students, including homecoming nationals in the denominator)",
         source = paste0(SRC, " — mobile_origin"), height = 500),
       panel("ch_b5_dest", "Where students from the highlight country study abroad",
         kicker = "Where Students Go Abroad",
-        note = paste("Top 10 destination countries — % of the highlight country's tertiary",
-                     "students abroad (among destinations reporting to the OECD)"),
+        note = paste("Estimated top 10 destinations — % of the highlight country's tertiary",
+                     "students among complete reporting hosts only. One year: widest complete host coverage, latest on a tie. Hosts with missing tertiary-level counts omitted; top 10 need not sum to 100."),
         source = paste0(SRC, " — derived from mobile_origin + enrolment counts"), height = 500)
     )
   }

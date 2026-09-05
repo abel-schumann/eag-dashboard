@@ -201,7 +201,7 @@ groupedH <- function(labels, series, opts = list(), country = "DEU", country2 = 
               textStyle = list(color = "#fff", fontSize = 12),
               extraCssText = "max-width:320px;white-space:normal;") |>
     .style(unit) |>
-    e_legend(show = TRUE, top = 4, right = 10) |>
+    e_legend(show = TRUE, type = "scroll", top = 4, right = 10) |>
     echarts4r::e_aria(enabled = TRUE,
       description = .aria_description("horizontal grouped bar chart", labels,
         vapply(series, function(s) s$label, character(1)), unit))
@@ -235,7 +235,7 @@ stackedH <- function(labels, series, opts = list(), country = "DEU", country2 = 
               textStyle = list(color = "#fff", fontSize = 12),
               extraCssText = "max-width:320px;white-space:normal;") |>
     .style(unit) |>
-    e_legend(show = TRUE, top = 4, right = 10) |>
+    e_legend(show = TRUE, type = "scroll", top = 4, right = 10) |>
     echarts4r::e_aria(enabled = TRUE,
       description = .aria_description("horizontal stacked bar chart", labels,
         vapply(series, function(s) s$label, character(1)), unit))
