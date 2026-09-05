@@ -5,6 +5,10 @@ import { state, panel, loader, error, pbtnGroup, param } from '../ui.js';
 
 const SRC = 'OECD Education at a Glance, OECD Data Explorer (live SDMX query)';
 
+// vocational level → parent level denominator, for the within-level VET share
+// derived from enrolment counts (B2 _dist).
+const VET_PAIRS = { ISCED11_35: 'ISCED11_3', ISCED11_45: 'ISCED11_4', ISCED11_55: 'ISCED11_5' };
+
 export const pages = {
 
   // ── B1: Enrolment Across the Life Course ──────────────────────────────────
@@ -61,7 +65,7 @@ export const pages = {
           AGE: age,
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '%', max: 100, decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -73,20 +77,22 @@ export const pages = {
         // Trend for highlight country vs OECD — check OECD aggregate exists in enrol_rate areas
         const age = param('b1-trend-age', 'Y15T19');
         const rows = await fetchData('enrol_rate', {
-          REF_AREA: [state.country, 'OECD'],
+          REF_AREA: [...new Set([state.country, state.country2, 'OECD'].filter(Boolean))],
           EDUCATION_LEV: '_T',
           SEX: '_T',
           AGE: age,
         }, { start: '2000' });
         const mine = byYear(rows, state.country);
         const oecd = byYear(rows, 'OECD');
-        const years = [...new Set([...mine.years, ...oecd.years])].sort();
+        const cmp  = state.country2 && state.country2 !== state.country ? byYear(rows, state.country2) : null;
+        const years = [...new Set([...mine.years, ...oecd.years, ...(cmp ? cmp.years : [])])].sort();
         const pick = s => years.map(y => {
           const i = s.years.indexOf(y);
           return i < 0 ? null : s.values[i];
         });
         line('ch-' + id, years, [
           { label: areaLabel(state.country), data: pick(mine), color: '#E87722' },
+          ...(cmp && cmp.years.length ? [{ label: areaLabel(state.country2), data: pick(cmp), color: '#00877A' }] : []),
           { label: 'OECD average',           data: pick(oecd), color: '#003865' },
         ], { unit: '%' });
         loader(id, false);
@@ -108,7 +114,7 @@ export const pages = {
         id: 'b2-dist', kicker: 'VET Distribution',
         title: 'Students in vocational programmes by education level',
         note: 'Share of students in vocational programmes within each level (%)',
-        source: SRC + ' — vet_dist',
+        source: SRC + ' — derived from enrolment counts (enrol_counts)',
         controls: pbtnGroup('b2-dist-lev',
           [
             ['ISCED11_35', 'Upper secondary'],
@@ -151,15 +157,29 @@ export const pages = {
       const id = 'b2-dist';
       loader(id, true);
       try {
-        // vet_dist: EDUCATION_LEV (4 codes) — toggled; SEX (3 codes) — toggled; AGE pinned _T
+        // True VET share WITHIN a level, derived from enrolment counts: ENRL(vocational
+        // level) / ENRL(parent level). (The vet_dist flow is a distribution of VET
+        // students ACROSS levels — not a within-level share — so it cannot answer this.)
         const lev = param('b2-dist-lev', 'ISCED11_35');
         const sex = param('b2-dist-sex', '_T');
-        const rows = await fetchData('vet_dist', {
-          EDUCATION_LEV: lev,
+        const totLev = VET_PAIRS[lev];
+        const rows = await fetchData('enrol_counts', {
+          EDUCATION_LEV: [lev, totLev],
+          MEASURE: 'ENRL',
+          MOBILITY: '_T',
           SEX: sex,
         }, { start: '2015' });
-        const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const mVoc = latestByArea(rows.filter(r => r.EDUCATION_LEV === lev));
+        const mTot = latestByArea(rows.filter(r => r.EDUCATION_LEV === totLev));
+        const items = [];
+        for (const [code, rVoc] of mVoc) {
+          const rTot = mTot.get(code);
+          if (!rTot || rVoc.TIME_PERIOD !== rTot.TIME_PERIOD) continue;   // ratio only within one year
+          const voc = val(rVoc), tot = val(rTot);
+          if (voc == null || tot == null || tot <= 0) continue;
+          items.push({ code, value: voc / tot * 100, year: rVoc.TIME_PERIOD });
+        }
+        if (!items.length) { error(id, 'No enrolment counts available for this level.'); return; }
         barH('ch-' + id, items, { unit: '%', max: 100, decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -229,17 +249,17 @@ export const pages = {
 
   B3: {
     title: 'Tertiary Entry & Profile',
-    subtitle: 'How many people enter tertiary education for the first time, ' +
-      'and what does the student body look like? ' +
-      'Explore entry rates, part-time participation, the public/private balance of institutions, ' +
-      'and the age at which students typically start tertiary education.',
+    subtitle: 'Where do students enter tertiary education, and what does the ' +
+      'student body look like? Explore the level at which first-time entrants start, ' +
+      'part-time participation, the public/private balance of institutions, ' +
+      'and the age at which students typically begin.',
     render() {
       return `
       <div class="panel-grid">
         ${panel({
-          id: 'b3-entry', kicker: 'Entry Rates',
-          title: 'First-time tertiary entry rates by country',
-          note: 'First-time new entrants as a share of the same-age population (%), bachelor\'s level',
+          id: 'b3-entry', kicker: 'First-Time Entrants',
+          title: 'First-time tertiary entrants by level of entry',
+          note: '% of first-time tertiary entrants who start at the selected level (a country\'s levels sum to 100)',
           source: SRC + ' — first_time_tert',
           controls: pbtnGroup('b3-entry-lev',
             [
@@ -308,7 +328,7 @@ export const pages = {
           SEX: '_T',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '%', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -326,7 +346,7 @@ export const pages = {
           SEX: '_T',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '%', max: 100, decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -384,7 +404,7 @@ export const pages = {
           SEX: '_T',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: ' yrs', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -433,8 +453,9 @@ export const pages = {
         // has no total — that only equals the true total when the sexes are equal in size,
         // so it produced wrong field shares. grad_field fixes this.)
         const measure = param('b4-field-measure', 'ENRL');
+        const cmpCode = state.country2 && state.country2 !== state.country ? state.country2 : null;
         const rows = await fetchData('grad_field', {
-          REF_AREA: [state.country, 'OECD'],
+          REF_AREA: [...new Set([state.country, state.country2, 'OECD'].filter(Boolean))],
           EDUCATION_LEV: 'ISCED11_5T8',
           MEASURE: measure,
           MOBILITY: '_T',
@@ -445,12 +466,15 @@ export const pages = {
         // F00 (generic/undefined), which would double-count within the distribution.
         const byFieldCty  = new Map();
         const byFieldOecd = new Map();
+        const byFieldCmp  = new Map();
         for (const r of rows) {
           const fld = r.EDUCATION_FIELD;
           if (!fld || fld === '_TX_U' || fld === 'F05T07' || fld === 'F00') continue;
           if (val(r) == null) continue;
           const map = r.REF_AREA === state.country ? byFieldCty
-                    : r.REF_AREA === 'OECD' ? byFieldOecd : null;
+                    : r.REF_AREA === 'OECD' ? byFieldOecd
+                    : (cmpCode && r.REF_AREA === cmpCode) ? byFieldCmp
+                    : null;
           if (!map) continue;
           const prev = map.get(fld);
           if (!prev || r.TIME_PERIOD > prev.TIME_PERIOD) map.set(fld, r);
@@ -472,9 +496,12 @@ export const pages = {
         const labels      = filteredFields.map(fieldLabel);
         const countryData = filteredFields.map(fld => val(byFieldCty.get(fld)));
         const oecdData    = filteredFields.map(fld => val(byFieldOecd.get(fld)));
+        const cmpData     = filteredFields.map(fld => val(byFieldCmp.get(fld)));
         const hasOecd     = oecdData.some(v => v != null);
+        const hasCmp      = cmpCode && cmpData.some(v => v != null);
 
         const series = [{ label: areaLabel(state.country), data: countryData, color: '#E87722' }];
+        if (hasCmp) series.push({ label: areaLabel(state.country2), data: cmpData, color: '#00877A' });
         if (hasOecd) series.push({ label: 'OECD average', data: oecdData, color: '#003865' });
 
         groupedH('ch-' + id, labels, series, { unit: '%', decimals: 1 });
@@ -531,7 +558,7 @@ export const pages = {
             SEX: 'F',
           }, { start: '2015' });
           const mTot = latestByArea(rowsTot);
-          const items = [...mTot.entries()].map(([code, r]) => ({ code, value: val(r) }));
+          const items = [...mTot.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
           barH('ch-' + id, items, { unit: '%', max: 100, decimals: 1 });
         }
         loader(id, false);
@@ -580,8 +607,8 @@ export const pages = {
       ${panel({
         id: 'b5-dest', kicker: 'Where Students Go Abroad',
         title: 'Where students from the highlight country study abroad',
-        note: 'Top 10 destination countries for mobile students from the highlight country, tertiary level (%)',
-        source: SRC + ' — mobile_dest',
+        note: 'Top 10 destination countries — % of the highlight country\'s tertiary students abroad (among destinations reporting to the OECD)',
+        source: SRC + ' — derived from mobile_origin + enrolment counts',
       })}`;
     },
     async load() {
@@ -601,7 +628,7 @@ export const pages = {
           SEX: '_T',
         }, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '%', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -613,7 +640,7 @@ export const pages = {
         // students_abroad: all dims pinned in the digest — no filters needed beyond flow key
         const rows = await fetchData('students_abroad', {}, { start: '2015' });
         const latest = latestByArea(rows);
-        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r) }));
+        const items = [...latest.entries()].map(([code, r]) => ({ code, value: val(r), year: r.TIME_PERIOD }));
         barH('ch-' + id, items, { unit: '%', decimals: 1 });
         loader(id, false);
       } catch (e) { error(id, e.message); }
@@ -636,6 +663,7 @@ export const pages = {
         for (const r of rows) {
           const orig = r.ORIGIN;
           if (!orig || !/^[A-Z]{3}$/.test(orig)) continue;
+          if (orig === state.country) continue;   // homecoming nationals are not inbound students
           const prev = byOrigin.get(orig);
           if (!prev || r.TIME_PERIOD > prev.TIME_PERIOD) byOrigin.set(orig, r);
         }
@@ -663,38 +691,58 @@ export const pages = {
       const id = 'b5-dest';
       loader(id, true);
       try {
-        // mobile_dest: REF_AREA = highlight country (who is going abroad)
-        // DESTINATION (225) = where they go — wildcard to get all destinations
-        // All other dims auto-pinned: EDUCATION_LEV=ISCED11_5T8, MEASURE=ENRL,
-        // MOBILITY=MOB, UNIT_MEASURE=PT_ST, SEX=_T, AGE=_T, ORIGIN=_Z
-        // DESTINATION mixes ISO-3 country codes with aggregates — filter to /^[A-Z]{3}$/
-        const rows = await fetchData('mobile_dest', {
-          REF_AREA: state.country,
+        // True destination distribution, DERIVED (no direct outbound-by-destination flow
+        // exists in the OECD education database): each reporting host's international-
+        // student count (enrol_counts, MOBILITY=MOB, tertiary leaf levels summed — the
+        // 5T8 aggregate is not reported for counts) x the share of them coming from the
+        // highlight country (mobile_origin) = that host's students from the country;
+        // normalised across hosts. (mobile_dest gives the country's share of each HOST's
+        // international students — not a destination distribution — so it cannot answer
+        // this question.)
+        const co = state.country;
+        const sh = await fetchData('mobile_origin', {}, { start: '2015' });
+        const shFiltered = sh.filter(r =>
+          r.ORIGIN === co && r.REF_AREA !== co && /^[A-Z]{3}$/.test(r.REF_AREA));
+        const mSh = latestByArea(shFiltered);
+
+        const TERT_LEAF = ['ISCED11_5', 'ISCED11_6', 'ISCED11_7', 'ISCED11_8'];
+        const ct = await fetchData('enrol_counts', {
+          EDUCATION_LEV: TERT_LEAF,
+          MEASURE: 'ENRL',
+          MOBILITY: 'MOB',
+          SEX: '_T',
         }, { start: '2015' });
-
-        // Build latest-year map by DESTINATION, keeping ISO-3 codes only
-        const byDest = new Map();
-        for (const r of rows) {
-          const dest = r.DESTINATION;
-          if (!dest || !/^[A-Z]{3}$/.test(dest)) continue;
-          const prev = byDest.get(dest);
-          if (!prev || r.TIME_PERIOD > prev.TIME_PERIOD) byDest.set(dest, r);
+        // Sum the four leaf levels per REF_AREA+TIME_PERIOD (the 5T8 aggregate isn't reported).
+        const sums = new Map();
+        for (const r of ct) {
+          const v = val(r);
+          if (v == null) continue;
+          const key = r.REF_AREA + '|' + r.TIME_PERIOD;
+          sums.set(key, (sums.get(key) || 0) + v);
         }
+        const aggRows = [...sums.entries()].map(([key, sum]) => {
+          const [REF_AREA, TIME_PERIOD] = key.split('|');
+          return { REF_AREA, TIME_PERIOD, OBS_VALUE: sum };
+        });
+        const mCt = latestByArea(aggRows);
 
-        const items = [...byDest.entries()]
-          .map(([dest, r]) => ({
-            code: dest,
-            label: r.DESTINATION_LABEL || dest,
-            value: val(r),
-          }))
-          .filter(i => i.value != null && i.value > 0)
-          .sort((a, b) => b.value - a.value)
-          .slice(0, 10);
-
-        if (!items.length) {
-          error(id, 'No destination data available for ' + areaLabel(state.country));
+        const hosts = [...mSh.keys()].filter(h => mCt.has(h));
+        const students = hosts.map(h => ({
+          code: h,
+          n: val(mSh.get(h)) / 100 * val(mCt.get(h)),
+          year: mSh.get(h).TIME_PERIOD,
+        })).filter(i => Number.isFinite(i.n));
+        const total = students.reduce((a, i) => a + i.n, 0);
+        if (!students.length || !Number.isFinite(total) || total <= 0) {
+          error(id, 'No destination data available for ' + areaLabel(co));
           return;
         }
+
+        const items = students
+          .map(i => ({ code: i.code, value: i.n / total * 100, year: i.year }))
+          .filter(i => i.value > 0)
+          .sort((a, b) => b.value - a.value)
+          .slice(0, 10);
 
         barH('ch-' + id, items, { unit: '%', decimals: 1 });
         loader(id, false);
