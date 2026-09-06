@@ -8,7 +8,7 @@ and **`R/pages/chapterA.R`** (page A1) — read those two files first.
 ## Snapshot rules (data architecture — MUST follow)
 
 The app is offline-first: every `fetch_data()` result is served from a local snapshot
-(`data/snapshot/`), pre-built by `tools/build_snapshot.R` and refreshed daily. Two rules
+(`data/snapshot/`), pre-built by `tools/build_snapshot.R` and refreshed weekly. Two rules
 keep that working:
 
 1. **Queries must be country-independent.** Never put `rv$country` / `rv$country2` (or
@@ -79,13 +79,14 @@ Data (`R/sdmx.R`):
 
 Charts (`R/charts.R`) — all take `country`/`country2` for highlight/compare coloring:
 - `barH(items, opts, country, country2)` — items = data.frame(code, value, year[, label]).
-  opts: `list(unit, max, color, decimals)`. Sorts desc, pins OECD/EU/G20 on top, colors highlight/compare.
+  opts: `list(unit, max, color, decimals)`. Country axes show plain names throughout the dashboard; tooltips retain reference years. Sorts desc, orders averages alongside countries, colors highlight/compare.
+  All country-comparison factories omit OECD/EU averages whose years differ from the most common year among finite country observations (newer year on ties). Pass `year` on bar items and aligned `years` on grouped/stacked series; every displayed average component must match. Time-series charts retain their calendar-year comparisons.
 - `groupedH(labels, series, opts, country, country2)` — labels = character vector (area names, already sorted);
   series = `list(list(label=, data=<num aligned to labels>, color=), …)`. opts: `list(unit, max)`.
 - `stackedH(labels, series, opts, country, country2)` — same shape as groupedH; segments stack.
 - `lineChart(years, series, opts)` — years = character vector; series = `list(list(label=, data=, color=), …)`;
   opts: `list(unit, min)`. No country args (highlight is via explicit series colors).
-- `sort_items(data.frame(code, value))` → sorted (averages pinned top, desc, NA last). Use to order countries,
+- `sort_items(data.frame(code, value))` → sorted (all areas descending, NA last). Use to order countries,
   then read `sorted$code` and `vapply(sorted$code, area_label, character(1))` for labels.
 - `area_label(code)`, `fmt(v, dec)`, `PALETTE` (see palette note), `HL_COLOR`, `CMP_COLOR`, `SRC`.
 

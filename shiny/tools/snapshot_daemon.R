@@ -1,13 +1,23 @@
 # Dedicated snapshot worker for simple Docker deployments. It runs immediately, then
-# once per day. Kubernetes/systemd/cron deployments can call snapshot_job.R directly.
+# once per week. Kubernetes/systemd/cron deployments can call snapshot_job.R directly.
 script_arg <- grep("--file=", commandArgs(FALSE), value = TRUE)[1]
 APP_DIR <- normalizePath(file.path(dirname(sub("--file=", "", script_arg)), ".."), winslash = "/")
 job <- file.path(APP_DIR, "tools", "snapshot_job.R")
-daily <- suppressWarnings(as.numeric(Sys.getenv("EAG_SNAPSHOT_INTERVAL_SECONDS", "86400")))
-if (!is.finite(daily) || daily < 3600) daily <- 86400
+interval <- suppressWarnings(as.numeric(Sys.getenv("EAG_SNAPSHOT_INTERVAL_SECONDS", "604800")))
+if (!is.finite(interval) || interval < 604800) interval <- 604800
+
+snapshot_wait_seconds <- function(last_success, interval, now = Sys.time()) {
+  age <- as.numeric(difftime(now, last_success, units = "secs"))
+  if (!is.finite(age)) return(interval)
+  max(60, interval - age)
+}
 
 repeat {
   status <- system2(file.path(R.home("bin"), "Rscript"), shQuote(job), wait = TRUE)
   if (is.null(status)) status <- 0L
-  Sys.sleep(if (status == 0L) daily else 3600)
+  marker <- file.path(APP_DIR, "data", "snapshot", ".last_success")
+  # After a restart the job may be a no-op. Wait only until the existing snapshot
+  # is due, rather than delaying it by another full week.
+  delay <- if (status == 0L) snapshot_wait_seconds(file.mtime(marker), interval) else 3600
+  Sys.sleep(delay)
 }

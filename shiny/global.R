@@ -1,6 +1,11 @@
 # global.R — loaded once at app start. Catalog, constants, and module sourcing.
 # R Shiny port of the OECD "Education at a Glance" dashboard. Mirrors the static
-# JS app (index.html + js/) page-for-page; data is served from a daily OECD snapshot.
+# JS app (index.html + js/) page-for-page; data is served from a weekly OECD snapshot.
+
+# Windows does not recognise the Unix locale name C.UTF-8. Launchers that set it
+# leave R in the C locale, corrupting module text and Shiny's JSON output.
+if (.Platform$OS.type == "windows" && !isTRUE(l10n_info()[["UTF-8"]]))
+  Sys.setlocale("LC_CTYPE", ".UTF-8")
 
 suppressPackageStartupMessages({
   library(shiny)
@@ -43,35 +48,35 @@ ASSET_V <- format(max(file.mtime(file.path(APP_DIR, "www", c("app.js", "style.cs
 
 # ── Chapter / page navigation map (titles here are canonical; mirrors js/app.js) ──
 NAV <- list(
-  list(id = "A", label = "Education Outcomes & Earnings", color = "#0070CC", pages = list(
-    list(id = "A1", title = "Educational Attainment"),
-    list(id = "A2", title = "Transition to Work (NEET)"),
-    list(id = "A3", title = "Labour Market Outcomes"),
-    list(id = "A4", title = "Earnings Advantage"),
-    list(id = "A5", title = "Outcomes by Field of Study"),
-    list(id = "A6", title = "Equity in Outcomes")
+  list(id = "A", label = "Education outcomes & earnings", color = "#0070CC", pages = list(
+    list(id = "A1", title = "Educational attainment"),
+    list(id = "A2", title = "Transition to work (NEET)"),
+    list(id = "A3", title = "Labour market outcomes"),
+    list(id = "A4", title = "Earnings advantage"),
+    list(id = "A5", title = "Outcomes by field of study"),
+    list(id = "A6", title = "Equity in outcomes")
   )),
-  list(id = "B", label = "Access, Participation & Progression", color = "#00877A", pages = list(
-    list(id = "B1", title = "Enrolment Across the Life Course"),
-    list(id = "B2", title = "Upper Secondary & VET"),
-    list(id = "B3", title = "Tertiary Entry & Profile"),
-    list(id = "B4", title = "What Students Study"),
-    list(id = "B5", title = "International Student Mobility")
+  list(id = "B", label = "Access, participation & progression", color = "#00877A", pages = list(
+    list(id = "B1", title = "Enrolment across the life course"),
+    list(id = "B2", title = "Upper secondary & VET"),
+    list(id = "B3", title = "Tertiary entry & profile"),
+    list(id = "B4", title = "What students study"),
+    list(id = "B5", title = "International student mobility")
   )),
-  list(id = "C", label = "Financial Resources", color = "#C8A227", pages = list(
-    list(id = "C1", title = "Key Finance Indicators"),
-    list(id = "C2", title = "Financing Early Childhood"),
-    list(id = "C3", title = "Financing Primary & Lower Secondary"),
-    list(id = "C4", title = "Financing Upper Secondary & Vocational"),
-    list(id = "C5", title = "Financing Tertiary Education")
+  list(id = "C", label = "Financial resources", color = "#C8A227", pages = list(
+    list(id = "C1", title = "Key finance indicators"),
+    list(id = "C2", title = "Financing early childhood"),
+    list(id = "C3", title = "Financing primary & lower secondary"),
+    list(id = "C4", title = "Financing upper secondary & vocational"),
+    list(id = "C5", title = "Financing tertiary education")
   )),
-  list(id = "D", label = "Teachers & the Learning Environment", color = "#8C6BB1", pages = list(
-    list(id = "D1", title = "Class Size & Student–Teacher Ratios"),
-    list(id = "D2", title = "The Teaching Workforce"),
-    list(id = "D3", title = "Teachers’ Salaries"),
-    list(id = "D4", title = "School Heads"),
-    list(id = "D5", title = "Teaching & Instruction Time"),
-    list(id = "D6", title = "The School Year")
+  list(id = "D", label = "Teachers & the learning environment", color = "#8C6BB1", pages = list(
+    list(id = "D1", title = "Class size & student–teacher ratios"),
+    list(id = "D2", title = "The teaching workforce"),
+    list(id = "D3", title = "Teachers’ salaries"),
+    list(id = "D4", title = "School heads"),
+    list(id = "D5", title = "Teaching & instruction time"),
+    list(id = "D6", title = "The school year")
   ))
 )
 
@@ -85,9 +90,9 @@ page_color <- function(id) {
 }
 
 # ── Source the pipeline, charts, UI helpers, and page modules ──
-source(file.path(APP_DIR, "R", "sdmx.R"),        local = FALSE)
-source(file.path(APP_DIR, "R", "charts.R"),      local = FALSE)
-source(file.path(APP_DIR, "R", "ui_helpers.R"),  local = FALSE)
+source(file.path(APP_DIR, "R", "sdmx.R"),        local = FALSE, encoding = "UTF-8")
+source(file.path(APP_DIR, "R", "charts.R"),      local = FALSE, encoding = "UTF-8")
+source(file.path(APP_DIR, "R", "ui_helpers.R"),  local = FALSE, encoding = "UTF-8")
 
 # Page modules each append to the PAGES registry (a named list: id -> page object).
 # Set SKIP_PAGE_AUTOLOAD=TRUE before sourcing (see tools/check_page.R) to load pages
@@ -95,11 +100,11 @@ source(file.path(APP_DIR, "R", "ui_helpers.R"),  local = FALSE)
 PAGES <- list()
 if (!exists("SKIP_PAGE_AUTOLOAD") || !isTRUE(SKIP_PAGE_AUTOLOAD)) {
   for (f in list.files(file.path(APP_DIR, "R", "pages"), pattern = "\\.R$", full.names = TRUE)) {
-    source(f, local = FALSE)
+    source(f, local = FALSE, encoding = "UTF-8")
   }
 }
 
-# ── daily snapshot refresh ──
+# ── weekly snapshot refresh ──
 # The web process is a snapshot consumer. A separate worker runs snapshot_job.R and
 # publishes machine-readable state here for orchestration and IT monitoring.
 shiny::addResourcePath("healthz", SNAP_HEALTH_DIR)

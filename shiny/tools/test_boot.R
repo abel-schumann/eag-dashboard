@@ -2,6 +2,9 @@
 # Does NOT hit the network (only exercises structure). Run from shiny/ dir.
 setwd(normalizePath("."))
 source("global.R")
+stopifnot(grepl("OECD\u2019s annual compendium", PAGES$overview$subtitle, fixed = TRUE))
+stopifnot(grepl("I want to know\u2026", as.character(PAGES$overview$ui()), fixed = TRUE))
+cat("UTF-8 module text preserved\n")
 cat("PAGES registered:", paste(names(PAGES), collapse = ", "), "\n")
 
 ui <- source("ui.R", local = new.env())$value

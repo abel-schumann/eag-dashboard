@@ -247,3 +247,51 @@ Shiny.addCustomMessageHandler('initSelects', function(m) {
   if (c && m.country) c.value = m.country;
   if (cc) cc.value = m.compare || '';
 });
+
+// Update source links and overview styling without replacing chart instances.
+(function () {
+  let overviewStyle = null;
+  const panelSources = new Map();
+  window.eagApplyPanelSources = function (id) {
+    const el = document.getElementById(id + '-source');
+    const sources = panelSources.get(id);
+    if (!el || !sources) return;
+    el.replaceChildren(document.createTextNode('Source: '));
+    sources.forEach((source, i) => {
+      if (i) el.append(document.createTextNode(' · '));
+      const a = document.createElement('a');
+      a.href = source.url; a.textContent = 'OECD — ' + source.label;
+      a.target = '_blank'; a.rel = 'noopener'; el.append(a);
+    });
+  };
+  window.eagApplyOverviewHighlight = function (el) {
+    if (!overviewStyle || !window.echarts) return;
+    const chart = echarts.getInstanceByDom(el);
+    if (!chart) return;
+    const m = overviewStyle, option = chart.getOption();
+    if (!option.yAxis || !option.yAxis[0] || !option.series || !option.series[0]) return;
+    const labels = option.yAxis[0].data;
+    const colour = label => m.averages.includes(label) ? m.averageColor :
+      label === m.country ? m.highlightColor : label === m.compare ? m.compareColor : m.barColor;
+    const data = option.series[0].data.map((point, i) => Object.assign({}, point,
+      {itemStyle: Object.assign({}, point.itemStyle, {color: colour(labels[i])})}));
+    chart.setOption({animationDurationUpdate: 250, series: [{data}], yAxis: [{axisLabel: {
+      color: label => label === m.country ? m.highlightColor : label === m.compare ? m.compareColor : m.axisColor
+    }}]});
+  };
+  function register() {
+    Shiny.addCustomMessageHandler('overviewHighlight', function (message) {
+      overviewStyle = message;
+      ['ch_ov_tert', 'ch_ov_exp'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) window.eagApplyOverviewHighlight(el);
+      });
+    });
+    Shiny.addCustomMessageHandler('panelSources', function (message) {
+      panelSources.set(message.id, message.sources);
+      window.eagApplyPanelSources(message.id);
+    });
+  }
+  if (window.Shiny) register();
+  else document.addEventListener('DOMContentLoaded', register, {once: true});
+})();

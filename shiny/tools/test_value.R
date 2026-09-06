@@ -40,7 +40,7 @@ testServer(wrapPf, {
     chk("has report card with SVG strips", grepl("Report card", html) && grepl("rc-svg", html))
     chk("report card has country + compare dots", grepl("#E87722", html) && grepl("#00877A", html))
     chk("has compare scorecard sentence", grepl("Compared directly with France", html))
-    chk("has peers sentence", grepl("most similar to Germany", html))
+    chk("removed peers from brief", !grepl("most similar|Closest education systems", html))
     chk("no onclick handlers left", !grepl("onclick", html))
   }
 })

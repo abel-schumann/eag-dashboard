@@ -4,7 +4,7 @@
 # A selectable country: plain ISO-3, excluding averages and subnational entities.
 is_country <- function(c) {
   !is.null(c) && length(c) == 1L && !is.na(c) && nzchar(c) &&
-    grepl("^[A-Z]{3}$", c) && !(c %in% AVG_CODES) && !(c %in% SUBNAT_CODES)
+    grepl("^[A-Z]{3}$", c) && !(c %in% AVG_CODES) && !(c %in% SUBNAT_CODES) && c != "RUS"
 }
 
 country_choices <- function() {
@@ -15,7 +15,7 @@ country_choices <- function() {
 }
 
 # ── panel: a white card wrapping one chart ───────────────────────
-# `controls` is optional UI (e.g. pbtn_group) shown top-right of the head.
+# `controls` is optional UI (e.g. pbtn_group) shown below the title and description.
 # The chart is an echarts4rOutput wrapped in a loading spinner; PNG/data export
 # live in the chart's own toolbox (top-right on hover). A source line + copy-link
 # button sit in the foot, mirroring the JS panel toolbar.
@@ -30,14 +30,15 @@ panel <- function(id, title, kicker = NULL, note = NULL, source = NULL,
       ),
       controls
     ),
-    div(class = "panel-body", role = "region", `aria-label` = paste("Chart:", title),
+    div(class = "panel-body", role = "region", `aria-label` = if (is.character(title)) paste("Chart:", title) else "Chart",
       shinycssloaders::withSpinner(
         echarts4r::echarts4rOutput(id, height = paste0(height, "px")),
         type = 7, color = "#0070CC", size = 0.7,
         caption = tags$span(class = "spin-cap", "Loading OECD data…"))
     ),
     div(class = "panel-foot",
-      div(class = "panel-src", if (!is.null(source)) paste0("Source: ", source) else ""),
+      div(class = "panel-src", id = paste0(id, "-source"),
+        if (!is.null(source)) paste0("Source: ", source) else ""),
       div(class = "panel-tools",
         tags$button(type = "button", class = "ptool ptool-info", `data-act` = "info",
                     onclick = sprintf("Shiny.setInputValue('provenance_open','%s',{priority:'event'})", id),
@@ -89,9 +90,7 @@ page_header <- function(id, pg) {
   col <- page_color(id)
   div(class = "page-hdr", style = paste0("--ch-color:", col),
     div(class = "ph-crumb", crumb),
-    h1(class = "ph-title",
-       if (!is.null(ch)) span(class = "ph-code", id),   # chapter pages only get the code chip
-       pg$title),
+    h1(class = "ph-title", pg$title),
     if (!is.null(pg$subtitle)) p(class = "ph-sub", pg$subtitle)
   )
 }
@@ -113,7 +112,7 @@ foot_nav <- function(id) {
       onclick = sprintf("eagGoPage('%s', event); return false;", p$id),
       `aria-label` = paste(if (cls == "fn-prev") "Previous page:" else "Next page:", p$title),
       span(class = "fn-dir", if (cls == "fn-prev") "← Previous" else "Next →"),
-      span(class = "fn-title", paste0(if (p$id != "overview") paste0(p$id, " · ") else "", p$title)))
+      span(class = "fn-title", p$title))
   }
   prev <- if (i > 1) flat[[i - 1]] else NULL
   nxt  <- if (i < length(flat)) flat[[i + 1]] else NULL
@@ -134,7 +133,7 @@ build_sidebar <- function() {
         span(class = "nav-badge", style = "--ch-color:#003865", HTML("&#8962;")), "Overview"),
     tags$a(class = "nav-item nav-overview", `data-page` = "profile", href = "#/profile",
         onclick = "eagGoPage('profile', event); return false;",
-        span(class = "nav-badge", style = "--ch-color:#E87722", HTML("&#9733;")), "Country Profile"),
+        span(class = "nav-badge", style = "--ch-color:#E87722", HTML("&#9733;")), "Country profile"),
     lapply(NAV, function(ch) {
       div(class = "nav-group", id = paste0("grp-", ch$id),
         tags$button(type = "button", class = "nav-chapter", id = paste0("chapter-", ch$id),
@@ -148,12 +147,12 @@ build_sidebar <- function() {
           lapply(ch$pages, function(p)
             tags$a(class = "nav-item", `data-page` = p$id, href = paste0("#/", p$id),
                 onclick = sprintf("eagGoPage('%s', event); return false;", p$id),
-                span(class = "nav-code", p$id), p$title)))
+                p$title)))
       )
     }),
     tags$a(class = "nav-item nav-overview nav-about", `data-page` = "about", href = "#/about",
         onclick = "eagGoPage('about', event); return false;",
-        span(class = "nav-badge", style = "--ch-color:#6D6E71", "i"), "About & Methodology"),
+        span(class = "nav-badge", style = "--ch-color:#6D6E71", "i"), "About & methodology"),
     div(class = "nav-note",
         "An unofficial companion to Education at a Glance.")
   )
@@ -180,14 +179,25 @@ renderChart <- function(expr) {
         qs <- .qcollect$active
         qs <- qs[!duplicated(vapply(qs, function(x) x$url, character(1)))]
         ses$userData$provenance[[out]] <- qs
+        if (length(qs)) ses$sendCustomMessage("panelSources", list(id = out,
+          sources = lapply(qs, function(q) list(label = q$name,
+            url = data_explorer_url(q$id, q$version)))))
       }
       .qcollect$active <- NULL
     }, add = TRUE)
-    tryCatch(eval(q, penv),
+    tryCatch({
+      widget <- eval(q, penv)
+      htmlwidgets::onRender(widget,
+        "function(el){if(window.eagApplyPanelSources)window.eagApplyPanelSources(el.id);}")
+    },
       error = function(e)
         shiny::validate(shiny::need(FALSE, paste0("⚠ ", conditionMessage(e)))))
   })
 }
+
+data_explorer_url <- function(id, version) sprintf(
+  "https://data-explorer.oecd.org/vis?df[ds]=dsDisseminate&df[id]=%s&df[ag]=%s&df[vs]=%s",
+  utils::URLencode(id, reserved = TRUE), AGENCY, version)
 
 # renderStat({ ... }) — a text stat card value; errors render an em-dash.
 renderStat <- function(expr) {
@@ -240,7 +250,7 @@ renderPanelUI <- function(expr) {
   fname <- sprintf("oecd-eag-%s-raw.csv", q$flow)
   url <- tryCatch(
     session$registerDataObj(
-      paste0("raw", substr(rlang::hash(q$url), 1, 10)), enc2utf8(body),
+      paste0("raw", substr(rlang::hash(q$url), 1, 10)), dashboard_csv(body),
       function(data, req) {
         shiny::httpResponse(200, "text/csv; charset=utf-8", data,
           headers = list("Content-Disposition" = paste0('attachment; filename="', fname, '"')))
@@ -265,7 +275,7 @@ provenance_ui <- function(qs, session) {
       tags$ul(class = "prov-filters", .prov_filters(q)),
       div(class = "prov-meta",
         sprintf("Years requested: %s–%s · rows returned: %s", q$start, q$end,
-                format(q$nrow, big.mark = ",")),
+                format(q$nrow, big.mark = " ")),
         if (!is.null(q$years))
           sprintf(" · reference years present: %s–%s", q$years[1], q$years[2])),
       div(class = if (length(q$flags)) "prov-flags has-flags" else "prov-flags",
@@ -283,8 +293,36 @@ provenance_ui <- function(qs, session) {
     blocks,
     p(class = "prov-note",
       "Countries report in different years, so one chart can mix reference years — each ",
-      "bar's tooltip shows its year. Data are refreshed daily from the OECD SDMX API; ",
+      "bar's tooltip shows its year. The snapshot is scheduled for weekly refresh from the OECD SDMX API; ",
       "values may differ from the printed Education at a Glance where the OECD has ",
       "revised its data.")
   )
 }
+
+# Shared source guidance and territorial notices for About and student mobility.
+methodology_notes <- function(disclaimers = FALSE) {
+  link <- function(url, label) tags$a(href = url, target = "_blank", rel = "noopener", label)
+  div(class = "panel", div(class = "panel-head", h3(class = "panel-title", "Methodology and notes")),
+    div(class = "panel-body about-body",
+      p("This dashboard presents a selection of Education at a Glance data. Further indicators, notes on individual countries and observations, definitions and coverage are available from the sources below."),
+      tags$ul(
+        tags$li(link("https://data-explorer.oecd.org", "OECD Data Explorer"),
+          ": use each chart's linked dataflow, filters, observation flags and country metadata to identify breaks in series, estimates and data included in another category."),
+        tags$li(link("https://www.oecd.org/en/publications/education-at-a-glance_19991487.html", "Education at a Glance — publication editions"),
+          ": consult the edition matching the observation, including Education at a Glance 2026 when available."),
+        tags$li(link("https://www.oecd.org/en/publications/education-at-a-glance-2025-sources-methodologies-and-technical-notes_fcfaf2d1-en.html", "Education at a Glance 2025 Sources, Methodologies and Technical Notes"),
+          ": country-specific coverage, sources and methodological explanations. For the 2026 edition, consult Education at a Glance 2026 Sources, Methodologies and Technical Notes once listed by the OECD.")),
+      p("The Source button summarises flags; this summary does not describe every affected observation or which other categories it includes. Use the underlying CSV and the publications' country-specific notes before interpreting an included category or a break in series."),
+      p("Subnational labels are taken from each dataset and include the parent country. A Flemish region and a Flemish community describe different reporting areas; they are not combined. Some datasets report only national systems, while others also report communities or regions."),
+      if (disclaimers) tagList(h4("Territorial notices"), territorial_notices())
+    )
+  )
+}
+
+territorial_notices <- function() tagList(
+  p("This document, as well as any data and map included herein, are without prejudice to the status of or sovereignty over any territory, to the delimitation of international frontiers and boundaries and to the name of any territory, city or area."),
+  p("The statistical data for Israel are supplied by and under the responsibility of the relevant Israeli authorities. The use of such data by the OECD is without prejudice to the status of the Golan Heights, East Jerusalem and Israeli settlements in the West Bank under the terms of international law."),
+  p("Note by the Republic of Türkiye\nThe information in this document with reference to “Cyprus” relates to the southern part of the Island. There is no single authority representing both Turkish and Greek Cypriot people on the Island. Türkiye recognises the Turkish Republic of Northern Cyprus (TRNC). Until a lasting and equitable solution is found within the context of the United Nations, Türkiye shall preserve its position concerning the “Cyprus issue”."),
+  p("Note by all the European Union Member States of the OECD and the European Union\nThe Republic of Cyprus is recognised by all members of the United Nations with the exception of Türkiye. The information in this document relates to the area under the effective control of the Government of the Republic of Cyprus."),
+  p("Kosovo*: This designation is without prejudice to positions on status, and is in line with United Nations Security Council Resolution 1244/99 and the Advisory Opinion of the International Court of Justice on Kosovo’s declaration of independence.")
+)

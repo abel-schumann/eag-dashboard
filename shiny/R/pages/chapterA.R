@@ -231,7 +231,7 @@ local({
       ),
       panel("ch_a3_duration", "Long-term unemployment: share unemployed for 12 months or more",
         kicker = "Long-term unemployment",
-        note = "% of unemployed adults (25–64) unemployed for 12+ months — triennial data",
+        note = "% of unemployed adults (25–64) unemployed for 12+ months",
         source = paste0(SRC, " — unemp_duration"), height = 1000,
         controls = pbtn_group("a3-dur-att",
           list(c("_T", "All levels"), c("ISCED11A_0T2", "Below upper secondary"),
@@ -352,8 +352,8 @@ local({
   }
 
   PAGES[["A4"]] <<- list(
-    title = "Earnings Advantage",
-    subtitle = paste("How much more do educated workers earn?",
+    title = "How much more do tertiary-educated workers earn?",
+    subtitle = paste("Compare workers’ earnings by educational attainment.",
       "See relative earnings by qualification level (upper secondary = 100),",
       "and how earners distribute across income bands by attainment level."),
     ui = ui, server = server
@@ -431,21 +431,21 @@ local({
     tagList(
       panel("ch_a5_emp", "Employment rate of tertiary graduates by field of study",
         kicker = "Employment by field",
-        note = "% employed (25–64, all tertiary), highlight country and OECD average — triennial data",
+        note = "% employed (25–64, all tertiary), highlight country and OECD average",
         source = paste0(SRC, " — emp_rate_field"), height = 500),
       div(class = "panel-grid",
         panel("ch_a5_unemp", "Unemployment rate of tertiary graduates by field of study",
           kicker = "Unemployment by field",
-          note = "% of the labour force unemployed (25–64, all tertiary), highlight country and OECD average — triennial data",
+          note = "% of the labour force unemployed (25–64, all tertiary), highlight country and OECD average",
           source = paste0(SRC, " — unemp_field"), height = 500),
         panel("ch_a5_field_att", "What tertiary-educated adults studied",
           kicker = "Field distribution",
-          note = "% of tertiary-educated adults (25–64) by broad field, highlight country and OECD — latest year per area, no older-field backfilling; generic/unknown fields omitted; triennial data",
+          note = "% of tertiary-educated adults (25–64) by broad field, highlight country and OECD — latest year per area, no older-field backfilling; generic/unknown fields omitted",
           source = paste0(SRC, " — attainment_field"), height = 500)
       ),
       panel("ch_a5_earn", "Relative earnings by field of study (highlight country)",
         kicker = "Earnings by field",
-        note = "Index vs all tertiary workers = 100, workers 25–64 — triennial data",
+        note = "Index vs all tertiary workers = 100, workers 25–64",
         source = paste0(SRC, " — earn_field"), height = 500)
     )
   }
@@ -551,17 +551,17 @@ local({
 
   ui <- function() {
     tagList(
-      panel("ch_a6_migr", "Tertiary attainment: native- vs foreign-born", kicker = "Migration gap",
-        note = "% with tertiary education, by country of birth — triennial data",
+      panel("ch_a6_migr", "Tertiary attainment: native- vs foreign-born", kicker = "Differences by country of birth",
+        note = "% with tertiary education, by country of birth",
         source = paste0(SRC, " — attainment_migr"), height = 1000,
         controls = pbtn_group("a6-migr-age",
           list(c("Y25T64", "25–64 years"), c("Y25T34", "25–34 years")), "Y25T64")),
       div(class = "panel-grid",
         panel("ch_a6_neet_migr", "NEET rate: native- vs foreign-born (18–24)", kicker = "NEET by birth",
-          note = "% of 18–24 year-olds not in employment or education, by country of birth — triennial data",
+          note = "% of 18–24 year-olds not in employment or education, by country of birth",
           source = paste0(SRC, " — neet_migr"), height = 1000),
         panel("ch_a6_earn_native", "Foreign-born earnings relative to native-born", kicker = "Earnings gap by birth",
-          note = "% of native-born earnings, all qualifications combined, adults 25–64 — triennial data",
+          note = "% of native-born earnings, all qualifications combined, adults 25–64",
           source = paste0(SRC, " — earn_native"), height = 1000)
       ),
       div(class = "panel-grid",

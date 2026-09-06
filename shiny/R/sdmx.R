@@ -2,7 +2,7 @@
 # Port of js/sdmx.js. Server-side R fetches the OECD API directly with a browser-ish
 # User-Agent (curl-style requests pass Cloudflare's bot management far more easily than
 # cross-origin browser fetches, so no proxy is needed here). Successful responses are
-# served from a durable daily snapshot so revisits and shared sessions are free.
+# served from a durable weekly snapshot so revisits and shared sessions are free.
 
 # Dims that get a default when present in a flow and not specified by the caller.
 DIM_DEFAULTS <- list(STATISTICAL_OPERATION = "OBS")
@@ -111,7 +111,7 @@ SNAP_LOCK_DIR <- file.path(SNAP_DIR, ".worker.lock")
 
 # At a calendar-year rollover the SDMX query body normally remains unchanged; only
 # endPeriod advances. A full builder may clone the most recent matching body to the
-# new key and let the daily refresher replace it from the API. Normal app requests do
+# new key and let the weekly refresher replace it from the API. Normal app requests do
 # not use this path, and filter/start-period changes never match.
 .snapshot_period_key <- function(url)
   sub("([?&])endPeriod=[^&]*", "\\1endPeriod=*", url)
@@ -165,7 +165,7 @@ snapshot_status <- function(state = NULL, message = NULL, failures = NULL, valid
   inferred <- if (is.null(manifest) || !length(files)) "initializing" else
     if (!all(readable)) "unhealthy" else
     if (!period_current || !contract_current || (!is.na(expected) && length(files) < expected)) "degraded" else
-    if (!is.finite(success_age_h) || success_age_h > 36) "stale" else "ready"
+    if (!is.finite(success_age_h) || success_age_h > 8 * 24) "stale" else "ready"
   list(status = if (is.null(state)) inferred else state, entries = length(files),
        readable = sum(readable), expected = if (is.na(expected)) NULL else expected,
        orphaned = max(0L, length(all_files) - length(files)),
@@ -189,7 +189,7 @@ mark_snapshot_success <- function() {
 }
 
 # In-memory memo (1 h) so repeated panel loads skip the disk read, while still picking
-# up files rewritten by the daily refresh process within the hour.
+# up files rewritten by the weekly refresh process within the hour.
 .memo <- new.env(parent = emptyenv())
 
 # Minimum gap between network request starts — bursts are what trip the OECD rate
@@ -220,7 +220,7 @@ mark_snapshot_success <- function() {
     entry <- list(url = url, t = rollover$t, body = rollover$body)
     .write_rds_atomic(entry, p)
     .memo[[url]] <- list(t = entry$t, body = entry$body)
-    message("[snapshot] reused the prior period while the daily worker refreshes it")
+    message("[snapshot] reused the prior period while the weekly worker refreshes it")
     return(entry$body)
   }
   if (.env_true("EAG_SNAPSHOT_READ_ONLY"))
@@ -280,11 +280,14 @@ mark_snapshot_success <- function() {
     st <- httr2::resp_status(resp)
     if (st == 404) return("")                  # no data for this key
     if (st == 429) {
-      if (attempt == max_try) stop("OECD API rate limit (HTTP 429) — wait a minute and retry")
       ra <- suppressWarnings(as.numeric(httr2::resp_header(resp, "Retry-After")))
-      # Avoid a single Retry-After monopolising the worker for hours. A failed cycle
-      # retains the complete snapshot and snapshot_daemon.R retries after one hour.
-      Sys.sleep(if (!is.na(ra)) min(ra, 120) else if (attempt == 1) 3 else 12); next
+      # OECD sometimes returns Retry-After: 0 while still blocking requests.
+      # Keep a real cooldown, including before a batch moves to its next query.
+      delay <- max(90 * attempt, if (length(ra) && is.finite(ra)) min(ra, 300) else 0)
+      .last_req <<- as.numeric(Sys.time()) + delay
+      message(sprintf("[sdmx] HTTP 429; cooling down for %d seconds", delay))
+      if (attempt == max_try) stop("OECD API rate limit (HTTP 429) — retry after the cooldown")
+      next
     }
     if (st >= 400) stop(sprintf("OECD API error %d", st))
     return(httr2::resp_body_string(resp))
@@ -297,6 +300,30 @@ mark_snapshot_success <- function() {
 # The result powers each panel's "About this data" modal and raw-CSV download.
 .qcollect <- new.env(parent = emptyenv())
 .qcollect$active <- NULL
+
+# Keep the source snapshot intact; omit the excluded area in every displayed or
+# exported geographic role, including the origins/destinations of mobile students.
+dashboard_rows <- function(rows) {
+  for (dim in intersect(c("REF_AREA", "ORIGIN", "DESTINATION"), names(rows)))
+    rows <- rows[is.na(rows[[dim]]) | rows[[dim]] != "RUS", , drop = FALSE]
+  rows
+}
+
+dashboard_csv <- function(body) {
+  rows <- dashboard_rows(parse_csv(body))
+  con <- textConnection("csv", "w", local = TRUE)
+  utils::write.csv(rows, con, row.names = FALSE, na = "")
+  close(con)
+  enc2utf8(paste(csv, collapse = "\r\n"))
+}
+
+# Labels are flow-specific: a region and a community are different reporting units.
+.area_flow_labels <- new.env(parent = emptyenv())
+remember_area_labels <- function(flow, rows) {
+  if (!all(c("REF_AREA", "REF_AREA_LABEL") %in% names(rows))) return(invisible())
+  rows <- rows[!duplicated(rows$REF_AREA) & nzchar(rows$REF_AREA_LABEL), , drop = FALSE]
+  .area_flow_labels[[flow]] <- stats::setNames(as.list(rows$REF_AREA_LABEL), rows$REF_AREA)
+}
 
 .describe_query <- function(flow_key, f, filters, start, end, url, rows) {
   flags <- character(0)
@@ -334,7 +361,8 @@ fetch_data <- function(flow_key, filters = list(), start = "2010",
     .snapshot_manifest_seen[[basename(.snap_path(url))]] <- TRUE
   message(sprintf("[sdmx] %s %s", flow_key, url))
   body <- .fetch_csv(url)
-  rows <- parse_csv(body)
+  rows <- dashboard_rows(parse_csv(body))
+  remember_area_labels(flow_key, rows)
   message(sprintf("[sdmx] %s %d rows", flow_key, nrow(rows)))
   if (!is.null(.qcollect$active)) {
     .qcollect$active[[length(.qcollect$active) + 1]] <-

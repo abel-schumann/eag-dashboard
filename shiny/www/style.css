@@ -96,25 +96,6 @@ body {
   gap: 12px;
 }
 
-.hdr-badge {
-  background: #E87722;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 3px 8px;
-  border-radius: 20px;
-  flex-shrink: 0;
-}
-
-.hdr-badge-degraded,
-.hdr-badge-stale { background: #9A6700; }
-.hdr-badge-initializing,
-.hdr-badge-building,
-.hdr-badge-refreshing,
-.hdr-badge-unhealthy { background: #6D6E71; }
-
 .hdr-src {
   color: rgba(255, 255, 255, 0.55);
   font-size: 12px;
@@ -448,12 +429,12 @@ body {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  flex-wrap: wrap;          /* pages with two toggle groups wrap gracefully */
+  flex-wrap: wrap;          /* selectors share a row below the full-width heading */
   padding: 16px 20px 8px;
   gap: 8px 12px;
 }
 
-.panel-head > div:first-child { flex: 1; min-width: 0; }
+.panel-head > div:first-child { flex: 1 0 100%; min-width: 0; }
 
 .panel-kicker {
   font-size: 10.5px;
@@ -546,6 +527,8 @@ body {
    ================================================================ */
 .pbtn-group {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 0;
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -563,7 +546,8 @@ body {
   color: #45525E;
   cursor: pointer;
   transition: background 0.1s, color 0.1s;
-  white-space: nowrap;
+  white-space: normal;
+  max-width: 100%;
 }
 
 .pbtn:first-child { border-left: none; }
@@ -776,7 +760,6 @@ body {
   .hdr { padding: 0 12px; gap: 9px; }
   .hdr-pub { font-size: 15px; }
   .hdr-tag { font-size: 11px; }
-  .hdr-badge { font-size: 10px; padding: 3px 6px; }
 
   .cbar {
     height: 88px;
@@ -1024,13 +1007,14 @@ body {
   line-height: 1.3;
 }
 
-.pf-valrow { display: flex; align-items: baseline; gap: 8px; }
+.pf-valrow { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 
 .pf-val {
   font-size: 24px;
   font-weight: 800;
   color: var(--oecd-blue);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .pf-year { font-size: 11px; color: #8493A0; }
@@ -1096,7 +1080,8 @@ body {
 .pf-duel { display: flex; flex-direction: column; gap: 2px; }
 
 .pf-duelrow {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 8px;
 }
@@ -1104,7 +1089,7 @@ body {
 .pf-duelname {
   font-size: 12px;
   font-weight: 600;
-  min-width: 72px;
+  min-width: 0;
   color: #45525E;
   white-space: nowrap;
   overflow: hidden;
@@ -1112,6 +1097,7 @@ body {
 }
 
 .pf-duel .pf-val { font-size: 19px; }
+.pf-duelrow .pf-rank { grid-column: 1 / -1; justify-self: start; }
 
 .pf-val-a { color: #E87722; }
 .pf-val-b { color: var(--teal); }
@@ -1201,3 +1187,7 @@ a.eag-dl {
 }
 a.eag-dl:hover { background: #005CA9; }
 @media print { a.eag-dl { display: none !important; } }
+
+/* Keep rank chips inside narrow profile cards and comparison rows. */
+.pf-rank { min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.pf-spark { flex-shrink:0; }

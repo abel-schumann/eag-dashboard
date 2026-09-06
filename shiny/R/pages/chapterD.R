@@ -141,7 +141,7 @@ local({
   ui <- function() {
     tagList(
       div(class = "panel-grid",
-        panel("ch_d3_sta", "Statutory salary by career stage", kicker = "Statutory Salaries",
+        panel("ch_d3_sta", "Statutory salary by experience level", kicker = "Statutory Salaries",
           note = "USD PPP, full-time teachers, lower secondary general education, most prevalent qualification",
           source = paste0(SRC, " — sal_statutory"), height = 1000),
         panel("ch_d3_act", "Actual teacher salaries by country", kicker = "Actual Salaries",
@@ -157,7 +157,7 @@ local({
           ))
       ),
       div(class = "panel-grid",
-        panel("ch_d3_rel", "Actual teacher pay relative to tertiary-educated workers", kicker = "Relative Pay",
+        panel("ch_d3_rel", "Teachers’ actual salaries relative to workers’ earnings", kicker = "Relative Pay",
           note = "Full-time teachers: ratio vs full-time, full-year tertiary graduates, lower secondary (general), teachers aged 25–64",
           source = paste0(SRC, " — sal_act_rel"), height = 1000),
         panel("ch_d3_trend", "Teacher salary trend since 2000", kicker = "Salary Trend",
@@ -168,7 +168,7 @@ local({
             "sta"))
       ),
       div(class = "panel-grid",
-        panel("ch_d3_sta_rel", "Statutory teacher pay relative to tertiary-educated workers", kicker = "Statutory vs Graduates",
+        panel("ch_d3_sta_rel", "Teachers’ statutory salaries relative to workers’ earnings", kicker = "Statutory vs Graduates",
           note = "Full-time teachers: ratio vs full-time, full-year tertiary graduates; teachers with 15 years of experience",
           source = paste0(SRC, " — sal_sta_rel"), height = 1000,
           controls = pbtn_group("d3-staRel-lev",
@@ -299,7 +299,7 @@ local({
   PAGES[["D3"]] <<- list(
     title = "Teachers’ Salaries",
     subtitle = paste("What do teachers earn?",
-      "Compare statutory salaries at career stages, actual earnings,",
+      "Compare statutory salaries by experience level, actual earnings,",
       "pay relative to other graduates, salary trajectories, and long-run trends."),
     ui = ui, server = server
   )
@@ -396,9 +396,12 @@ local({
       panel("ch_d5_instr", "Compulsory instruction time — primary vs lower secondary (general)", kicker = "Instruction Time",
         note = "Hours per year, compulsory curriculum, public institutions",
         source = paste0(SRC, " — instr_time"), height = 1000),
-      panel("ch_d5_subj", "Instruction time by subject — highlight country, primary level", kicker = "Subjects",
-        note = "% of compulsory instruction time, public institutions; one reference year, including flexible timetables and student/school choices",
-        source = paste0(SRC, " — instr_time_subj"), height = 1000),
+      panel("ch_d5_subj", "Instruction time by subject — highlight country", kicker = "Subjects",
+        note = tagList("% of compulsory instruction time, public institutions; one reference year, including flexible timetables and student/school choices. ",
+          textOutput("d5_subj_coverage", inline = TRUE)),
+        source = paste0(SRC, " — instr_time_subj"), height = 1000,
+        controls = pbtn_group("d5-subj-lev", list(c("ISCED11_1", "Primary"),
+          c("ISCED11_24", "Lower secondary (general)")), "ISCED11_1")),
       panel("ch_d5_ttrend", "Statutory teaching hours since 2000", kicker = "Teaching Time Trend",
         note = "Hours per year, full-time teachers, public institutions — no OECD aggregate is published for this series",
         source = paste0(SRC, " — teach_time_trend"), height = 340,
@@ -456,9 +459,10 @@ local({
     # group by SUBJ_TYPE and pick the most recent year per subject (all rows share one country,
     # so latest_by_area — which keys on REF_AREA — doesn't apply here).
     output$ch_d5_subj <- renderChart({
-      rows <- fetch_data("instr_time_subj", list(EDUCATION_LEV = "ISCED11_1"), start = "2015")
+      lev <- input[["d5-subj-lev"]] %||% "ISCED11_1"
+      rows <- fetch_data("instr_time_subj", list(EDUCATION_LEV = lev), start = "2015")
       by_subj <- compulsory_subject_rows(rows, rv$country)
-      if (!nrow(by_subj)) stop(paste0("No subject data for ", area_label(rv$country), " at primary level."))
+      if (!nrow(by_subj)) stop(paste0("No subject data for ", area_label(rv$country), " at the selected level."))
 
       lbl <- if (!is.null(by_subj$SUBJ_TYPE_LABEL)) by_subj$SUBJ_TYPE_LABEL else by_subj$SUBJ_TYPE
       lbl[is.na(lbl) | !nzchar(lbl)] <- by_subj$SUBJ_TYPE[is.na(lbl) | !nzchar(lbl)]
@@ -468,6 +472,15 @@ local({
       items <- items[order(-items$value), , drop = FALSE]
 
       barH(items, list(unit = "%", decimals = 1, max = 100), country = rv$country, country2 = rv$country2)
+    })
+
+    output$d5_subj_coverage <- renderStat({
+      lev <- input[["d5-subj-lev"]] %||% "ISCED11_1"
+      rows <- fetch_data("instr_time_subj", list(EDUCATION_LEV = lev), start = "2015")
+      subjects <- compulsory_subject_rows(rows, rv$country)
+      if (!nrow(subjects)) "No reported subjects for this selection." else
+        paste0("Reported subjects cover ", fmt(sum(subjects$.val), 1), "% in ",
+          unique(subjects$TIME_PERIOD)[1], ". Missing subjects are not zero.")
     })
 
     output$ch_d5_ttrend <- renderChart({
@@ -486,7 +499,7 @@ local({
         series <- c(series, list(list(label = area_label(cc), data = pick(cmp), color = CMP_COLOR)))
       if (length(oecd$years))
         series <- c(series, list(list(label = "OECD average", data = pick(oecd), color = "#003865")))
-      lineChart(years, series, list(unit = "hrs/yr"))
+      lineChart(years, series, list(unit = "hrs/yr", min = 0))
     })
   }
 
@@ -504,18 +517,23 @@ local({
 
   ui <- function() {
     tagList(
-      panel("ch_d6_age", "Theoretical starting age of the selected education level", kicker = "Starting Age",
-        note = "Years of age; public institutions; countries and Belgian/UK education systems",
-        source = paste0(SRC, " — school_org"), height = 1000,
-        controls = pbtn_group("d6-lev",
+      div(class = "panel", div(class = "panel-head",
+        div(h3(class = "panel-title", "Education level and reporting areas"),
+          p("These selections apply to starting ages, grades and instruction days.")),
+        pbtn_group("d6-lev",
           list(c("ISCED11_1", "Primary"), c("ISCED11_24", "Lower secondary (general)"), c("ISCED11_34", "Upper secondary (general)")),
-          "ISCED11_1")),
+          "ISCED11_1"),
+        pbtn_group("d6-areas", list(c("systems", "National and Belgian/UK systems"),
+          c("all", "All reporting areas")), "systems"))),
+      panel("ch_d6_age", "Theoretical starting age of the selected education level", kicker = "Starting Age",
+        note = "Years of age; public institutions; level and reporting areas set above",
+        source = paste0(SRC, " — school_org"), height = 1000),
       div(class = "panel-grid",
-        panel("ch_d6_gra", "Number of grades in compulsory education", kicker = "Number of Grades",
-          note = "Grades; public institutions; countries and Belgian/UK education systems (level set above)",
+        panel("ch_d6_gra", "Number of compulsory grades at the selected education level", kicker = "Number of Grades",
+          note = "Grades; public institutions; level and reporting areas set above",
           source = paste0(SRC, " — school_org"), height = 1000),
-        panel("ch_d6_days", "Instruction days per year", kicker = "Instruction Days",
-          note = "Days per year; compulsory curriculum; public institutions; countries and Belgian/UK education systems (level set above)",
+        panel("ch_d6_days", "Instruction days per year at the selected education level", kicker = "Instruction Days",
+          note = "Days per year; compulsory curriculum; public institutions; level and reporting areas set above",
           source = paste0(SRC, " — school_org"), height = 1000)
       )
     )
@@ -532,9 +550,10 @@ local({
       rows <- fetch_data("school_org", list(
         MEASURE = "INT_AGE", UNIT_MEASURE = "Y", EDUCATION_LEV = lev), start = "2015")
       lat <- latest_by_area(rows)
-      lat <- lat[grepl("^[A-Z]{3}$", lat$code), , drop = FALSE]
+      if ((input[["d6-areas"]] %||% "systems") == "systems")
+        lat <- lat[grepl("^[A-Z]{3}$", lat$code), , drop = FALSE]
       items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "years of age", decimals = 0), country = rv$country, country2 = rv$country2)
+      barH(items, list(unit = "years of age", decimals = 0, dots = TRUE, fit_rows = TRUE), country = rv$country, country2 = rv$country2)
     })
 
     output$ch_d6_gra <- renderChart({
@@ -542,9 +561,10 @@ local({
       rows <- fetch_data("school_org", list(
         MEASURE = "INT_GRA", UNIT_MEASURE = "GRDS", EDUCATION_LEV = lev), start = "2015")
       lat <- latest_by_area(rows)
-      lat <- lat[grepl("^[A-Z]{3}$", lat$code), , drop = FALSE]
+      if ((input[["d6-areas"]] %||% "systems") == "systems")
+        lat <- lat[grepl("^[A-Z]{3}$", lat$code), , drop = FALSE]
       items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "grades", decimals = 0), country = rv$country, country2 = rv$country2)
+      barH(items, list(unit = "grades", decimals = 0, fit_rows = TRUE), country = rv$country, country2 = rv$country2)
     })
 
     output$ch_d6_days <- renderChart({
@@ -552,9 +572,10 @@ local({
       rows <- fetch_data("school_org", list(
         MEASURE = "INT_TIME", UNIT_MEASURE = "D_Y", EDUCATION_LEV = lev), start = "2015")
       lat <- latest_by_area(rows)
-      lat <- lat[grepl("^[A-Z]{3}$", lat$code), , drop = FALSE]
+      if ((input[["d6-areas"]] %||% "systems") == "systems")
+        lat <- lat[grepl("^[A-Z]{3}$", lat$code), , drop = FALSE]
       items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "days/yr", decimals = 0), country = rv$country, country2 = rv$country2)
+      barH(items, list(unit = "days/yr", decimals = 0, fit_rows = TRUE), country = rv$country, country2 = rv$country2)
     })
   }
 

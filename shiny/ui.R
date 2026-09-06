@@ -27,7 +27,6 @@ fluidPage(
       div(class = "hdr-pub", "Education at a Glance"),
       div(class = "hdr-tag", "Interactive Data Dashboard")),
     div(class = "hdr-right",
-      uiOutput("freshness_badge", inline = TRUE),
       span(class = "hdr-src", "OECD Data Explorer · SDMX API"))
   ),
 
@@ -60,7 +59,7 @@ fluidPage(
         div(class = "mf-note", HTML(paste0(
           "All figures come from the ",
           "<a href='https://data-explorer.oecd.org' target='_blank' rel='noopener'>OECD Data Explorer</a>",
-          " (SDMX API, agency OECD.EDU.IMEP) and are refreshed daily. Unofficial companion to the annual ",
+          " (SDMX API, agency OECD.EDU.IMEP), with a weekly refresh schedule. This dashboard presents a selection of data; more is available in the Data Explorer and the annual ",
           "<em>Education at a Glance</em> publication; values may differ from the printed ",
           "edition where data have been revised."))))
     )

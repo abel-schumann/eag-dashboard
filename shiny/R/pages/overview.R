@@ -38,15 +38,23 @@ local({
         panel("ch_ov_tert", "Tertiary attainment of young adults", kicker = "Outcomes",
               note = "25-34 year-olds with a tertiary qualification, %", source = SRC, height = 1000),
         panel("ch_ov_exp", "Annual expenditure per student", kicker = "Finance",
-              note = "USD PPP per full-time-equivalent student, primary to tertiary, all services", source = SRC, height = 1000)
+              note = "USD PPP per full-time-equivalent student, primary to tertiary", source = SRC, height = 1000)
       ),
-      panel("ch_ov_trend", "Tertiary attainment over time", kicker = "Trend",
-            note = "25-34 year-olds, % — highlight country vs OECD and EU averages",
+      panel("ch_ov_trend", "Young people outside employment, education or training", kicker = "Transition to work",
+            note = "18–24 year-olds, % — highlight country vs OECD and EU averages",
             source = SRC, height = 340)
     )
   }
 
   server <- function(input, output, session, rv) {
+
+    observe({
+      session$sendCustomMessage("overviewHighlight", list(
+        country = area_label(rv$country), compare = if (is.null(rv$country2)) "" else area_label(rv$country2),
+        averages = unname(vapply(AVG_CODES, area_label, character(1))),
+        highlightColor = HL_COLOR, compareColor = CMP_COLOR, averageColor = AVG_COLOR,
+        barColor = BAR_COLOR, axisColor = AXIS_COLOR))
+    })
 
     # Featured bar: tertiary attainment, latest per country.
     tert_rows <- reactive({
@@ -56,15 +64,17 @@ local({
     })
 
     output$ch_ov_tert <- renderChart({
-      lat <- latest_by_area(tert_rows())
+      lat <- latest_by_area(fetch_data("attainment",
+        list(SEX = "_T", AGE = "Y25T34", ATTAINMENT_LEV = "ISCED11A_5T8"), start = "2015"))
       items <- data.frame(code = lat$code, value = lat$value, year = lat$year,
                           stringsAsFactors = FALSE)
-      barH(items, list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
+      barH(items, list(unit = "%", max = 100), country = isolate(rv$country), country2 = isolate(rv$country2)) |>
+        htmlwidgets::onRender("function(el){if(window.eagApplyOverviewHighlight)window.eagApplyOverviewHighlight(el);}")
     })
 
     output$st_tert <- renderStat({
       lat <- latest_by_area(tert_rows())
-      v <- lba_value(lat, rv$country); if (is.na(v)) "—" else paste0(fmt(v, 1), " %")
+      v <- lba_value(lat, rv$country); if (is.na(v)) "—" else paste0(fmt(v, 1), " % (", lba_year(lat, rv$country), ")")
     })
 
     # Featured bar: spending per student.
@@ -76,23 +86,26 @@ local({
     })
 
     output$ch_ov_exp <- renderChart({
-      lat <- latest_by_area(exp_rows())
+      lat <- latest_by_area(fetch_data("exp_per_student",
+        list(EDUCATION_LEV = "ISCED11_1T8", EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU",
+          EXPENDITURE_TYPE = "DIR_EXP", PRICE_BASE = "V", UNIT_MEASURE = "USD_PPP_ST"), start = "2015"))
       items <- data.frame(code = lat$code, value = lat$value, year = lat$year,
                           stringsAsFactors = FALSE)
-      barH(items, list(unit = "USD", decimals = 0), country = rv$country, country2 = rv$country2)
+      barH(items, list(unit = "USD", decimals = 0), country = isolate(rv$country), country2 = isolate(rv$country2)) |>
+        htmlwidgets::onRender("function(el){if(window.eagApplyOverviewHighlight)window.eagApplyOverviewHighlight(el);}")
     })
 
     output$st_exp <- renderStat({
       lat <- latest_by_area(exp_rows())
-      v <- lba_value(lat, rv$country); if (is.na(v)) "—" else fmt(v, 0)
+      v <- lba_value(lat, rv$country); if (is.na(v)) "—" else paste0(fmt(v, 0), " (", lba_year(lat, rv$country), ")")
     })
 
     # Trend line: highlight vs compare vs OECD/EU.
     output$ch_ov_trend <- renderChart({
       co <- rv$country; cc <- rv$country2
-      rows <- fetch_data("attainment",
-        list(SEX = "_T", AGE = "Y25T34", ATTAINMENT_LEV = "ISCED11A_5T8"),
-        start = "2000")
+      rows <- fetch_data("neet",
+        list(SEX = "_T", AGE = "Y18T24", ATTAINMENT_LEV = "_T",
+             EDU_STATUS = "NED", LABOUR_FORCE_STATUS = "NE"), start = "2000")
       mine <- by_year(rows, co); oecd <- by_year(rows, "OECD"); eu <- by_year(rows, "EU25")
       cmp  <- if (!is.null(cc) && cc != co) by_year(rows, cc) else NULL
       years <- sort(unique(c(mine$years, oecd$years, eu$years, if (!is.null(cmp)) cmp$years)))
@@ -112,21 +125,23 @@ local({
       rows <- fetch_data("neet",
         list(SEX = "_T", AGE = "Y18T24", ATTAINMENT_LEV = "_T",
              EDU_STATUS = "NED", LABOUR_FORCE_STATUS = "NE"), start = "2015")
-      v <- lba_value(latest_by_area(rows), rv$country); if (is.na(v)) "—" else paste0(fmt(v, 1), " %")
+      lat <- latest_by_area(rows)
+      v <- lba_value(lat, rv$country); if (is.na(v)) "—" else paste0(fmt(v, 1), " % (", lba_year(lat, rv$country), ")")
     })
 
     output$st_sal <- renderStat({
       rows <- fetch_data("sal_actual",
         list(UNIT_MEASURE = "USD_PPP",
              EDUCATION_LEV = "ISCED11_24", AGE = "Y25T64", SEX = "_T"), start = "2015")
-      v <- lba_value(latest_by_area(rows), rv$country); if (is.na(v)) "—" else fmt(v, 0)
+      lat <- latest_by_area(rows)
+      v <- lba_value(lat, rv$country); if (is.na(v)) "—" else paste0(fmt(v, 0), " (", lba_year(lat, rv$country), ")")
     })
   }
 
   PAGES[["overview"]] <<- list(
     title = "Education at a Glance",
     subtitle = paste("Interactive companion to the OECD’s annual compendium of education statistics.",
-      "All figures come from the dashboard's daily OECD Data Explorer snapshot. Pick a highlight country above;",
+      "This dashboard presents a selection of EAG data. More indicators are available in Education at a Glance and the OECD Data Explorer. Pick a highlight country above;",
       "browse indicators by chapter in the sidebar."),
     ui = ui, server = server
   )

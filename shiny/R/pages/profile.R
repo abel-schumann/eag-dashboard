@@ -1,5 +1,5 @@
-# Country Profile — an automated "country note": headline indicators with rank,
-# OECD comparison, sparklines, generated narrative, and closest-system matches.
+# Country Profile — an automated "country profile": headline indicators with rank,
+# OECD comparison, sparklines and generated narrative.
 # Port of js/pages/profile.js. Unlike the chart pages, this page renders plain
 # HTML/SVG (via renderPanelUI), not echarts4r — there is no chart output here.
 
@@ -265,7 +265,8 @@ local({
       sprintf(
         '<li onclick="eagGoPage(\'%s\')"><strong>%s</strong> — %s, %s%s %s of %s%s <span class="pf-golink">%s →</span></li>',
         ind$page, ind$label, ind$sentence(v_txt, c_lab), strength, dir_word,
-        ref_lab, fmt(ref, ind$dec), if (ind$unit == "%") " %" else "", ind$page)
+        ref_lab, fmt(ref, ind$dec), paste0(if (ind$unit == "%") " %" else "",
+          if (!is.na(a$oecd) && !is.na(a$oecd_year)) paste0(" (", a$oecd_year, ")") else ""), ind$page)
     }, character(1))
     # Keep list semantics while making the whole finding a native keyboard-operable link.
     lis <- gsub(
@@ -276,48 +277,10 @@ local({
     paste0('<ul class="pf-standout">', paste(lis, collapse = ""), '</ul>')
   }
 
-  # Nearest neighbours on the standardized indicator profile: codes of the 3 closest
-  # systems (character(0) when too little overlapping data). Shared by the peers panel,
-  # the brief's executive summary, and similar_html.
-  closest_peers <- function(results, co) {
-    others <- character(0)
-    for (r in results) others <- union(others, names(r$a$zByCountry))
-    others <- setdiff(others, co)
-    dists <- list()
-    for (c in others) {
-      sum_sq <- 0; n <- 0
-      for (r in results) {
-        z_mine  <- r$a$zByCountry[[co]]
-        z_other <- r$a$zByCountry[[c]]
-        if (!is.null(z_mine) && !is.null(z_other) && !is.na(z_mine) && !is.na(z_other)) {
-          sum_sq <- sum_sq + (z_mine - z_other)^2
-          n <- n + 1
-        }
-      }
-      if (n >= 7) dists[[length(dists) + 1]] <- list(c = c, d = sqrt(sum_sq / n))
-    }
-    if (length(dists) < 3) return(character(0))
-    top <- dists[order(vapply(dists, function(x) x$d, numeric(1)))][1:3]
-    vapply(top, function(t) t$c, character(1))
-  }
-
-  similar_html <- function(results, co) {
-    peers <- closest_peers(results, co)
-    if (!length(peers)) return('<p class="pf-none">Not enough overlapping data.</p>')
-    names_html <- vapply(peers, function(c) paste0("<strong>", area_label(c), "</strong>"), character(1))
-    joined <- if (length(names_html) > 1) {
-      paste0(paste(names_html[-length(names_html)], collapse = ", "), " and ", names_html[length(names_html)])
-    } else names_html[1]
-    sprintf(
-      '<p class="pf-similar">Across these headline indicators, the education systems most similar to <strong>%s</strong> are %s.</p>',
-      area_label(co), joined)
-  }
-
   # ── brief building blocks ──
 
   # Executive summary: controlled-template prose (no free generation) synthesizing
-  # quartile counts, the strongest above/below-OECD standouts, the compare scorecard,
-  # and the nearest-neighbour systems.
+  # quartile counts, the strongest above/below-OECD standouts and compare scorecard.
   exec_summary_html <- function(res, co, cc) {
     c_lab <- area_label(co)
     ranked <- Filter(function(r) !is.na(r$a$rank) && r$a$n >= 15, res)
@@ -358,13 +321,6 @@ local({
       }
     }
 
-    peers <- closest_peers(res, co)
-    if (length(peers)) {
-      pn <- vapply(peers, area_label, character(1))
-      sentences <- c(sentences, sprintf(
-        "Overall, the education systems most similar to %s on this profile are %s, %s and %s.",
-        c_lab, pn[1], pn[2], pn[3]))
-    }
     paste0('<p class="b-exec">', paste(sentences, collapse = " "), "</p>")
   }
 
@@ -405,7 +361,7 @@ local({
 
   # Self-contained HTML country brief (system fonts, no external dependencies):
   # header + executive summary + report card + indicator cards + narrative
-  # + peers, styled with an inlined subset of the app's .pf-* CSS. Card onclick
+  # styled with an inlined subset of the app's .pf-* CSS. Card onclick
   # handlers are stripped — the brief is a document, not an app.
   brief_html <- function(res, co, cc) {
     cards <- paste0(vapply(res, function(r) card(r$ind, r$a, co, cc), character(1)), collapse = "")
@@ -419,7 +375,6 @@ local({
       if (nzchar(rcard)) paste0('<h2>Report card — position within the reporting-country range</h2>', rcard),
       '<h2>Headline indicators</h2><div class="pf-grid">', cards, '</div>',
       '<div class="b-final"><h2>What stands out</h2>', standout_html(res, co),
-      '<h2>Closest education systems</h2>', similar_html(res, co),
       '<footer>Generated ', format(Sys.Date(), "%d %B %Y"),
       ' · Data: OECD Data Explorer (SDMX API, agency OECD.EDU.IMEP) · Unofficial companion to the annual <em>Education at a Glance</em>.</footer>')
     body <- paste0(body, "</div>")
@@ -443,7 +398,7 @@ local({
         .pf-year{font-size:11px;color:#8493A0}
         .pf-comparow{display:flex;gap:10px;font-size:12px;min-height:16px} .pf-oecd{color:#6D6E71}
         .pf-bottomrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
-        .pf-rank{font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px;white-space:nowrap}
+        .pf-rank{font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px;white-space:nowrap;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
         .pf-rank-top{background:#E3F2EC;color:#00694A}.pf-rank-mid{background:#EEF1F4;color:#45525E}.pf-rank-bottom{background:#FBEAE5;color:#B7472A}
         .pf-nospark{color:#C6CDD4;font-size:12px} .pf-unitnote{font-size:10.5px;color:#8493A0}
         .pf-duel{display:flex;flex-direction:column;gap:2px}
@@ -502,15 +457,7 @@ local({
               h3(class = "panel-title", "What stands out"),
               div(class = "panel-note", "Distinctive results relative to reporting countries, compared with the published OECD average where available.")
             )),
-          div(class = "panel-body", uiOutput("pf_standout"))),
-        div(class = "panel",
-          div(class = "panel-head",
-            div(
-              div(class = "panel-kicker", "Peers"),
-              h3(class = "panel-title", "Closest education systems"),
-              div(class = "panel-note", "Nearest neighbours on the standardized headline-indicator profile.")
-            )),
-          div(class = "panel-body", uiOutput("pf_similar")))
+          div(class = "panel-body", uiOutput("pf_standout")))
       )
     )
   }
@@ -541,17 +488,15 @@ local({
       paste0(area_label(co), if (!is.null(cc)) paste0(" — compared with ", area_label(cc)) else "")
     })
 
-    # Compare banner: an active status when comparing, otherwise a visible prompt so
-    # the "Compare with" control (top bar) is easy to discover from this page.
+    # Show status only while a comparison is active.
     output$pf_head <- renderPanelUI({
       cc <- rv$country2
+      if (is.null(cc)) return(NULL)
       cls <- paste0("pf-head pf-compare-banner", if (!is.null(cc)) " is-on" else "")
       inner <- if (!is.null(cc)) {
         sprintf(
           '<span class="pf-cmp-dot"></span>Comparing <strong>%s</strong> with <strong>%s</strong> — every card shows both. <button class="pf-cmp-clear" onclick="eagClearCompare()">Clear</button>',
           area_label(rv$country), area_label(cc))
-      } else {
-        '<span class="pf-cmp-dot"></span>Add a second country with <strong>“Compare with”</strong> in the bar above to see the two side by side on every indicator.'
       }
       div(class = cls, HTML(inner))
     })
@@ -569,12 +514,6 @@ local({
       res <- results()
       if (!length(res)) return(HTML('<p class="pf-none">Not enough data to compute.</p>'))
       HTML(standout_html(res, rv$country))
-    })
-
-    output$pf_similar <- renderPanelUI({
-      res <- results()
-      if (!length(res)) return(HTML('<p class="pf-none">Not enough overlapping data.</p>'))
-      HTML(similar_html(res, rv$country))
     })
 
     # Country brief download: production always returns PDF. The HTML path is available
@@ -603,6 +542,7 @@ local({
                if (!is.null(rv$country2)) paste0("-vs-", tolower(rv$country2)),
                 if (isTRUE(getOption("eag.brief_html"))) ".html" else ".pdf")
       },
+      contentType = if (isTRUE(getOption("eag.brief_html"))) "text/html" else "application/pdf",
       content = function(file) {
         res <- results()
         html <- brief_html(res, rv$country, rv$country2)
@@ -611,7 +551,7 @@ local({
           stop("PDF export is temporarily unavailable because Chromium is not installed on the server")
         cache_dir <- file.path(tempdir(), "eag-country-brief-cache")
         dir.create(cache_dir, showWarnings = FALSE, recursive = TRUE)
-        cache_key <- substr(rlang::hash(list(rv$country, rv$country2, res)), 1, 24)
+        cache_key <- substr(rlang::hash(list(rv$country, rv$country2, res, html)), 1, 24)
         cache_file <- file.path(cache_dir, paste0(cache_key, ".pdf"))
         cache_valid <- file.exists(cache_file) && file.info(cache_file)$size > 30000 &&
           isTRUE(tryCatch(identical(rawToChar(readBin(cache_file, "raw", 4)), "%PDF"),
@@ -627,7 +567,7 @@ local({
         # Register the load listener BEFORE navigating: local file:// pages load faster
         # than a navigate-then-listen sequence, and the missed event then times out.
         p <- b$Page$loadEventFired(wait_ = FALSE)
-        b$Page$navigate(paste0("file:///", gsub("\\\\", "/", tmp)), wait_ = FALSE)
+        b$Page$navigate(paste0("file:///", utils::URLencode(normalizePath(tmp, winslash = "/"), reserved = FALSE)), wait_ = FALSE)
         b$wait_for(p)
         Sys.sleep(0.5)                      # allow SVG/layout painting to settle
         pdf <- b$Page$printToPDF(printBackground = TRUE,
@@ -641,11 +581,12 @@ local({
         })
       }
     )
+    outputOptions(output, "pf_brief", suspendWhenHidden = FALSE)
   }
 
   PAGES[["profile"]] <<- list(
     title = "Country Profile",
-    subtitle = paste("An automated country note: where the highlight country stands on the headline",
+    subtitle = paste("An automated country profile: where the highlight country stands on the headline",
       "indicators of Education at a Glance — values, OECD comparison, rank and trend —",
       "with the most striking findings summarised in plain language."),
     ui = ui, server = server,

@@ -118,7 +118,9 @@ chk("source filters include singleton pins", grepl("UNIT_MEASURE", filters_html)
 chk("profile declares a complete snapshot fetch contract", is.function(PAGES$profile$snapshot_fetch))
 fields <- latest_area_rows(data.frame(REF_AREA = c("LUX", "LUX", "DEU"), TIME_PERIOD = c("2021", "2024", "2023"), OBS_VALUE = 1))
 chk("category comparisons do not backfill older fields", identical(fields$TIME_PERIOD, c("2024", "2023")))
-chk("B4 label matches level/country data", grepl("by education level or country", as.character(PAGES$B4$ui())))
+chk("B4 explains shared field/level country comparisons",
+    grepl("Choose a field and education level", as.character(PAGES$B4$ui())) &&
+    grepl("Both charts compare all reporting countries", as.character(PAGES$B4$ui())))
 chk("D6 starting age is scoped to selected level", grepl("starting age of the selected education level", as.character(PAGES$D6$ui())))
 
 cat("== compulsory curriculum ==\n")
