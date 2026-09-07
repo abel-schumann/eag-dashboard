@@ -84,8 +84,24 @@ snapshot serves every highlight/compare selection.
 ## Regenerating the catalog
 
 ```bash
-python tools/catalog_to_json.py
+python tools/update_catalog.py --refresh
+python tools/update_catalog.py --check
 ```
+
+The weekly worker resolves the latest versions from OECD's Data Explorer service and
+regenerates complete dimensions, code constraints and labels. It builds and refreshes
+a separate `data/snapshot/generation-*/` directory, then atomically publishes `active.json`.
+The app picks up that generation on its next data request, without a redeploy. Failed
+metadata or data checks retain the previous active generation. Python 3 is included in
+the container and is required for the worker. Older generations are retained for rollback;
+monitor volume usage and archive obsolete generations during routine maintenance.
+
+## Published observations
+
+Every displayed indicator is selected from OECD observations. OECD-published percentages,
+ratios, indices and aggregates are retained as published. The dashboard does not construct
+new sums, ratios, complements, ranks, scores or cross-country means. Formatting, sorting,
+filtering, year selection and chart coordinates do not change observation values.
 
 ## Verifying
 
@@ -123,7 +139,7 @@ Rscript tools/load_test.R report run1 run1.html
 Run this outside the production host where possible. Test PDF downloads separately,
 because headless Chromium work can consume the single open-source Shiny worker.
 
-## Required deployment hook from the main application branch
+## Deployment health
 
 The deployment files assume the main branch exposes `GET /healthz/health.json` and that
 production sets `EAG_SNAPSHOT_READ_ONLY=true` for the web process.

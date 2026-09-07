@@ -26,13 +26,13 @@ local({
         note = "% of general government expenditure, primary to tertiary",
         source = paste0(SRC, " — gov_exp_share"), height = 1000),
       div(class = "panel-grid",
-        panel("ch_c1_staff", "Staff compensation as share of current expenditure",
+        panel("ch_c1_staff", "Annual expenditure on staff compensation",
           kicker = "Staff Costs",
-          note = "% of total current expenditure, all educational institutions",
-          source = paste0(SRC, " — exp_staff / exp_cur_cap"), height = 1000),
-        panel("ch_c1_curcap", "Current and capital expenditure breakdown",
+          note = "USD PPP at current prices, primary to tertiary, all educational institutions",
+          source = paste0(SRC, " — exp_staff"), height = 1000),
+        panel("ch_c1_curcap", "Annual current and capital expenditure",
           kicker = "Current vs Capital",
-          note = "% of total expenditure, all educational institutions",
+          note = "USD PPP at current prices, primary to tertiary, all educational institutions",
           source = paste0(SRC, " — exp_cur_cap"), height = 1000)
       )
     )
@@ -86,42 +86,28 @@ local({
       barH(items, list(unit = "%", decimals = 2), country = rv$country, country2 = rv$country2)
     })
 
-    # Staff compensation as % of total current expenditure (derived from USD_PPP amounts).
-    # exp_staff: EXP_SOURCE pinned _T; pin EXP_DESTINATION, EXPENDITURE_TYPE, PRICE_BASE, UNIT_MEASURE
-    # exp_cur_cap: EXP_SOURCE pinned _T; pin EXP_DESTINATION, EXPENDITURE_TYPE, PRICE_BASE, UNIT_MEASURE
+    # Published monetary amounts; the dashboard does not compute expense shares.
     output$ch_c1_staff <- renderChart({
-      base <- list(EDUCATION_LEV = "ISCED11_1T8", EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU",
-                  PRICE_BASE = "V", UNIT_MEASURE = "USD_PPP")
-      r_comp <- fetch_data("exp_staff",   c(base, list(EXPENDITURE_TYPE = "CUR_COMP")), start = "2015")
-      r_cur  <- fetch_data("exp_cur_cap", c(base, list(EXPENDITURE_TYPE = "CUR")),      start = "2015")
-      m_comp <- latest_by_area(r_comp); m_cur <- latest_by_area(r_cur)
-      items <- same_year_ratio(m_comp, m_cur, m_comp$code, multiplier = 100)
-      items <- items[!is.na(items$value), , drop = FALSE]
-      barH(items, list(unit = "%", decimals = 1, max = 100), country = rv$country, country2 = rv$country2)
+      rows <- fetch_data("exp_staff", list(EDUCATION_LEV = "ISCED11_1T8",
+        EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU", EXPENDITURE_TYPE = "CUR_COMP",
+        PRICE_BASE = "V", UNIT_MEASURE = "USD_PPP"), start = "2015")
+      barH(latest_by_area(rows), list(unit = "USD PPP", decimals = 0),
+        country = rv$country, country2 = rv$country2)
     })
 
-    # Current vs capital as a 100%-stacked split from USD_PPP amounts.
     output$ch_c1_curcap <- renderChart({
       base <- list(EDUCATION_LEV = "ISCED11_1T8", EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU",
                   PRICE_BASE = "V", UNIT_MEASURE = "USD_PPP")
       r_cur <- fetch_data("exp_cur_cap", c(base, list(EXPENDITURE_TYPE = "CUR")), start = "2015")
       r_cap <- fetch_data("exp_cur_cap", c(base, list(EXPENDITURE_TYPE = "CAP")), start = "2015")
       m_cur <- latest_by_area(r_cur); m_cap <- latest_by_area(r_cap)
-      split <- same_year_split(m_cur, m_cap)
-      split <- split[!is.na(split$first_value) & !is.na(split$second_value), , drop = FALSE]
-      if (!nrow(split)) stop("No same-year current and capital expenditure data available.")
-      sorted <- sort_items(data.frame(code = split$code, value = split$first_value,
-                                      year = split$year, stringsAsFactors = FALSE))
-      labels <- vapply(sorted$code, area_label, character(1))
-      row_for <- match(sorted$code, split$code)
-      stackedH(labels, list(
-        list(label = "Current expenditure",
-             data = split$first_value[row_for], color = PALETTE[1],
-             years = split$year[row_for]),
-        list(label = "Capital expenditure",
-             data = split$second_value[row_for], color = PALETTE[3],
-             years = split$year[row_for])
-      ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
+      codes <- sort_items(m_cur)$code
+      groupedH(vapply(codes, area_label, character(1)), list(
+        list(label = "Current expenditure", data = lba_pick(m_cur, codes),
+             color = PALETTE[1], years = lba_years(m_cur, codes)),
+        list(label = "Capital expenditure", data = lba_pick(m_cap, codes),
+             color = PALETTE[3], years = lba_years(m_cap, codes))
+      ), list(unit = "USD PPP", decimals = 0), country = rv$country, country2 = rv$country2)
     })
   }
 
@@ -181,7 +167,7 @@ local({
     # fund_source: pin EXP_DESTINATION, UNIT_MEASURE, PRICE_BASE, Q_SHEET (2 codes: _Z/SOURCE)
     output$ch_c2_fund <- renderChart({
       base <- list(EDUCATION_LEV = "ISCED11_0", EXP_DESTINATION = "INST_EDU",
-                  UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z", Q_SHEET = "_Z")
+                  UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z", Q_SHEET = "SOURCE")
       r_gov <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S13")),         start = "2015")
       r_pri <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S1D_NON_EDU")), start = "2015")
       r_int <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S2")),          start = "2015")
@@ -262,7 +248,7 @@ local({
     # Use ISCED11_1T4 (primary to post-secondary non-tertiary) for broadest coverage.
     output$ch_c3_fund <- renderChart({
       base <- list(EDUCATION_LEV = "ISCED11_1T4", EXP_DESTINATION = "INST_EDU",
-                  UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z", Q_SHEET = "_Z")
+                  UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z", Q_SHEET = "SOURCE")
       r_gov <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S13")),         start = "2015")
       r_pri <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S1D_NON_EDU")), start = "2015")
       r_int <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S2")),          start = "2015")
@@ -340,7 +326,7 @@ local({
     # ISCED11_3_4 = upper secondary and post-secondary non-tertiary (all programmes).
     output$ch_c4_fund <- renderChart({
       base <- list(EDUCATION_LEV = "ISCED11_3_4", EXP_DESTINATION = "INST_EDU",
-                  UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z", Q_SHEET = "_Z")
+                  UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z", Q_SHEET = "SOURCE")
       r_gov <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S13")),         start = "2015")
       r_pri <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S1D_NON_EDU")), start = "2015")
       r_int <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S2")),          start = "2015")
@@ -416,7 +402,7 @@ local({
 
     output$ch_c5_fund <- renderChart({
       base <- list(EDUCATION_LEV = "ISCED11_5T8", EXP_DESTINATION = "INST_EDU",
-                  UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z", Q_SHEET = "_Z")
+                  UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z", Q_SHEET = "SOURCE")
       r_gov <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S13")),         start = "2015")
       r_pri <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S1D_NON_EDU")), start = "2015")
       r_int <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S2")),          start = "2015")

@@ -40,8 +40,17 @@ jobs:
         run: Rscript tools/test_value.R
       - name: Tooltip-year propagation
         run: Rscript tools/test_tooltip_years.R
-      - name: Derived-data contracts
+      - name: Published-data contracts
         run: Rscript tools/test_data_contracts.R
+      - name: Catalog and generation contracts
+        run: |
+          python tools/test_update_catalog.py
+          Rscript tools/test_catalog_runtime.R
+          Rscript tools/test_snapshot_publication.R
+      - name: Every toggle preserves published values
+        run: Rscript tools/test_published_values.R
+      - name: Static query audit
+        run: python tools/audit_r_pages.py
       - name: Accessibility shell checks
         run: Rscript tools/test_accessibility.R
 

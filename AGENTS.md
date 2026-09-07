@@ -2,13 +2,25 @@
 
 This file provides guidance to Codex (Codex.ai/code) when working with code in this repository.
 
+## Commit and data policy
+
+- Commit each completed, clearly defined task separately after its relevant checks.
+  Keep commits small; do not accumulate unrelated changes into a final catch-all commit.
+- Dashboard indicators, profile values, and exports must use OECD-published observations
+  unchanged. Do not calculate ratios, sums, complements, rankings, scores, or substitute
+  cross-country means. Replace unsupported measures with a relevant published indicator
+  and update its title, unit, denominator and source together.
+- Refresh Shiny metadata with `python shiny/tools/update_catalog.py`. The production
+  worker checks current metadata weekly and publishes a complete catalog/snapshot generation.
+  Keep version-specific keys; never combine an old dimension order with a new version.
+
 ## What this is
 
 A dashboard for the OECD's *Education at a Glance* (EAG) in two editions:
 
 - **`shiny/` — the R Shiny edition. THIS IS THE PRIMARY EDITION: all new development
   happens here.** Offline-first (data snapshot under `shiny/data/snapshot/`, refreshed
-  daily by the app; see `shiny/README.md`), echarts4r charts, same page map and design
+  weekly by a separate worker; see `shiny/README.md`), echarts4r charts, same page map and design
   system as the JS app. Read `shiny/README.md` + `shiny/PORTING_GUIDE.md` first.
   R 4.6.1 lives at `C:\Program Files\R\R-4.6.1\bin` (packages in the user library
   `%LOCALAPPDATA%\R\win-library\4.6`); multi-line inline `Rscript -e` segfaults on this
@@ -106,11 +118,10 @@ Read `docs/PLAN.md` first — it is the authoritative architecture and page map.
 - A code can be in a codelist yet ABSENT from a flow's content constraints — the key
   builders then drop it and the dim becomes a wildcard (e.g. `enrol_counts` has no
   ISCED11_5T8 aggregate: pinning it mixes sub-level rows). The R build_key now warns.
-- Flow semantics ≠ flow name: `vet_dist` is a distribution of VET students ACROSS
-  levels, `mobile_dest` is the origin's share of each HOST's international students,
-  `first_time_tert` is a distribution of entrants across levels (sums to 100). True
-  within-level VET share and outbound destination splits must be DERIVED from
-  `enrol_counts` (see shiny/R/pages/chapterB.R).
+- Flow semantics ≠ flow name: `vet_dist` distributes vocational students across
+  levels; `mobile_origin` reports an origin's share of each host's mobile students.
+  Present these published measures with their correct denominators. Never derive
+  within-level VET shares or outbound destination splits from counts.
 - Codes differ per dataflow (attainment uses `ISCED11A_*`, finance `ISCED11_*`). Never
   assume a code exists — check `FLOWS[key].codes` or run `python tools/digest.py <flowkey>`
   for a readable dump of a flow's dims/codes.
