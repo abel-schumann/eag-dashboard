@@ -3,7 +3,8 @@
 script_arg <- grep("--file=", commandArgs(FALSE), value = TRUE)[1]
 APP_DIR <- normalizePath(file.path(dirname(sub("--file=", "", script_arg)), ".."), winslash = "/")
 suppressPackageStartupMessages({library(jsonlite); library(httr2); library(rlang)})
-CATALOG <- fromJSON(file.path(APP_DIR, "data", "catalog.json"), simplifyVector = FALSE)
+source(file.path(APP_DIR, "R", "catalog_runtime.R"))
+CATALOG <- load_active_catalog()
 SDMX_BASE <- CATALOG$SDMX_BASE; AGENCY <- CATALOG$AGENCY
 AREA_NAMES <- CATALOG$AREA_NAMES; FLOWS <- CATALOG$FLOWS
 source(file.path(APP_DIR, "R", "sdmx.R"))

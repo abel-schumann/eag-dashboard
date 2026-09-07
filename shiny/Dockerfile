@@ -12,7 +12,7 @@ FROM rocker/shiny:4.6.1
 
 # System libraries for httr2/curl TLS + Chromium for the PDF country briefs.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      libcurl4-openssl-dev libssl-dev libuv1-dev chromium curl && \
+      libcurl4-openssl-dev libssl-dev libuv1-dev chromium curl python3 && \
     rm -rf /var/lib/apt/lists/*
 ENV CHROMOTE_CHROME=/usr/bin/chromium
 
