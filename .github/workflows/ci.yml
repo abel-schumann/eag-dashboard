@@ -53,6 +53,8 @@ jobs:
         run: python tools/audit_r_pages.py
       - name: Accessibility shell checks
         run: Rscript tools/test_accessibility.R
+      - name: Optional highlight country
+        run: Rscript tools/test_country_selection.R
 
   # Deterministic browser checks. The application fixture hook supplies rows inside
   # the test process; this job never calls the OECD API or writes the snapshot.

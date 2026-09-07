@@ -321,6 +321,7 @@ local({
     # rather than failing the whole profile (mirrors the JS Promise.allSettled).
     results <- reactive({
       co <- rv$country; cc <- rv$country2
+      if (!is_country(co)) return(list())
       out <- list()
       for (ind in INDICATORS) {
         rows <- tryCatch(
@@ -337,13 +338,14 @@ local({
 
     output$pf_title <- renderText({
       co <- rv$country; cc <- rv$country2
+      if (!is_country(co)) return("Select a highlight country")
       paste0(area_label(co), if (!is.null(cc)) paste0(" — compared with ", area_label(cc)) else "")
     })
 
     # Show status only while a comparison is active.
     output$pf_head <- renderPanelUI({
       cc <- rv$country2
-      if (is.null(cc)) return(NULL)
+      if (!is_country(rv$country) || is.null(cc)) return(NULL)
       cls <- paste0("pf-head pf-compare-banner", if (!is.null(cc)) " is-on" else "")
       inner <- if (!is.null(cc)) {
         sprintf(
@@ -354,6 +356,8 @@ local({
     })
 
     output$pf_grid <- renderPanelUI({
+      if (!is_country(rv$country))
+        return(div(class = "pf-none", "Select a highlight country to view its profile."))
       res <- results()
       if (!length(res))
         return(div(class = "pf-none", "No data received — the OECD API may be rate-limiting; retry in a minute."))
@@ -363,6 +367,7 @@ local({
     })
 
     output$pf_standout <- renderPanelUI({
+      if (!is_country(rv$country)) return(NULL)
       res <- results()
       if (!length(res)) return(HTML('<p class="pf-none">No published observations available.</p>'))
       HTML(standout_html(res, rv$country))
@@ -396,6 +401,7 @@ local({
       },
       contentType = if (isTRUE(getOption("eag.brief_html"))) "text/html" else "application/pdf",
       content = function(file) {
+        req(is_country(rv$country))
         res <- results()
         html <- brief_html(res, rv$country, rv$country2)
         if (isTRUE(getOption("eag.brief_html"))) return(write_utf8(html, file))
