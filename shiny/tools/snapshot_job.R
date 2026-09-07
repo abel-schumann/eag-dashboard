@@ -30,8 +30,15 @@ run_job <- function() {
   min_entries <- suppressWarnings(as.integer(Sys.getenv("EAG_SNAPSHOT_MIN_ENTRIES", "250")))
   if (is.na(min_entries)) min_entries <- 250L
   cold <- is.null(manifest) || !identical(as.character(manifest$end_period), default_end_period()) ||
+    !isTRUE(current$contract_current) ||
     current$entries < min_entries ||
     current$readable < current$entries
+  # Restarting a worker must not trigger an extra refresh within the weekly cycle.
+  if (!cold && !is.null(current$success_age_hours) &&
+      is.finite(current$success_age_hours) && current$success_age_hours < 7 * 24) {
+    message("The complete snapshot is less than one week old; refresh is not due")
+    return(0L)
+  }
   script <- file.path(APP_DIR, "tools", if (cold) "build_snapshot.R" else "refresh_snapshot.R")
   log <- file.path(SNAP_DIR, "worker.log")
   state <- if (cold) "building" else "refreshing"

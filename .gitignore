@@ -4,12 +4,15 @@
 # Local Claude Code settings
 .claude/
 
-# Audit tool transient outputs
-tools/.live_cache.json
-tools/live_audit_result.txt
-tools/chat_catalog_build.log
-tools/all_agencies_flows.xml
-tools/__pycache__/
+# Audit tool transient outputs (archived JS edition)
+archive/js-edition/tools/.live_cache.json
+archive/js-edition/tools/live_audit_result.txt
+archive/js-edition/tools/chat_catalog_build.log
+archive/js-edition/tools/all_agencies_flows.xml
+archive/js-edition/tools/__pycache__/
+
+# Local Shiny run log
+.shiny_run.log
 
 # OS / editor cruft
 Thumbs.db

@@ -35,11 +35,12 @@ testServer(wrapPf, {
   if (is.character(f) && file.exists(f)) {
     html <- paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
     chk("has executive summary", grepl("Executive summary", html))
-    chk("summary has quartile sentence", grepl("top quarter of OECD countries", html))
+    chk("UTF-8 export retains text after Unicode punctuation", grepl("Country Brief</div><h1>", html, fixed = TRUE) && validUTF8(html))
+    chk("summary has quartile sentence", grepl("top quarter of reporting countries", html))
     chk("has report card with SVG strips", grepl("Report card", html) && grepl("rc-svg", html))
     chk("report card has country + compare dots", grepl("#E87722", html) && grepl("#00877A", html))
     chk("has compare scorecard sentence", grepl("Compared directly with France", html))
-    chk("has peers sentence", grepl("most similar to Germany", html))
+    chk("removed peers from brief", !grepl("most similar|Closest education systems", html))
     chk("no onclick handlers left", !grepl("onclick", html))
   }
 })

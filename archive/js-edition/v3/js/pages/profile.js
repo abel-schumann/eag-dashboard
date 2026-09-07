@@ -99,7 +99,8 @@ const INDICATORS = [
   },
 ];
 
-const isCountry = c => /^[A-Z]{3}$/.test(c) && !AVG_CODES.includes(c);
+const SUBNAT_CODES = ['UKB', 'UKM', 'BEFL', 'BEFR', 'BFL', 'BFR'];
+const isCountry = c => /^[A-Z]{3}$/.test(c) && !AVG_CODES.includes(c) && !SUBNAT_CODES.includes(c);
 const nf = (v, dec) => v == null ? '—'
   : Number(v).toLocaleString('en', { minimumFractionDigits: dec, maximumFractionDigits: dec });
 
@@ -215,13 +216,15 @@ function standoutHtml(results) {
   if (!items.length) return '<p class="pf-none">Not enough data to compute.</p>';
   const c = areaLabel(state.country);
   return '<ul class="pf-standout">' + items.map(({ ind, a }) => {
-    const above = a.v > a.mean;
+    const ref    = a.oecd != null ? a.oecd : a.mean;
+    const refLab = a.oecd != null ? 'the OECD average' : 'the cross-country average';
+    const above  = a.v > ref;
     const strength = Math.abs(a.z) > 1.6 ? 'far ' : Math.abs(a.z) > 0.9 ? 'well ' : 'somewhat ';
     const dirWord = above ? 'above' : 'below';
     const vTxt = ind.unit === 'USD' ? nf(a.v, ind.dec) + ' USD' : nf(a.v, ind.dec) + (ind.unit ? ' ' + ind.unit : '');
     return `<li onclick="_goPage('${ind.page}')">
       <strong>${ind.label}</strong> — ${ind.sentence(vTxt, c)},
-      ${strength}${dirWord} the OECD average of ${nf(a.mean, ind.dec)}${ind.unit === '%' ? ' %' : ''}
+      ${strength}${dirWord} ${refLab} of ${nf(ref, ind.dec)}${ind.unit === '%' ? ' %' : ''}
       <span class="pf-golink">${ind.page} →</span></li>`;
   }).join('') + '</ul>';
 }

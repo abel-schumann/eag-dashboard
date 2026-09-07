@@ -8,7 +8,7 @@ local({
       div(class = "panel-grid",
         panel("ch_c1_usd", "Annual expenditure per student (primary to tertiary)",
           kicker = "Spending per Student",
-          note = "USD PPP, all educational institutions, all sources",
+          note = "USD PPP per full-time-equivalent student, all educational institutions, all sources (includes tertiary research expenditure)",
           source = paste0(SRC, " — exp_per_student"), height = 1000),
         panel("ch_c1_gdp", "Expenditure on education as % of GDP",
           kicker = "Expenditure vs GDP",
@@ -83,7 +83,7 @@ local({
       rows <- fetch_data("gov_exp_share", list(EDUCATION_LEV = "ISCED11_1T8"), start = "2015")
       lat <- latest_by_area(rows)
       items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "%", decimals = 2, max = 15), country = rv$country, country2 = rv$country2)
+      barH(items, list(unit = "%", decimals = 2), country = rv$country, country2 = rv$country2)
     })
 
     # Staff compensation as % of total current expenditure (derived from USD_PPP amounts).
@@ -142,16 +142,16 @@ local({
       div(class = "panel-grid",
         panel("ch_c2_usd", "Annual spending per child in early childhood education",
           kicker = "Spending per Child",
-          note = "USD PPP, all educational institutions, all sources",
+          note = "USD PPP per full-time-equivalent student, all educational institutions, all sources",
           source = paste0(SRC, " — exp_per_student"), height = 1000),
         panel("ch_c2_gdpcap", "Spending per child as % of GDP per capita",
           kicker = "Relative to Income",
-          note = "% of GDP per capita, early childhood education",
+          note = "Per full-time-equivalent student, % of GDP per capita, early childhood education",
           source = paste0(SRC, " — exp_per_student"), height = 1000)
       ),
       panel("ch_c2_fund", "Government and private funding of early childhood education",
         kicker = "Funding Sources",
-        note = "% of expenditure — government, private, and international sources",
+        note = "% of expenditure after transfers — government, private, and international sources. Complete same-year distributions only; invalid shares and totals over 0.2 percentage points from 100 omitted, including non-additive averages.",
         source = paste0(SRC, " — fund_source"), height = 1000)
     )
   }
@@ -185,7 +185,8 @@ local({
       r_gov <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S13")),         start = "2015")
       r_pri <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S1D_NON_EDU")), start = "2015")
       r_int <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S2")),          start = "2015")
-      m_gov <- latest_by_area(r_gov); m_pri <- latest_by_area(r_pri); m_int <- latest_by_area(r_int)
+      parts <- common_latest(list(r_gov, r_pri, r_int))
+      m_gov <- parts[[1]]; m_pri <- parts[[2]]; m_int <- parts[[3]]
       all_codes <- unique(c(m_gov$code, m_pri$code, m_int$code))
       sorted <- sort_items(data.frame(code = all_codes, value = lba_pick(m_gov, all_codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
@@ -213,18 +214,18 @@ local({
     tagList(
       panel("ch_c3_grp", "Annual spending per student — primary vs lower secondary",
         kicker = "Spending per Student",
-        note = "USD PPP, all educational institutions, all sources",
+        note = "USD PPP per full-time-equivalent student, all educational institutions, all sources",
         source = paste0(SRC, " — exp_per_student"), height = 1000),
       div(class = "panel-grid",
         panel("ch_c3_pct", "Spending per student as % of GDP per capita",
           kicker = "Relative to Income",
-          note = "% of GDP per capita, all educational institutions",
+          note = "Per full-time-equivalent student, % of GDP per capita, all educational institutions",
           source = paste0(SRC, " — exp_per_student"), height = 1000,
           controls = pbtn_group("c3-pct-lev",
             list(c("ISCED11_1", "Primary"), c("ISCED11_2", "Lower secondary")), "ISCED11_1")),
         panel("ch_c3_fund", "Government and private funding — primary through post-secondary non-tertiary",
           kicker = "Funding Sources",
-          note = "% of expenditure — government, private, and international sources",
+          note = "% of expenditure after transfers — government, private, and international sources. Complete same-year distributions only; invalid shares and totals over 0.2 percentage points from 100 omitted, including non-additive averages.",
           source = paste0(SRC, " — fund_source"), height = 1000)
       )
     )
@@ -265,7 +266,8 @@ local({
       r_gov <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S13")),         start = "2015")
       r_pri <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S1D_NON_EDU")), start = "2015")
       r_int <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S2")),          start = "2015")
-      m_gov <- latest_by_area(r_gov); m_pri <- latest_by_area(r_pri); m_int <- latest_by_area(r_int)
+      parts <- common_latest(list(r_gov, r_pri, r_int))
+      m_gov <- parts[[1]]; m_pri <- parts[[2]]; m_int <- parts[[3]]
       all_codes <- unique(c(m_gov$code, m_pri$code, m_int$code))
       sorted <- sort_items(data.frame(code = all_codes, value = lba_pick(m_gov, all_codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
@@ -293,16 +295,16 @@ local({
     tagList(
       panel("ch_c4_grp", "Annual spending per student — general vs vocational upper secondary",
         kicker = "Spending per Student",
-        note = "USD PPP, all educational institutions, all sources",
+        note = "USD PPP per full-time-equivalent student, all educational institutions, all sources",
         source = paste0(SRC, " — exp_per_student"), height = 1000),
       div(class = "panel-grid",
         panel("ch_c4_postsec", "Spending per student in post-secondary non-tertiary education",
           kicker = "Post-Secondary Non-Tertiary",
-          note = "USD PPP, all educational institutions, all sources",
+          note = "USD PPP per full-time-equivalent student, all educational institutions, all sources",
           source = paste0(SRC, " — exp_per_student"), height = 1000),
         panel("ch_c4_fund", "Government and private funding — upper secondary and post-secondary non-tertiary",
           kicker = "Funding Sources",
-          note = "% of expenditure — government, private, and international sources",
+          note = "% of expenditure after transfers — government, private, and international sources. Complete same-year distributions only; invalid shares and totals over 0.2 percentage points from 100 omitted, including non-additive averages.",
           source = paste0(SRC, " — fund_source"), height = 1000)
       )
     )
@@ -342,7 +344,8 @@ local({
       r_gov <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S13")),         start = "2015")
       r_pri <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S1D_NON_EDU")), start = "2015")
       r_int <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S2")),          start = "2015")
-      m_gov <- latest_by_area(r_gov); m_pri <- latest_by_area(r_pri); m_int <- latest_by_area(r_int)
+      parts <- common_latest(list(r_gov, r_pri, r_int))
+      m_gov <- parts[[1]]; m_pri <- parts[[2]]; m_int <- parts[[3]]
       all_codes <- unique(c(m_gov$code, m_pri$code, m_int$code))
       sorted <- sort_items(data.frame(code = all_codes, value = lba_pick(m_gov, all_codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
@@ -371,16 +374,16 @@ local({
       div(class = "panel-grid",
         panel("ch_c5_usd", "Annual expenditure per student in tertiary education",
           kicker = "Spending per Student",
-          note = "USD PPP, all educational institutions (includes research expenditure)",
+          note = "USD PPP per full-time-equivalent student, all educational institutions (includes research expenditure)",
           source = paste0(SRC, " — exp_per_student"), height = 1000),
         panel("ch_c5_gdpcap", "Tertiary spending per student as % of GDP per capita",
           kicker = "Relative to Income",
-          note = "% of GDP per capita, all educational institutions",
+          note = "Per full-time-equivalent student, % of GDP per capita, all educational institutions",
           source = paste0(SRC, " — exp_per_student"), height = 1000)
       ),
       panel("ch_c5_fund", "Government and private funding of tertiary education",
         kicker = "Funding Sources",
-        note = "% of expenditure — government, private, and international sources",
+        note = "% of expenditure after transfers — government, private, and international sources. Complete same-year distributions only; invalid shares and totals over 0.2 percentage points from 100 omitted, including non-additive averages.",
         source = paste0(SRC, " — fund_source"), height = 1000),
       panel("ch_c5_trend", "Tertiary education spending as % of GDP over time",
         kicker = "Trend",
@@ -417,7 +420,8 @@ local({
       r_gov <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S13")),         start = "2015")
       r_pri <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S1D_NON_EDU")), start = "2015")
       r_int <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S2")),          start = "2015")
-      m_gov <- latest_by_area(r_gov); m_pri <- latest_by_area(r_pri); m_int <- latest_by_area(r_int)
+      parts <- common_latest(list(r_gov, r_pri, r_int))
+      m_gov <- parts[[1]]; m_pri <- parts[[2]]; m_int <- parts[[3]]
       all_codes <- unique(c(m_gov$code, m_pri$code, m_int$code))
       sorted <- sort_items(data.frame(code = all_codes, value = lba_pick(m_gov, all_codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))

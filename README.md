@@ -1,71 +1,65 @@
 # Education at a Glance — Interactive Dashboard
 
-A zero-build, static web dashboard for the OECD's *Education at a Glance* (EAG), fetching all
-data **live** from the [OECD Data Explorer SDMX API](https://sdmx.oecd.org/) (agency
-`OECD.EDU.IMEP`). No backend, no build step — just ES modules and [Chart.js](https://www.chartjs.org/) from a CDN.
+An interactive dashboard for the OECD's *Education at a Glance* (EAG): educational
+attainment, NEET rates, earnings, enrolment, education finance, teacher salaries and more,
+across 24 indicator pages plus an automated per-country profile.
 
-## Run it
+Data comes from the [OECD Data Explorer SDMX API](https://sdmx.oecd.org/) (agency
+`OECD.EDU.IMEP`).
 
-Serve over HTTP (ES modules + `fetch` don't work from `file://`):
+## The dashboard lives in `shiny/`
+
+The **R Shiny edition** is the dashboard. It is offline-first: every SDMX query result
+lives in a local snapshot that a worker refreshes daily, so pages render instantly and
+normal use does not depend on the OECD API being reachable.
 
 ```bash
-python -m http.server 8000
+cd shiny
+Rscript install.R
+Rscript tools/build_snapshot.R
+Rscript -e 'shiny::runApp(".", port = 8100, launch.browser = TRUE)'
 ```
 
-Then open <http://localhost:8000/>.
-
-## Deploy on Cloudflare Pages
-
-The repo is ready for [Cloudflare Pages](https://pages.cloudflare.com/):
-
-1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git** and
-   select this repository.
-2. Build settings: **no framework preset, leave the build command empty, build output
-   directory `/`** (it's a static site — nothing to build).
-3. Deploy. The site is served openly (no auth gate). `functions/oecd/[[path]].js` deploys
-   automatically as a Pages Function: a same-origin proxy for the OECD SDMX API, needed
-   because direct cross-origin browser fetches are bot-managed by the OECD's Cloudflare
-   (tiny request budget, then 429s without CORS headers). The proxy also edge-caches
-   successful responses for a day, shared across all visitors. On localhost (no functions
-   runtime) the app falls back to fetching the OECD API directly.
-
-The deployment is kept out of search results by a `<meta name="robots" content="noindex,
-nofollow">` tag in `index.html` and `v3/index.html`, and a standing note in the sidebar
-tells visitors the site is a private preview that isn't indexed. There is no password —
-anyone with the URL can view it.
+See [`shiny/README.md`](shiny/README.md) for the data architecture, Docker deployment and
+the test suite, and [`CLAUDE.md`](CLAUDE.md) for development notes and hard-won SDMX
+knowledge.
 
 ## What's inside
 
-23 indicator pages across four EAG chapters, plus an overview and an automated **Country
-Profile** (headline indicators with ranks, sparklines and a plain-language narrative):
+24 indicator pages across four EAG chapters, plus an overview and an automated **Country
+Profile** (headline indicators with ranks, distribution strips and a plain-language
+narrative):
 
 - **A — Education Outcomes & Earnings** (attainment, NEET, labour market, earnings, fields, equity)
 - **B — Access, Participation & Progression** (enrolment, VET, tertiary entry, fields, mobility)
-- **C — Financial Resources** (EAG-2025 structure: key indicators, then financing by education level)
+- **C — Financial Resources** (key indicators, then financing by education level)
 - **D — Teachers & the Learning Environment** (class size, workforce, salaries, school heads, time, school year)
 
-Pick a **highlight country** and optionally a **compare country** (top bar) — both are
-emphasised in every chart, including the trend lines, and links carry the full setup
-(`#/A1/DEU/FRA`). Every panel exports PNG/CSV and bar tooltips show each country's
-reference year. `v3/` is an experimental copy with an AI data-finder chat (requires an
-Anthropic API key).
+Pick a **highlight country** and optionally a **compare country** — both are emphasised in
+every chart, and URLs carry the full view state so a link reproduces exactly what you see.
 
-## Architecture
+## Repository layout
 
 | Path | Role |
 |------|------|
-| `js/catalog.js` | Auto-generated SDMX dataflow catalogue (dimensions, codes, country names) |
-| `js/sdmx.js` | Data pipeline: SDMX key builder, throttled fetch (via `/oecd` proxy when deployed), CSV parse, 7-day cache with stale fallback |
-| `functions/oecd/[[path]].js` | Cloudflare Pages Function: same-origin OECD API proxy + edge cache |
-| `js/charts.js` | Chart.js factories (bar / grouped / stacked / line) with OECD styling |
-| `js/ui.js` | State, hash router, sidebar nav, panel/loader helpers |
-| `js/pages/*.js` | One module per chapter |
-| `tools/build_catalog.py` | Regenerates `js/catalog.js` from the live SDMX structure API |
+| `shiny/` | **The dashboard** — R Shiny, echarts4r, offline-first snapshot |
+| `SDMX/` | OECD DSD generator workbooks: the authority on codelist-wide semantics |
+| `archive/js-edition/` | The original static JS dashboard. **Frozen, reference only** |
+| `.github/workflows/ci.yml` | CI — runs the Shiny test suite |
 
-See [`docs/PLAN.md`](docs/PLAN.md) for the full architecture and page map, and
-[`CLAUDE.md`](CLAUDE.md) for development notes.
+## The archived JS edition
+
+The project began as a zero-build static JS app fetching live from the SDMX API, deployed
+on Cloudflare Pages. It has been superseded by the Shiny edition and is frozen under
+[`archive/js-edition/`](archive/js-edition/README.md), which also records the
+data-accuracy issues known to remain in it.
+
+**If a Cloudflare Pages project still points at this repository it will now fail**: the
+static entry point and its `functions/oecd/` proxy have moved out of the repository root.
+Either retire that Pages project or repoint its build output directory to
+`archive/js-edition`.
 
 ## Data
 
-All figures are fetched at request time from the OECD public SDMX API and cached in the
-browser for 7 days. Source: OECD Education at a Glance / OECD Data Explorer.
+Source: OECD Education at a Glance / OECD Data Explorer. Figures may differ from the
+printed edition where data have been revised.

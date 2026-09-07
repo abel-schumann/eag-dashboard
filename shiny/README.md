@@ -1,14 +1,14 @@
 # Education at a Glance — R Shiny edition
 
-**This is the primary edition of the dashboard** — all new development happens here.
-The static JS app in the repository root is preserved as-is.
+**This is the dashboard** — all development happens here. The original static JS app is
+frozen under `../archive/js-edition/` for reference only.
 
 An R Shiny dashboard for the OECD's *Education at a Glance*: educational attainment,
 NEET rates, earnings, enrolment, education finance, teacher salaries and more, across
 24 indicator pages plus an automated per-country profile. URLs carry the full view state
 and are shareable.
 
-## Data architecture: offline-first snapshot, refreshed daily
+## Data architecture: offline-first snapshot, refreshed weekly
 
 Every SDMX query result lives in a local snapshot (`data/snapshot/*.rds`), so pages
 render instantly and normal use does not depend on the OECD API. In production, run the
@@ -20,7 +20,7 @@ production read-only mode fails clearly instead of bypassing the snapshot.
 - `tools/build_snapshot.R` — builds/tops up the snapshot by executing every page's
   server logic through every toggle combination (~15–25 min cold; idempotent).
   At a calendar-year rollover, the builder safely rekeys the last complete bodies
-  first; the daily worker then replaces them from the API instead of forcing an
+  first; the weekly worker then replaces them from the API instead of forcing an
   all-or-nothing cold rebuild.
 - `tools/refresh_snapshot.R` — re-fetches every entry and writes the refresh log.
 - `tools/snapshot_job.R` / `tools/snapshot_daemon.R` — production job and worker from
@@ -54,10 +54,10 @@ remain unhealthy until the first complete snapshot is available.
 
 ## Features
 
-- Offline-first snapshot with daily refresh.
+- Offline-first snapshot with weekly refresh.
 - Provenance per panel: exact dataset, filters, observation flags, reference years,
   underlying CSV and OECD Data Explorer link.
-- PDF country brief with executive summary, report card, cards, narrative and peers.
+- PDF country brief with executive summary, report card, cards and narrative.
 - About & Methodology page.
 - Per-panel PNG, CSV and share-link controls.
 - Event markers on time series and reference years in chart tooltips.
@@ -90,6 +90,10 @@ python tools/catalog_to_json.py
 ## Verifying
 
 - `Rscript tools/test_boot.R` — loads the whole app and renders every page UI.
+- `Rscript --vanilla tools/test_requested_changes.R` — base-R regression checks for
+  country exclusion, aggregate ordering, labels, exact territorial notices and the
+  existing attainment/salary snapshot corrections.
+- `node tools/test_chart_updates.js` — checks overview recolouring and source links.
 - `Rscript tools/test_improvements.R` — unit checks for chart markers, tooltips and
   snapshot store.
 - `Rscript tools/check_page.R R/pages/chapterB.R` — structural page check.

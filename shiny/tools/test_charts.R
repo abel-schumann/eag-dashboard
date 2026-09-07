@@ -55,3 +55,14 @@ pair <- vapply(it, function(d) paste(unlist(d$value), collapse="="), character(1
 cat("  pairs:", paste(pair, collapse=" | "), "\n")
 stopifnot(any(grepl("111=TOP|TOP=111", pair)), any(grepl("222=BOTTOM|BOTTOM=222", pair)))
 cat("  PAIRING OK\n")
+
+cat("\n== REGRESSION: empty charts have no incomplete coordinate system ==\n")
+empty_charts <- list(barH(items[FALSE, ]), groupedH(character(), list()),
+                     stackedH(character(), list()), lineChart(character(), list()))
+for (empty in empty_charts) {
+  opts <- empty$x$opts
+  stopifnot(!length(opts$series), !length(opts$xAxis), !length(opts$yAxis),
+            identical(opts$title[[1]]$text, "No data"),
+            isTRUE(opts$aria$enabled))
+}
+cat("  EMPTY CHARTS OK\n")

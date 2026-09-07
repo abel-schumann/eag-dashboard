@@ -45,6 +45,7 @@ chk("array-robust value extraction", grepl("Array.isArray", fmt_js, fixed = TRUE
 cat("== 3. snapshot store ==\n")
 APP_DIR <- file.path(tempdir(), "snaptest")    # isolated store, not the real snapshot
 source("R/sdmx.R")
+.snapshot_contract_id <- function() "isolated-test-contract"
 url <- "http://example.invalid/hit"
 saveRDS(list(url = url, t = 0, body = "HDR\nA,1"), .snap_path(url))
 .fetch_csv_network <- function(url) stop("simulated outage")          # override in global env
@@ -66,6 +67,7 @@ saveRDS(list(url = old_url, t = 3, body = "HDR\nROLLED,1"), .snap_path(old_url))
 rolled <- tryCatch(.fetch_csv(new_url), error = function(e) NULL)
 chk("annual rollover rekeys the last complete body", identical(rolled, "HDR\nROLLED,1") &&
       identical(readRDS(.snap_path(new_url))$url, new_url))
+chk("rollover preserves the original fetch timestamp", identical(readRDS(.snap_path(new_url))$t, 3))
 options(eag.allow_period_rollover = old_rollover)
 
 old_ro <- Sys.getenv("EAG_SNAPSHOT_READ_ONLY", unset = NA_character_)
@@ -77,16 +79,25 @@ chk("production miss never calls network", !network_called && grepl("snapshot", 
 if (is.na(old_ro)) Sys.unsetenv("EAG_SNAPSHOT_READ_ONLY") else Sys.setenv(EAG_SNAPSHOT_READ_ONLY = old_ro)
 
 .write_json_atomic(list(schema = 1L, end_period = default_end_period(), count = 1L,
+                        contract_id = .snapshot_contract_id(),
                         queries = basename(.snap_path(url))), SNAP_MANIFEST_FILE)
 mark_snapshot_success()
 h <- write_snapshot_health()
 chk("health reports complete readable snapshot", h$status == "ready" && h$entries == 1L && h$readable == 1L)
 chk("health JSON is machine-readable", !is.null(fromJSON(SNAP_HEALTH_FILE)$status))
 Sys.setFileTime(SNAP_SUCCESS_FILE, Sys.time() - 48 * 3600)
-chk("overdue refresh is reported as stale", snapshot_status(validate = FALSE)$status == "stale")
+chk("two-day-old snapshot stays ready on weekly schedule", snapshot_status(validate = FALSE)$status == "ready")
+Sys.setFileTime(SNAP_SUCCESS_FILE, Sys.time() - 7 * 24 * 3600)
+chk("weekly deadline retains the refresh grace period", snapshot_status(validate = FALSE)$status == "ready")
+Sys.setFileTime(SNAP_SUCCESS_FILE, Sys.time() - 9 * 24 * 3600)
+chk("overdue weekly refresh is reported as stale", snapshot_status(validate = FALSE)$status == "stale")
 mark_snapshot_success()
 
 chk("default query end follows current year", identical(default_end_period(), format(Sys.Date(), "%Y")))
+original_contract <- .snapshot_contract_id
+.snapshot_contract_id <- function() "changed-test-contract"
+chk("changed query contract requires snapshot rebuild", snapshot_status(validate = FALSE)$status == "degraded")
+.snapshot_contract_id <- original_contract
 u <- sdmx_query_url("attainment", list(SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = "ISCED11A_5T8"))
 chk("query URL uses dynamic endPeriod", grepl(paste0("endPeriod=", format(Sys.Date(), "%Y")), u, fixed = TRUE))
 

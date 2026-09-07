@@ -50,6 +50,17 @@ run_e2e <- function(base = "http://127.0.0.1:7788") {
   }
 
   b$set_viewport_size(width = 1400, height = 900)
+  navigate("overview", "DEU")
+  check(wait_js("!!document.getElementById('ch_ov_tert') && !!echarts.getInstanceByDom(document.getElementById('ch_ov_tert'))"),
+        "overview chart is rendered")
+  ev("window.eagOriginalChart = echarts.getInstanceByDom(document.getElementById('ch_ov_tert')); window.eagOriginalCanvas = document.querySelector('#ch_ov_tert canvas'); true")
+  ev("Shiny.setInputValue('compare','FRA',{priority:'event'})")
+  check(wait_js("location.search.indexOf('compare=FRA') >= 0 && eagOriginalChart.getOption().series[0].data.some(p => p.itemStyle && p.itemStyle.color === '#00877A')"),
+        "overview comparison recolours existing bars")
+  check(isTRUE(ev("eagOriginalChart === echarts.getInstanceByDom(document.getElementById('ch_ov_tert')) && eagOriginalCanvas === document.querySelector('#ch_ov_tert canvas')")),
+        "comparison preserves the overview chart instance and canvas")
+  check(wait_js("!!document.querySelector('#ch_ov_tert-source a[href*=data-explorer]')"),
+        "overview source footer links to its dataflow")
   navigate("A1", "DEU", "FRA")
   check(wait_js("!!document.getElementById('ch_a1_stack') && !!echarts.getInstanceByDom(document.getElementById('ch_a1_stack'))"),
         "A1 chart is rendered")
@@ -76,6 +87,22 @@ run_e2e <- function(base = "http://127.0.0.1:7788") {
   check(!is.null(png) && file.info(png)$size > 1000 &&
           identical(as.integer(png_magic), c(137L, 80L, 78L, 71L, 13L, 10L, 26L, 10L)),
         "PNG download has valid magic bytes and non-trivial size")
+
+  # Apostrophes in unit labels must not break generated JavaScript formatters.
+  navigate("A6", "DEU", "FRA")
+  check(wait_js("Array.from(document.querySelectorAll('#page .echarts4r')).filter(e => echarts.getInstanceByDom(e)).length === 5"),
+        "all five equity charts render with apostrophes in their units")
+  check(isTRUE(ev("(function(){var c=echarts.getInstanceByDom(document.getElementById('ch_a6_egap_att'));if(!c)return false;var o=c.getOption(),p=o.series[0].data[0];return o.tooltip[0].formatter([{value:p.value,name:p.value[1],axisValueLabel:p.value[1],seriesName:o.series[0].name,dataIndex:0,marker:''}]).includes(\"men's earnings\");})()")),
+        "equity tooltip preserves the earnings unit text")
+
+  navigate("B4", "DEU", "FRA")
+  check(wait_js("!!document.querySelector('[data-input=b4-field]') && document.documentElement.scrollWidth <= innerWidth + 1"),
+        "field-of-study controls fit the desktop page width")
+  check(wait_js("(function(){var e=document.getElementById('ch_b4_field'),c=e&&echarts.getInstanceByDom(e);if(!c)return false;var o=c.getOption(),a=o.yAxis[0].axisLabel;return !a.formatter&&o.yAxis[0].data.every(v=>!/[()]20[0-9]{2}[)]/.test(v));})()"),
+        "Part B country labels omit reference years")
+  ev("echarts.getInstanceByDom(document.getElementById('ch_b4_field')).dispatchAction({type:'showTip',seriesIndex:0,dataIndex:0});true")
+  check(wait_js("Array.from(document.querySelectorAll('#ch_b4_field div')).some(e=>e.style.pointerEvents==='none'&&e.offsetParent!==null&&/20[0-9]{2}/.test(e.textContent||''))"),
+        "Part B tooltips retain reference years")
 
   # Server-side navigation and compare state.
   ev("document.querySelector('.nav-item[data-page=profile]').click()")

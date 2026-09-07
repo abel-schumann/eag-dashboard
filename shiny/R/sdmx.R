@@ -2,7 +2,7 @@
 # Port of js/sdmx.js. Server-side R fetches the OECD API directly with a browser-ish
 # User-Agent (curl-style requests pass Cloudflare's bot management far more easily than
 # cross-origin browser fetches, so no proxy is needed here). Successful responses are
-# served from a durable daily snapshot so revisits and shared sessions are free.
+# served from a durable weekly snapshot so revisits and shared sessions are free.
 
 # Dims that get a default when present in a flow and not specified by the caller.
 DIM_DEFAULTS <- list(STATISTICAL_OPERATION = "OBS")
@@ -102,11 +102,16 @@ SNAP_LOCK_DIR <- file.path(SNAP_DIR, ".worker.lock")
 
 .snapshot_files <- function() list.files(SNAP_DIR, pattern = "^q_.*\\.rds$", full.names = TRUE)
 .snapshot_manifest_seen <- new.env(parent = emptyenv())
+.snapshot_contract_id <- function() {
+  paths <- sort(c(list.files(file.path(APP_DIR, "R", "pages"), pattern = "\\.R$", full.names = TRUE),
+                  file.path(APP_DIR, "R", "sdmx.R"), file.path(APP_DIR, "data", "catalog.json")))
+  rlang::hash(lapply(paths, function(p) readLines(p, warn = FALSE, encoding = "UTF-8")))
+}
 .snapshot_rollover_index <- NULL
 
 # At a calendar-year rollover the SDMX query body normally remains unchanged; only
 # endPeriod advances. A full builder may clone the most recent matching body to the
-# new key and let the daily refresher replace it from the API. Normal app requests do
+# new key and let the weekly refresher replace it from the API. Normal app requests do
 # not use this path, and filter/start-period changes never match.
 .snapshot_period_key <- function(url)
   sub("([?&])endPeriod=[^&]*", "\\1endPeriod=*", url)
@@ -155,14 +160,17 @@ snapshot_status <- function(state = NULL, message = NULL, failures = NULL, valid
     as.numeric(difftime(Sys.time(), file.mtime(SNAP_SUCCESS_FILE), units = "hours")) else Inf
   period_current <- !is.null(manifest$end_period) &&
     identical(as.character(manifest$end_period), default_end_period())
+  contract_current <- !is.null(manifest$contract_id) &&
+    identical(manifest$contract_id, .snapshot_contract_id())
   inferred <- if (is.null(manifest) || !length(files)) "initializing" else
     if (!all(readable)) "unhealthy" else
-    if (!period_current || (!is.na(expected) && length(files) < expected)) "degraded" else
-    if (!is.finite(success_age_h) || success_age_h > 36) "stale" else "ready"
+    if (!period_current || !contract_current || (!is.na(expected) && length(files) < expected)) "degraded" else
+    if (!is.finite(success_age_h) || success_age_h > 8 * 24) "stale" else "ready"
   list(status = if (is.null(state)) inferred else state, entries = length(files),
        readable = sum(readable), expected = if (is.na(expected)) NULL else expected,
        orphaned = max(0L, length(all_files) - length(files)),
        last_success = success,
+       contract_current = contract_current,
        success_age_hours = if (is.finite(success_age_h)) round(success_age_h, 1) else NULL,
        message = message,
        failures = if (is.null(failures)) 0L else failures)
@@ -181,7 +189,7 @@ mark_snapshot_success <- function() {
 }
 
 # In-memory memo (1 h) so repeated panel loads skip the disk read, while still picking
-# up files rewritten by the daily refresh process within the hour.
+# up files rewritten by the weekly refresh process within the hour.
 .memo <- new.env(parent = emptyenv())
 
 # Minimum gap between network request starts — bursts are what trip the OECD rate
@@ -209,10 +217,10 @@ mark_snapshot_success <- function() {
   }
   rollover <- .snapshot_rollover_entry(url)
   if (!is.null(rollover)) {
-    entry <- list(url = url, t = as.numeric(Sys.time()), body = rollover$body)
+    entry <- list(url = url, t = rollover$t, body = rollover$body)
     .write_rds_atomic(entry, p)
     .memo[[url]] <- list(t = entry$t, body = entry$body)
-    message("[snapshot] reused the prior period while the daily worker refreshes it")
+    message("[snapshot] reused the prior period while the weekly worker refreshes it")
     return(entry$body)
   }
   if (.env_true("EAG_SNAPSHOT_READ_ONLY"))
@@ -272,11 +280,14 @@ mark_snapshot_success <- function() {
     st <- httr2::resp_status(resp)
     if (st == 404) return("")                  # no data for this key
     if (st == 429) {
-      if (attempt == max_try) stop("OECD API rate limit (HTTP 429) — wait a minute and retry")
       ra <- suppressWarnings(as.numeric(httr2::resp_header(resp, "Retry-After")))
-      # Avoid a single Retry-After monopolising the worker for hours. A failed cycle
-      # retains the complete snapshot and snapshot_daemon.R retries after one hour.
-      Sys.sleep(if (!is.na(ra)) min(ra, 120) else if (attempt == 1) 3 else 12); next
+      # OECD sometimes returns Retry-After: 0 while still blocking requests.
+      # Keep a real cooldown, including before a batch moves to its next query.
+      delay <- max(90 * attempt, if (length(ra) && is.finite(ra)) min(ra, 300) else 0)
+      .last_req <<- as.numeric(Sys.time()) + delay
+      message(sprintf("[sdmx] HTTP 429; cooling down for %d seconds", delay))
+      if (attempt == max_try) stop("OECD API rate limit (HTTP 429) — retry after the cooldown")
+      next
     }
     if (st >= 400) stop(sprintf("OECD API error %d", st))
     return(httr2::resp_body_string(resp))
@@ -289,6 +300,30 @@ mark_snapshot_success <- function() {
 # The result powers each panel's "About this data" modal and raw-CSV download.
 .qcollect <- new.env(parent = emptyenv())
 .qcollect$active <- NULL
+
+# Keep the source snapshot intact; omit the excluded area in every displayed or
+# exported geographic role, including the origins/destinations of mobile students.
+dashboard_rows <- function(rows) {
+  for (dim in intersect(c("REF_AREA", "ORIGIN", "DESTINATION"), names(rows)))
+    rows <- rows[is.na(rows[[dim]]) | rows[[dim]] != "RUS", , drop = FALSE]
+  rows
+}
+
+dashboard_csv <- function(body) {
+  rows <- dashboard_rows(parse_csv(body))
+  con <- textConnection("csv", "w", local = TRUE)
+  utils::write.csv(rows, con, row.names = FALSE, na = "")
+  close(con)
+  enc2utf8(paste(csv, collapse = "\r\n"))
+}
+
+# Labels are flow-specific: a region and a community are different reporting units.
+.area_flow_labels <- new.env(parent = emptyenv())
+remember_area_labels <- function(flow, rows) {
+  if (!all(c("REF_AREA", "REF_AREA_LABEL") %in% names(rows))) return(invisible())
+  rows <- rows[!duplicated(rows$REF_AREA) & nzchar(rows$REF_AREA_LABEL), , drop = FALSE]
+  .area_flow_labels[[flow]] <- stats::setNames(as.list(rows$REF_AREA_LABEL), rows$REF_AREA)
+}
 
 .describe_query <- function(flow_key, f, filters, start, end, url, rows) {
   flags <- character(0)
@@ -326,7 +361,8 @@ fetch_data <- function(flow_key, filters = list(), start = "2010",
     .snapshot_manifest_seen[[basename(.snap_path(url))]] <- TRUE
   message(sprintf("[sdmx] %s %s", flow_key, url))
   body <- .fetch_csv(url)
-  rows <- parse_csv(body)
+  rows <- dashboard_rows(parse_csv(body))
+  remember_area_labels(flow_key, rows)
   message(sprintf("[sdmx] %s %d rows", flow_key, nrow(rows)))
   if (!is.null(.qcollect$active)) {
     .qcollect$active[[length(.qcollect$active) + 1]] <-
@@ -365,7 +401,52 @@ val_col <- function(rows) {
   if (!nrow(rows) || is.null(rows$OBS_VALUE)) return(numeric(0))
   v <- suppressWarnings(as.numeric(rows$OBS_VALUE))
   v[!is.finite(v)] <- NA_real_
+  # These units are bounded shares, unlike earnings indices or spending relative
+  # to GDP per capita. Preserve raw OBS_VALUE for provenance/downloads.
+  if ("UNIT_MEASURE" %in% names(rows)) {
+    bounded <- rows$UNIT_MEASURE %in% c("PT_EXP", "PT_OTE_S13")
+    v[bounded & !is.na(v) & (v < 0 | v > 100)] <- NA_real_
+  }
   v
+}
+
+# Latest complete, same-year components. Never normalise published percentages:
+# independently calculated aggregate means need not form a distribution.
+common_latest <- function(parts, total = 100, tolerance = 0.2) {
+  empty <- data.frame(code = character(), value = numeric(), year = character())
+  frames <- lapply(seq_along(parts), function(i) {
+    r <- parts[[i]]
+    if (!nrow(r)) return(NULL)
+    d <- data.frame(REF_AREA = r$REF_AREA, TIME_PERIOD = r$TIME_PERIOD,
+                    value = val_col(r), stringsAsFactors = FALSE)
+    if (anyDuplicated(d[c("REF_AREA", "TIME_PERIOD")]))
+      stop("Distribution contains duplicate area-year observations.")
+    names(d)[3] <- paste0("v", i)
+    d
+  })
+  if (any(vapply(frames, is.null, logical(1)))) return(lapply(parts, function(x) empty))
+  joined <- Reduce(function(a, b) merge(a, b, by = c("REF_AREA", "TIME_PERIOD")), frames)
+  vals <- paste0("v", seq_along(parts))
+  joined <- joined[complete.cases(joined[, vals, drop = FALSE]), , drop = FALSE]
+  joined <- joined[order(joined$REF_AREA, joined$TIME_PERIOD), , drop = FALSE]
+  joined <- joined[!duplicated(joined$REF_AREA, fromLast = TRUE), , drop = FALSE]
+  valid <- rowSums(joined[, vals, drop = FALSE] < 0 | joined[, vals, drop = FALSE] > 100) == 0
+  sums <- rowSums(joined[, vals, drop = FALSE])
+  valid <- valid & if (is.null(total)) sums <= 100 + tolerance else abs(sums - total) <= tolerance
+  joined <- joined[valid, , drop = FALSE]
+  lapply(vals, function(v) data.frame(code = joined$REF_AREA, value = joined[[v]],
+                                     year = joined$TIME_PERIOD, stringsAsFactors = FALSE))
+}
+
+# One reference year per area for a category comparison; do not backfill missing
+# categories with older observations and present them as one distribution.
+latest_area_rows <- function(rows) {
+  if (!nrow(rows)) return(rows)
+  reported <- rows[is.finite(val_col(rows)), , drop = FALSE]
+  if (!nrow(reported)) return(rows[FALSE, , drop = FALSE])
+  years <- vapply(split(as.character(reported$TIME_PERIOD), reported$REF_AREA), max, character(1))
+  keep <- rows$TIME_PERIOD == years[rows$REF_AREA]
+  rows[!is.na(keep) & keep, , drop = FALSE]
 }
 
 # Most recent row per REF_AREA -> data.frame(code, value, year, + all original cols).

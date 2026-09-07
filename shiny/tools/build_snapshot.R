@@ -36,6 +36,13 @@ max_combinations <- suppressWarnings(as.integer(Sys.getenv("EAG_SNAPSHOT_MAX_COM
 if (is.na(max_combinations) || max_combinations < 1L) max_combinations <- 512L
 for (pid in names(PAGES)) {
   pg <- PAGES[[pid]]
+  # Profile rendering intentionally tolerates unavailable indicators. The builder
+  # must not: execute its full contract outside that UI error-catching boundary.
+  if (is.function(pg$snapshot_fetch)) {
+    tryCatch(pg$snapshot_fetch(), error = function(e) {
+      errors <<- c(errors, sprintf("%s snapshot contract: %s", pid, conditionMessage(e)))
+    })
+  }
   html <- as.character(pg$ui())
   tg   <- toggles_of(html)
   outs <- outputs_of(html)
@@ -92,6 +99,7 @@ if (length(files) < min_entries || !all(readable)) {
 }
 
 manifest <- list(schema = 1L, end_period = default_end_period(),
+                 contract_id = .snapshot_contract_id(),
                  count = length(files), queries = query_names)
 .write_json_atomic(manifest, SNAP_MANIFEST_FILE)
 orphan_files <- setdiff(.snapshot_files(), files)
@@ -99,6 +107,8 @@ if (length(orphan_files)) {
   unlink(orphan_files, force = TRUE)
   cat(sprintf("Pruned %d obsolete snapshot entries\n", length(orphan_files)))
 }
-mark_snapshot_success()
-write_snapshot_health("ready", sprintf("Validated %d snapshot entries", length(files)))
+# A top-up verifies coverage, not freshness of previously cached responses.
+ages <- vapply(entries, function(e) if (length(e$t) == 1) (as.numeric(Sys.time()) - as.numeric(e$t)) / 3600 else Inf, numeric(1))
+if (all(is.finite(ages) & ages <= 36)) mark_snapshot_success()
+write_snapshot_health(message = sprintf("Validated %d snapshot entries", length(files)))
 cat("BUILD CLEAN\n")

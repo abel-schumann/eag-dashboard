@@ -11,7 +11,7 @@ dashboard, this version is an **R Shiny application** and needs a live R server 
 ## What it is
 
 - Interactive dashboard for OECD *Education at a Glance* data.
-- A local, persistent snapshot is refreshed daily by a separate worker from the public
+- A local, persistent snapshot is refreshed weekly by a separate worker from the public
   OECD API, so normal use does not depend on the API being reachable.
 - No database, user accounts, personal data, secrets or API keys.
 - Intended audience: internal staff; roughly [N] concurrent users expected.
@@ -32,7 +32,7 @@ dashboard, this version is an **R Shiny application** and needs a live R server 
   `chromote`, plus their dependencies, restored from the committed R 4.6.1
   `renv.lock` by `install.R` during the image build.
 - Outbound HTTPS from the **snapshot worker** to `https://sdmx.oecd.org` on port 443 for
-  the initial build and daily refresh. The web app only needs external access for
+  the initial build and weekly refresh. The web app only needs external access for
   development cache misses.
 - A persistent volume for `data/snapshot/`, mounted read-only by the web app and
   read-write by the snapshot worker.
