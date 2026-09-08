@@ -87,6 +87,19 @@ overflow <- vet_rows
 overflow$OBS_VALUE[1] <- 101
 chk("VET numerator above denominator is rejected", !"DEU" %in% derive_vet_share(overflow, "ISCED11_35", "ISCED11_3")$code)
 
+attainment_levels <- c("ISCED11A_0T2", "ISCED11A_3_4", "ISCED11A_5T8")
+fixture_rows <- lapply(attainment_levels, function(level) {
+  url <- sdmx_query_url("attainment", list(
+    SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = level), start = "2015")
+  parse_csv(.snapshot_fixture_csv(url))
+})
+fixture_parts <- common_latest(fixture_rows)
+fixture_totals <- if (all(vapply(fixture_parts, nrow, integer(1)) > 0))
+  Reduce(`+`, lapply(fixture_parts, function(part) part$value)) else numeric(0)
+chk("browser fixture supplies complete attainment distributions",
+    length(fixture_totals) > 0 && all(abs(fixture_totals - 100) < 1e-8) &&
+      all(vapply(fixture_parts, function(part) all(nzchar(part$year)), logical(1))))
+
 cat("== complete outbound denominators ==\n")
 counts <- enrol_rows
 counts$OBS_VALUE[1] <- NA_real_

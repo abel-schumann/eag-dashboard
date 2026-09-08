@@ -244,6 +244,19 @@ mark_snapshot_success <- function() {
   base <- stats::setNames(seq(42, 64, length.out = length(areas)), areas)
   base["DEU"] <- 61; base["FRA"] <- 57; base["OECD"] <- 55
   d$OBS_VALUE <- as.character(base[d$REF_AREA] + ifelse(d$TIME_PERIOD == "2024", 1, 0))
+  # A1 rejects incomplete or incoherent attainment distributions. Give its three
+  # component queries distinct, realistic shares that add to exactly 100 instead of
+  # reusing the generic fixture value for every component (which made the E2E chart
+  # correctly render as empty, leaving no tooltip or CSV rows to test).
+  if (grepl("DF_LSO_NEAC_DISTR_EA,1.0", url, fixed = TRUE)) {
+    tertiary <- (base[d$REF_AREA] + ifelse(d$TIME_PERIOD == "2024", 1, 0)) * 0.6
+    if (grepl("ISCED11A_0T2", url, fixed = TRUE))
+      d$OBS_VALUE <- as.character(58 - tertiary)
+    else if (grepl("ISCED11A_3_4", url, fixed = TRUE))
+      d$OBS_VALUE <- as.character(rep(42, nrow(d)))
+    else if (grepl("ISCED11A_5T8", url, fixed = TRUE))
+      d$OBS_VALUE <- as.character(tertiary)
+  }
   if (grepl("ISCED11_35+ISCED11_3", url, fixed = TRUE)) {
     voc <- d
     voc$EDUCATION_LEV <- "ISCED11_35"
