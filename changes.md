@@ -2,7 +2,7 @@
 
 Implementation status reviewed on 5 September 2026. Checked items are implemented
 in the primary Shiny edition, or were already fixed and have been checked against
-the current code/catalog/snapshot. The archived JavaScript edition is unchanged.
+the current code/catalog/snapshot. The JavaScript edition was unchanged and has since been removed from the working tree (see git history).
 Items 27 and 43 remain open for the reasons recorded below.
 
 **Runtime recheck, completed 6 September 2026:** R Shiny, Chromium and PDF validation now run successfully. The runtime review found and fixed encoding, chart-rendering, empty-chart and layout defects. The PDF download is verified (item 36). After the OECD rate limit recovered, snapshot expansion completed with `BUILD CLEAN`: 455 current responses, including all 200 B4 queries. Older cached data retain their original freshness date. See [the runtime review](shiny/docs/RUNTIME_REVIEW_2026-09-05.md) for evidence and two recorded OECD source anomalies. The original session notes below are retained as history.

@@ -1,7 +1,7 @@
 # Education at a Glance — R Shiny edition
 
-**This is the dashboard** — all development happens here. The original static JS app is
-frozen under `../archive/js-edition/` for reference only.
+**This is the dashboard** — all development happens here. The original static JS app has
+been removed; it remains in git history (see `../CLAUDE.md`, "Recovering the JS edition").
 
 An R Shiny dashboard for the OECD's *Education at a Glance*: educational attainment,
 NEET rates, earnings, enrolment, education finance, teacher salaries and more, across

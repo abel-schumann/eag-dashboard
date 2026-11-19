@@ -43,21 +43,19 @@ every chart, and URLs carry the full view state so a link reproduces exactly wha
 | Path | Role |
 |------|------|
 | `shiny/` | **The dashboard** — R Shiny, echarts4r, offline-first snapshot |
-| `SDMX/` | OECD DSD generator workbooks: the authority on codelist-wide semantics |
-| `archive/js-edition/` | The original static JS dashboard. **Frozen, reference only** |
 | `.github/workflows/ci.yml` | CI — runs the Shiny test suite |
+| `CLAUDE.md`, `AGENTS.md` | Development notes and data policy for coding agents |
+| `changes.md` | Requested-changes log and implementation status |
 
-## The archived JS edition
+## The removed JS edition
 
 The project began as a zero-build static JS app fetching live from the SDMX API, deployed
-on Cloudflare Pages. It has been superseded by the Shiny edition and is frozen under
-[`archive/js-edition/`](archive/js-edition/README.md), which also records the
-data-accuracy issues known to remain in it.
+on Cloudflare Pages. It was superseded by the Shiny edition and has been removed from the
+working tree; it remains in git history up to commit `018b05d` under `archive/js-edition/`
+(`git checkout 018b05d -- archive` restores it).
 
-**If a Cloudflare Pages project still points at this repository it will now fail**: the
-static entry point and its `functions/oecd/` proxy have moved out of the repository root.
-Either retire that Pages project or repoint its build output directory to
-`archive/js-edition`.
+**If a Cloudflare Pages project still points at this repository it has nothing left to
+deploy** — retire it, or point it at a checkout of `018b05d`.
 
 ## Data
 

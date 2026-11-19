@@ -4,41 +4,58 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A dashboard for the OECD's *Education at a Glance* (EAG).
+A dashboard for the OECD's *Education at a Glance* (EAG), built as an R Shiny app in
+`shiny/`. Offline-first (data snapshot under `shiny/data/snapshot/`, refreshed weekly by a
+separate worker; see `shiny/README.md`), echarts4r charts. Read `shiny/README.md` +
+`shiny/PORTING_GUIDE.md` first.
 
-- **`shiny/` — the R Shiny edition. THIS IS THE DASHBOARD.** All development happens here.
-  Offline-first (data snapshot under `shiny/data/snapshot/`, refreshed daily by a worker;
-  see `shiny/README.md`), echarts4r charts. Read `shiny/README.md` +
-  `shiny/PORTING_GUIDE.md` first. R 4.6.1 lives at `C:\Program Files\R\R-4.6.1\bin`
-  (packages in the user library `%LOCALAPPDATA%\R\win-library\4.6`); multi-line inline
-  `Rscript -e` segfaults on this machine — use script files. Keep queries
-  **country-independent** (fetch all areas, filter in R) so the snapshot covers every country.
-- **`archive/js-edition/` — the original static JS edition. FROZEN, do not develop here.**
-  Kept for reference only. It contains the root app (`index.html` + `js/` + `css/`), the
-  `v3/` Data Finder copy, the Cloudflare Pages proxy (`functions/`), the Python catalog
-  tooling (`tools/`) and the JS-era design docs (`docs/`). See
-  `archive/js-edition/README.md` for what it was and what is known-wrong in it.
-- **`SDMX/`** — the OECD DSD generator workbooks (Excel). These are the authority on
-  *codelist-wide* semantics that `catalog.js`/the R catalog do not carry: code
-  descriptions, parent/child hierarchy and sibling codes. Two of the findings in the
-  September 2026 audit were only visible here (see below). Read with python + openpyxl.
+The original static JS edition (`index.html` + `js/`, the `v3/` Data Finder copy, the
+Cloudflare Pages proxy and its Python catalog tooling) has been **removed from the working
+tree**. It is still in git history — see "Recovering the JS edition" below.
+
+- **R versions:** CI and the production image use R 4.6.1 (`.github/workflows/ci.yml`,
+  `shiny/Dockerfile`). Local installs vary: on the OECD laptop R 4.5 lives at
+  `C:\SmartData\apps\R-4.5\bin` and is not on PATH. Multi-line inline `Rscript -e` has
+  segfaulted on this setup — use script files.
+- Keep queries **country-independent** (fetch all areas, filter in R) so the snapshot
+  covers every country.
+
+## Data policy
+
+Dashboard indicators, profile values and exports use OECD-published observations
+unchanged. Do not calculate ratios, sums, complements, rankings, scores, or substitute
+cross-country means. Replace an unsupported measure with a relevant published indicator
+and update its title, unit, denominator and source together. (This replaced the earlier
+approach of deriving within-level VET shares and outbound destination splits from
+`enrol_counts`; those derivations and the `same_year_*` helpers no longer exist.)
+
+Refresh Shiny metadata with `python shiny/tools/update_catalog.py`. The production worker
+checks current metadata weekly and publishes a complete catalog/snapshot generation. Keep
+version-specific keys; never combine an old dimension order with a new version.
 
 ## Running it
 
 ```bash
 cd shiny
 Rscript install.R
-Rscript tools/build_snapshot.R
+Rscript tools/build_snapshot.R      # optional: without it, dev mode fetches live on cache misses
 Rscript -e 'shiny::runApp(".", port = 8100, launch.browser = TRUE)'
 ```
 
-Tests (also what CI runs, all offline): `Rscript tools/test_boot.R`,
-`tools/test_charts.R`, `tools/test_improvements.R`, `tools/test_value.R`.
+Tests (CI runs these, all offline) live in `shiny/tools/test_*.R`: `test_boot`,
+`test_charts`, `test_improvements`, `test_value`, `test_tooltip_years`,
+`test_data_contracts`, `test_catalog_runtime`, `test_published_values`,
+`test_accessibility`, `test_country_selection`. The authoritative list is
+`.github/workflows/ci.yml`. Offline runs need `EAG_TEST_FIXTURES=true
+EAG_SNAPSHOT_READ_ONLY=true`.
 
 Query audit: `python shiny/tools/audit_r_pages.py` statically validates every `fetch_data`
 call against the catalog. The OECD API rate-limits hard: ~50 quick requests then long 429
 blocks — pace ≥2 s/query, back off ≥90 s, and expect a burst (audit run, agent
 spot-checks, browser session) to poison the limiter for many minutes.
+
+On the OECD network the corporate proxy intercepts `localhost`; add `127.0.0.1` and
+`localhost` to the bypass list or use `curl --noproxy '*'` when probing the local server.
 
 ## SDMX knowledge (hard-won, verified)
 
@@ -54,12 +71,15 @@ spot-checks, browser session) to poison the limiter for many minutes.
   what the constraint allows, not what exists. Verified September 2026: `sal_trend_sta`,
   `sal_trend_act` and `teach_time_trend` **all return 404 for `OECD` and `EU25`** even
   though both codes are in their `areas`. Any "vs OECD average" series on those flows is
-  permanently empty — guard series on `length(x$years)` before adding them.
+  permanently empty — guard series on `length(x$years)` before adding them. Likewise a code
+  missing from a flow's content constraints makes the key builder drop it, turning that
+  dimension into a wildcard (e.g. `enrol_counts` has no `ISCED11_5T8` aggregate); the R
+  `build_key` warns about this.
 - **Flow semantics ≠ flow name**: `vet_dist` is a distribution of VET students ACROSS
-  levels, `mobile_dest` is the origin's share of each HOST's international students,
-  `first_time_tert` is a distribution of entrants across levels (sums to 100). True
-  within-level VET share and outbound destination splits must be DERIVED from
-  `enrol_counts` (see `shiny/R/pages/chapterB.R`).
+  levels, `mobile_origin`/`mobile_dest` report an origin's share of each HOST's
+  international students, `first_time_tert` is a distribution of entrants across levels
+  (sums to 100). Present these published measures with their correct denominators; do not
+  re-derive them from counts (see Data policy).
 - **Denominators differ between sibling measures.** `unemp_rate` is `PT_LF_SUB`
   (% of the *labour force*) while `lf_rate` and `inactivity` are `PT_POP_SUB`
   (% of the *population*). A toggle that switches between them cannot carry one shared
@@ -73,16 +93,18 @@ spot-checks, browser session) to poison the limiter for many minutes.
 - Salary/teaching-time trend indices (`UNIT_MEASURE = IX`) are **2015 = 100** — verified
   against live data (every series is exactly 100.0 at 2015). The DSD itself records no
   base year, so re-verify if the edition changes.
-- Derived chart values are valid only when all source observations share a year.
-  `latest_by_area` takes each series' own latest year, so combining two series without a
-  year check silently mixes vintages. Use `same_year_ratio` / `same_year_add` /
-  `same_year_split` (top of `shiny/R/pages/chapterA.R`).
+- `latest_by_area` (`shiny/R/sdmx.R`) takes each series' own latest year, so series with
+  different reference years must show those years (tooltips carry reference years) rather
+  than being silently combined.
 - Subnational reporting units appear beside their parent country in some flows (`UKB`,
   `UKM` beside `GBR` in `sal_actual` / `sal_sta_rel`; Belgian communities elsewhere).
   They pass a naive `^[A-Z]{3}$` test — exclude via `SUBNAT_CODES` (`shiny/global.R`)
   before ranking or averaging, or "Nth of N" is wrong.
 - Codes differ per dataflow (attainment uses `ISCED11A_*`, finance `ISCED11_*`). Never
-  assume a code exists — check the catalog.
+  assume a code exists — check `shiny/data/catalog.json`.
+- The OECD DSD generator workbooks (Excel, `SDMX/`) are the authority on codelist-wide
+  semantics (code descriptions, hierarchy, sibling codes) that the catalog does not carry.
+  They are **not in this checkout**; ask the user for them if you need them.
 
 ## Conventions
 
@@ -94,8 +116,16 @@ spot-checks, browser session) to poison the limiter for many minutes.
   the Bash tool or explicit encodings. Git-bash `/tmp` is invisible to Windows Python
   (use `cygpath -w`).
 
+## Recovering the JS edition
+
+The frozen JS edition lived under `archive/js-edition/` up to commit `018b05d`. To read or
+restore it: `git show 018b05d:archive/js-edition/README.md`, or
+`git checkout 018b05d -- archive` (the README there records its known data-accuracy
+issues). If a Cloudflare Pages project still pointed at this repo for the JS app, it no
+longer has anything to deploy.
+
 ## Repo layout note
 
-The git repository root is this directory (`EAG-dashboard`). `.claude/` is gitignored.
+The git repository root is this directory (`eag-dashboard`). `.claude/` is gitignored.
 PowerShell 5.1 mangles multi-line `git commit -m` with embedded quotes — commit via the
 Bash tool with a heredoc.

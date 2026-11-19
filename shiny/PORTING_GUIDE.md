@@ -143,7 +143,7 @@ count. Line/time charts: `height = 340`.
 
 ## Verify before finishing
 
-From the `shiny/` dir, with R on PATH (`export PATH="/c/Program Files/R/R-4.6.1/bin:$PATH"`):
+From the `shiny/` dir, with R on PATH (e.g. `export PATH="/c/SmartData/apps/R-4.5/bin:$PATH"` on the OECD laptop; CI uses R 4.6.1):
 
 ```
 Rscript tools/test_boot.R
