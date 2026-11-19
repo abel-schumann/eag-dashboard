@@ -17,9 +17,28 @@ from urllib.parse import urlsplit, urlunsplit, parse_qs, urlencode
 from collections import defaultdict
 
 
+APP = Path(__file__).resolve().parents[1]
+
+
+def active_catalog_path():
+    """The catalog of the published generation, as R/catalog_runtime.R resolves it;
+    the bundled data/catalog.json only before any generation has been published."""
+    pointer = APP / 'data/snapshot/active.json'
+    if pointer.exists():
+        generation = json.loads(pointer.read_text(encoding='utf-8')).get('generation', '')
+        if not generation.startswith('generation-') or '/' in generation or '\\' in generation:
+            raise ValueError(f'Invalid snapshot generation pointer: {generation!r}')
+        path = APP / 'data/snapshot' / generation / 'catalog.json'
+        if path.exists():
+            return path
+    return APP / 'data/catalog.json'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--queries', type=Path, default=Path('query-audit.json'))
+    parser.add_argument('--catalog', type=Path, default=None,
+                        help='catalog the queries were built from (default: the active generation)')
     parser.add_argument('--flows', nargs='*')
     parser.add_argument('--batch', action='store_true', help='Fetch one superset per dataflow, then validate every exact query by filtering rows')
     parser.add_argument('--output', type=Path, default=Path('live-query-audit'))
@@ -31,12 +50,19 @@ def main():
     batches = defaultdict(list)
     for query in queries:
         batches[query['flow'] if args.batch else query['url']].append(query)
-    catalog = json.loads((Path(__file__).resolve().parents[1] / 'data/catalog.json').read_text(encoding='utf-8'))
+    catalog_path = args.catalog or active_catalog_path()
+    catalog = json.loads(catalog_path.read_text(encoding='utf-8'))
     results = []
     for i, members in enumerate(batches.values()):
         query = members[0]
         url = query['url']
-        dims = catalog['FLOWS'][query['flow']]['dims']
+        flow = catalog['FLOWS'][query['flow']]
+        dims = flow['dims']
+        # The dataflow reference in the URL path is AGENCY,ID,VERSION.
+        versions = {urlsplit(q['url']).path.rsplit('/', 2)[1].split(',')[-1] for q in members}
+        if versions != {flow['version']}:
+            raise ValueError(f"{query['flow']}: queries use version(s) {sorted(versions)} but "
+                             f"{catalog_path} has {flow['version']}; pass the matching --catalog")
         keys = [urlsplit(q['url']).path.rsplit('/', 1)[1].split('.') for q in members]
         if any(len(key) != len(dims) for key in keys):
             raise ValueError('Query dimension order does not match current metadata')

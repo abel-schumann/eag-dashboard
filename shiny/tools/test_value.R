@@ -38,7 +38,16 @@ testServer(wrapPf, {
     chk("UTF-8 export retains text after Unicode punctuation", grepl("Country Brief</div><h1>", html, fixed = TRUE) && validUTF8(html))
     chk("summary describes published observations", grepl("Published OECD observations", html))
     chk("has table of published indicator values", grepl("Published indicator values", html) && grepl("<table", html))
-    chk("report card has country + compare dots", grepl("#E87722", html) && grepl("#00877A", html))
+    table_html <- regmatches(html, regexpr('<table class="published-values">.*?</table>', html, perl = TRUE))
+    chk("published-values table has country, compare and OECD columns",
+        length(table_html) == 1 &&
+          grepl("<th>Indicator</th><th>Germany</th><th>France</th><th>Published OECD average</th>",
+                table_html, fixed = TRUE))
+    row_cells <- if (length(table_html) == 1) {
+      body_rows <- regmatches(table_html, gregexpr("<tr><td>.*?</tr>", table_html, perl = TRUE))[[1]]
+      vapply(body_rows, function(r) lengths(regmatches(r, gregexpr("<td>", r, fixed = TRUE))), integer(1))
+    } else integer()
+    chk("published-values rows carry one cell per column", length(row_cells) > 0 && all(row_cells == 4))
     chk("no calculated profile rankings or means", !grepl("top quarter|cross-country average|Compared directly with", html))
     chk("removed peers from brief", !grepl("most similar|Closest education systems", html))
     chk("no onclick handlers left", !grepl("onclick", html))
