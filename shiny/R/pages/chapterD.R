@@ -460,6 +460,7 @@ local({
     # so latest_by_area — which keys on REF_AREA — doesn't apply here).
     output$ch_d5_subj <- renderChart({
       lev <- input[["d5-subj-lev"]] %||% "ISCED11_1"
+      # audit-wildcard: SUBJ_TYPE (one bar per subject)
       rows <- fetch_data("instr_time_subj", list(EDUCATION_LEV = lev), start = "2015")
       by_subj <- compulsory_subject_rows(rows, rv$country)
       if (!nrow(by_subj)) stop(paste0("No subject data for ", area_label(rv$country), " at the selected level."))
@@ -476,6 +477,7 @@ local({
 
     output$d5_subj_coverage <- renderStat({
       lev <- input[["d5-subj-lev"]] %||% "ISCED11_1"
+      # audit-wildcard: SUBJ_TYPE (counts the subjects shown in the chart above)
       rows <- fetch_data("instr_time_subj", list(EDUCATION_LEV = lev), start = "2015")
       subjects <- compulsory_subject_rows(rows, rv$country)
       if (!nrow(subjects)) "No reported subjects for this selection." else

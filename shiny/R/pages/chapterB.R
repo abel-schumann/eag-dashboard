@@ -43,10 +43,12 @@ local({
 
   server <- function(input, output, session, rv) {
 
-    # enrol_rate: SEX/EDUCATION_LEV pinned to totals; AGE toggled.
+    # enrol_rate: SEX/EDUCATION_LEV pinned to totals; AGE toggled. Since v1.1 the flow
+    # also publishes EDUCATION_TYPE = ISCED11_OUT beside formal education (FE), so it
+    # must be pinned or a country can return two competing rows.
     output$ch_b1_rate <- renderChart({
       age <- input[["b1-age"]] %||% "Y15T19"
-      rows <- fetch_data("enrol_rate", list(EDUCATION_LEV = "_T", SEX = "_T", AGE = age), start = "2015")
+      rows <- fetch_data("enrol_rate", list(EDUCATION_LEV = "_T", EDUCATION_TYPE = "FE", SEX = "_T", AGE = age), start = "2015")
       lat <- latest_by_area(rows)
       items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
       barH(items, list(unit = "%", max = 100, decimals = 1), country = rv$country, country2 = rv$country2)
@@ -57,7 +59,7 @@ local({
       age <- input[["b1-trend-age"]] %||% "Y15T19"
       co <- rv$country; cc <- rv$country2
       rows <- fetch_data("enrol_rate",
-        list(EDUCATION_LEV = "_T", SEX = "_T", AGE = age),
+        list(EDUCATION_LEV = "_T", EDUCATION_TYPE = "FE", SEX = "_T", AGE = age),
         start = "2000")
       mine <- by_year(rows, co); oecd <- by_year(rows, "OECD")
       cmp  <- if (!is.null(cc) && cc != co) by_year(rows, cc) else NULL
@@ -395,7 +397,9 @@ local({
     # value = % of the highlight country's international students from each origin.
     # Fetch all destinations (country-independent for the snapshot); filter in R.
     # Excludes ORIGIN == highlight country (homecoming nationals, not inbound students).
+    # The catalog pins mobile_origin to v1.0: v1.1 only publishes regional ORIGIN groups.
     output$ch_b5_origin <- renderChart({
+      # audit-wildcard: ORIGIN (one bar per origin country)
       rows <- fetch_data("mobile_origin", list(), start = "2015")
       rows <- rows[rows$REF_AREA == rv$country & rows$ORIGIN != rv$country, , drop = FALSE]
       items <- top10_by_dim(rows, "ORIGIN")
@@ -406,6 +410,7 @@ local({
     # Published host-side shares, filtered by origin; never estimated outbound shares.
     output$ch_b5_dest <- renderChart({
       co <- rv$country
+      # audit-wildcard: ORIGIN (filtered to the highlight country below)
       rows <- fetch_data("mobile_origin", list(), start = "2015")
       rows <- rows[rows$ORIGIN == co & rows$REF_AREA != co, , drop = FALSE]
       items <- top10_by_dim(rows, "REF_AREA")
