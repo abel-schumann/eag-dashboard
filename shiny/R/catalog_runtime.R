@@ -23,6 +23,8 @@ load_active_catalog <- function(dir = active_generation()) {
 }
 
 sync_snapshot_generation <- function() {
+  # Inside with_snapshot_generation() the generation is bound for the whole render.
+  if (.generation_pinned > 0L) return(invisible())
   dir <- active_generation()
   if (identical(dir, .generation_seen)) return(invisible())
   catalog <- load_active_catalog(dir)
@@ -34,4 +36,32 @@ sync_snapshot_generation <- function() {
   .generation_seen <<- dir
   if (exists(".memo")) rm(list = ls(.memo, all.names = TRUE), envir = .memo)
   invisible()
+}
+
+# Bind one generation for everything `expr` fetches, so a chart or profile built from
+# several queries cannot straddle a publication. Shiny evaluates one output at a time
+# per process, and nested calls (a render inside a reactive) share the outer binding.
+.generation_pinned <- 0L
+with_snapshot_generation <- function(expr) {
+  sync_snapshot_generation()
+  .generation_pinned <<- .generation_pinned + 1L
+  on.exit(.generation_pinned <<- .generation_pinned - 1L, add = TRUE)
+  force(expr)
+}
+
+# Published generations are kept briefly so a render that bound the previous one can
+# finish; anything older (and any staging directory a crashed worker left) is removed.
+prune_snapshot_generations <- function(keep_previous = 1L) {
+  pointer <- file.path(SNAP_ROOT, "active.json")
+  active <- if (file.exists(pointer))
+    tryCatch(jsonlite::fromJSON(pointer, simplifyVector = FALSE)$generation, error = function(e) NULL)
+  if (!is.character(active) || length(active) != 1) return(invisible(character()))
+  dirs <- list.files(SNAP_ROOT, pattern = "^generation-", full.names = TRUE)
+  dirs <- dirs[dir.exists(dirs) & basename(dirs) != active]
+  if (!length(dirs)) return(invisible(character()))
+  complete <- file.exists(file.path(dirs, ".last_success"))
+  recent <- dirs[complete][order(file.mtime(dirs[complete]), decreasing = TRUE)]
+  drop <- setdiff(dirs, head(recent, keep_previous))
+  unlink(drop, recursive = TRUE, force = TRUE)
+  invisible(drop)
 }

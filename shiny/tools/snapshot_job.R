@@ -46,13 +46,19 @@ run_job <- function() {
   staging <- tempfile(paste0(generation, "-"), tmpdir = SNAP_ROOT)
   generation <- basename(staging)
   dir.create(staging, recursive = TRUE)
+  # Every exit before publication (stop(), a failed step) discards the staging copy;
+  # otherwise each hourly retry during an outage would leave a full snapshot behind.
+  published <- FALSE
+  on.exit(if (!published) unlink(staging, recursive = TRUE, force = TRUE), add = TRUE, after = FALSE)
   candidate <- file.path(staging, "catalog.json")
   .write_json_atomic(CATALOG, candidate)
   python <- Sys.which("python3")
   if (!nzchar(python)) python <- Sys.which("python")
   if (!nzchar(python)) stop("Python 3 is required for automatic OECD metadata updates")
   log <- file.path(SNAP_ROOT, "worker.log")
-  write_snapshot_health("refreshing", "Checking OECD versions and building a complete snapshot generation")
+  # Keep reporting the generation readers are served (ready/stale/...): a refresh in
+  # progress must not make a healthy container look unhealthy for 15-25 minutes.
+  write_snapshot_health(message = "Snapshot refresh in progress; serving the current generation")
   status <- system2(python, c(shQuote(file.path(APP_DIR, "tools", "update_catalog.py")),
                               "--refresh", "--catalog", shQuote(candidate)),
                     stdout = log, stderr = log)
@@ -61,27 +67,41 @@ run_job <- function() {
   # replaces every body from the API before this generation can become active.
   files <- .snapshot_files()
   if (length(files) && !all(file.copy(files, staging))) stop("Could not seed the snapshot generation")
-  previous_dir <- Sys.getenv("EAG_SNAPSHOT_DIR", unset = NA_character_)
-  previous_catalog <- Sys.getenv("EAG_CATALOG_FILE", unset = NA_character_)
+  staging_env <- c("EAG_SNAPSHOT_DIR", "EAG_CATALOG_FILE", "EAG_SNAPSHOT_STAGING")
+  previous_env <- Sys.getenv(staging_env, unset = NA_character_, names = TRUE)
   on.exit({
-    if (is.na(previous_dir)) Sys.unsetenv("EAG_SNAPSHOT_DIR") else Sys.setenv(EAG_SNAPSHOT_DIR = previous_dir)
-    if (is.na(previous_catalog)) Sys.unsetenv("EAG_CATALOG_FILE") else Sys.setenv(EAG_CATALOG_FILE = previous_catalog)
+    for (name in staging_env) {
+      if (is.na(previous_env[[name]])) Sys.unsetenv(name)
+      else do.call(Sys.setenv, stats::setNames(list(previous_env[[name]]), name))
+    }
   }, add = TRUE)
-  Sys.setenv(EAG_SNAPSHOT_DIR = staging, EAG_CATALOG_FILE = candidate)
+  # EAG_SNAPSHOT_STAGING keeps the build/refresh subprocesses from writing health.json.
+  Sys.setenv(EAG_SNAPSHOT_DIR = staging, EAG_CATALOG_FILE = candidate, EAG_SNAPSHOT_STAGING = "true")
   for (script in c("build_snapshot.R", "refresh_snapshot.R")) {
     status <- system2(file.path(R.home("bin"), "Rscript"),
       shQuote(file.path(APP_DIR, "tools", script)), stdout = log, stderr = log)
     if (status != 0L) break
   }
   # Restore the reader context before health checks or publication.
-  Sys.unsetenv(c("EAG_SNAPSHOT_DIR", "EAG_CATALOG_FILE"))
+  Sys.unsetenv(staging_env)
   if (status == 0L) {
     manifest <- fromJSON(file.path(staging, "manifest.json"), simplifyVector = FALSE)
     if (!length(manifest$queries) || !file.exists(file.path(staging, ".last_success")))
       stop("Candidate generation has no complete refreshed manifest")
     .write_json_atomic(list(generation = generation), file.path(SNAP_ROOT, "active.json"))
+    published <- TRUE
     sync_snapshot_generation()
-    write_snapshot_health("ready", "Published a complete snapshot with current OECD metadata")
+    prune_snapshot_generations()
+    retained <- length(manifest$retained_previous)
+    held <- Filter(function(h) !any(startsWith(unlist(h$reasons), "pinned:")),
+      tryCatch(fromJSON(candidate, simplifyVector = FALSE)$HELD_UPDATES, error = function(e) NULL))
+    notes <- c(
+      if (retained) sprintf("%d entries now empty upstream kept their previous data", retained),
+      if (length(held)) sprintf("%d OECD version updates held for review (%s)", length(held),
+                                paste(vapply(held, function(h) h$flow, character(1)), collapse = ", ")))
+    write_snapshot_health(if (retained) "degraded" else "ready",
+      paste(c("Published a complete snapshot with current OECD metadata", notes), collapse = "; "),
+      retained)
   } else {
     write_snapshot_health(if (current$entries > 0) "degraded" else "unhealthy",
       "Snapshot update failed; previous generation retained; see worker.log", 1L)

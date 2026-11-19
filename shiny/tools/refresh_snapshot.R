@@ -21,7 +21,7 @@ if (!length(files)) {
 }
 
 write_snapshot_health("refreshing", sprintf("Refreshing %d entries", length(files)))
-ok <- 0L; failed <- 0L; corrupt <- 0L
+ok <- 0L; failed <- 0L; corrupt <- 0L; emptied <- character()
 for (f in files) {
   e <- tryCatch(readRDS(f), error = function(err) NULL)
   if (is.null(e) || is.null(e$url)) {
@@ -33,11 +33,15 @@ for (f in files) {
     failed <- failed + 1L
     next
   }
-  # A formerly populated query disappearing is a compatibility failure, not a
-  # successful update that can erase the last usable observations.
+  # A formerly populated query coming back empty must not erase the last published
+  # observations. Keep the previous body untouched (its fetch time `t` stays, so
+  # freshness is reported honestly) and list it for review. One withdrawn series no
+  # longer vetoes every future refresh; many at once (EAG_SNAPSHOT_MAX_EMPTIED) still
+  # blocks publication, because that points to an API or metadata break.
   if (nzchar(e$body) && nrow(parse_csv(e$body)) > 0 &&
       (!nzchar(body) || nrow(parse_csv(body)) == 0)) {
-    failed <- failed + 1L
+    emptied <- c(emptied, basename(f))
+    message(sprintf("[refresh] now empty upstream, previous body retained: %s", e$url))
     next
   }
   .write_rds_atomic(list(url = e$url, t = as.numeric(Sys.time()), body = body), f)
@@ -52,25 +56,38 @@ readable <- vapply(files_after, function(f) {
 expected <- suppressWarnings(as.integer(if (is.null(manifest$count)) length(files) else manifest$count))
 coverage_ok <- length(files_after) >= expected && all(readable)
 
-log_line <- sprintf("%s refreshed %d/%d; fetch failures=%d; corrupt=%d; coverage=%s",
+max_emptied <- suppressWarnings(as.integer(Sys.getenv("EAG_SNAPSHOT_MAX_EMPTIED", "10")))
+if (is.na(max_emptied) || max_emptied < 0L) max_emptied <- 10L
+emptied_ok <- length(emptied) <= max_emptied
+
+log_line <- sprintf("%s refreshed %d/%d; fetch failures=%d; corrupt=%d; emptied upstream (previous kept)=%d; coverage=%s",
                     format(Sys.time(), tz = "UTC", usetz = TRUE), ok, length(files),
-                    failed, corrupt, if (coverage_ok) "ok" else "failed")
+                    failed, corrupt, length(emptied), if (coverage_ok) "ok" else "failed")
 .atomic_replace(file.path(SNAP_DIR, "refresh.log"),
                 function(tmp) writeLines(log_line, tmp, useBytes = TRUE))
 
-if (failed == 0L && corrupt == 0L && coverage_ok) {
+if (failed == 0L && corrupt == 0L && coverage_ok && emptied_ok) {
   .write_json_atomic(list(schema = 1L, end_period = default_end_period(),
                           contract_id = .snapshot_contract_id(),
                           count = length(files_after),
-                          queries = sort(basename(files_after))), SNAP_MANIFEST_FILE)
+                          queries = sort(basename(files_after)),
+                          retained_previous = as.list(sort(emptied))), SNAP_MANIFEST_FILE)
   mark_snapshot_success()
-  write_snapshot_health("ready", sprintf("Refreshed and validated %d entries", ok))
-  cat(sprintf("refreshed %d/%d; validation clean\n", ok, length(files)))
+  if (length(emptied)) {
+    write_snapshot_health("degraded", sprintf(
+      "Refreshed %d entries; %d now empty upstream kept their previous data", ok, length(emptied)),
+      length(emptied))
+  } else {
+    write_snapshot_health("ready", sprintf("Refreshed and validated %d entries", ok))
+  }
+  cat(sprintf("refreshed %d/%d; %d retained from previous data; validation clean\n",
+              ok, length(files), length(emptied)))
   quit(status = 0)
 }
 
-msg <- sprintf("Refresh incomplete: %d fetch failures, %d corrupt entries; previous data retained",
-               failed, corrupt)
-write_snapshot_health(if (coverage_ok) "degraded" else "unhealthy", msg, failed + corrupt)
+msg <- sprintf(paste("Refresh incomplete: %d fetch failures, %d corrupt entries,",
+                     "%d entries empty upstream (limit %d); previous data retained"),
+               failed, corrupt, length(emptied), max_emptied)
+write_snapshot_health(if (coverage_ok) "degraded" else "unhealthy", msg, failed + corrupt + length(emptied))
 cat(msg, "\n")
 quit(status = 1)

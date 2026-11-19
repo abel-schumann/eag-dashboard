@@ -42,6 +42,31 @@ sync_snapshot_generation()
 stopifnot(pointer_reads == 1L, identical(SNAP_DIR, candidate),
           identical(FLOWS$attainment$version, "99.0"))
 active_generation <- resolve_generation
+# A render bound with with_snapshot_generation() must read every query from one
+# generation even if the worker publishes part-way through; the next render switches.
+.write_json_atomic(list(generation = basename(candidate)), file.path(SNAP_ROOT, "active.json"))
+.generation_seen <- NULL
+seen <- with_snapshot_generation({
+  first <- SNAP_DIR
+  .write_json_atomic(list(generation = basename(next_candidate)), file.path(SNAP_ROOT, "active.json"))
+  sync_snapshot_generation()                       # what fetch_data() calls per query
+  inner <- with_snapshot_generation(SNAP_DIR)       # nested renders share the outer binding
+  c(first, SNAP_DIR, inner, FLOWS$attainment$version)
+})
+stopifnot(identical(seen, c(candidate, candidate, candidate, "99.0")), .generation_pinned == 0L)
+sync_snapshot_generation()
+stopifnot(identical(SNAP_DIR, next_candidate), identical(FLOWS$attainment$version, "100.0"))
+try(with_snapshot_generation(stop("render error")), silent = TRUE)
+stopifnot(.generation_pinned == 0L)
+# Pruning keeps the active generation and the newest complete previous one, and
+# removes older generations plus incomplete leftovers.
+old_gen <- file.path(SNAP_ROOT, "generation-20260101-old")
+leftover <- file.path(SNAP_ROOT, "generation-20260102-leftover")
+dir.create(old_gen); dir.create(leftover)
+for (g in c(old_gen, candidate)) writeLines("ok", file.path(g, ".last_success"))
+invisible(Sys.setFileTime(old_gen, Sys.time() - 86400))
+prune_snapshot_generations()
+stopifnot(dir.exists(next_candidate), dir.exists(candidate), !dir.exists(old_gen), !dir.exists(leftover))
 .write_json_atomic(list(generation = "../outside"), file.path(SNAP_ROOT, "active.json"))
 stopifnot(inherits(try(active_generation(), silent = TRUE), "try-error"))
 cat("CATALOG GENERATION CONTRACTS OK\n")

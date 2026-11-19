@@ -186,7 +186,7 @@ renderChart <- function(expr) {
       .qcollect$active <- NULL
     }, add = TRUE)
     tryCatch({
-      widget <- eval(q, penv)
+      widget <- with_snapshot_generation(eval(q, penv))
       htmlwidgets::onRender(widget,
         "function(el){if(window.eagApplyPanelSources)window.eagApplyPanelSources(el.id);}")
     },
@@ -204,7 +204,7 @@ renderStat <- function(expr) {
   q <- substitute(expr)
   penv <- parent.frame()
   renderText({
-    tryCatch({ v <- eval(q, penv); if (is.null(v) || is.na(v)) "—" else v },
+    tryCatch({ v <- with_snapshot_generation(eval(q, penv)); if (is.null(v) || is.na(v)) "—" else v },
       error = function(e) "—")
   })
 }
@@ -214,7 +214,7 @@ renderPanelUI <- function(expr) {
   q <- substitute(expr)
   penv <- parent.frame()
   renderUI({
-    tryCatch(eval(q, penv),
+    tryCatch(with_snapshot_generation(eval(q, penv)),
       error = function(e) div(class = "err", paste0("⚠ ", conditionMessage(e))))
   })
 }

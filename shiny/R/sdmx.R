@@ -179,6 +179,13 @@ snapshot_status <- function(state = NULL, message = NULL, failures = NULL, valid
 }
 
 write_snapshot_health <- function(state = NULL, message = NULL, failures = NULL) {
+  # health.json describes the generation readers are served. Build/refresh scripts run
+  # by snapshot_job.R work on an unpublished staging generation, so they must not
+  # overwrite it; the job reports their outcome once it publishes or gives up.
+  if (.env_true("EAG_SNAPSHOT_STAGING")) {
+    if (!is.null(message)) message("[health, staging] ", if (!is.null(state)) paste0(state, ": "), message)
+    return(invisible(NULL))
+  }
   h <- snapshot_status(state, message, failures)
   .write_json_atomic(h, SNAP_HEALTH_FILE)
   invisible(h)
@@ -377,8 +384,9 @@ sdmx_query_url <- function(flow_key, filters = list(), start = "2010",
 # Columns are the CSV headers (REF_AREA, TIME_PERIOD, OBS_VALUE, plus <DIM>_LABEL).
 fetch_data <- function(flow_key, filters = list(), start = "2010",
                        end = default_end_period()) {
-  # Bind metadata and data once for this synchronous fetch, so a publication
-  # between key-building steps cannot mix dimensions from different versions.
+  # Bind metadata and data for this fetch, so a publication between key-building steps
+  # cannot mix dimensions from different versions. Inside with_snapshot_generation()
+  # (every chart/panel render) this is a no-op and the whole render shares one binding.
   if (exists("sync_snapshot_generation")) sync_snapshot_generation()
   f <- flow_meta(flow_key)
   url <- sdmx_query_url(flow_key, filters, start, end)

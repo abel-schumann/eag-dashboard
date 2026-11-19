@@ -133,16 +133,14 @@ local({
           <div class="pf-duelrow pf-duel-a">
             <span class="pf-duelname">%s</span>
             <span class="pf-val pf-val-a">%s</span>
-            %s
           </div>
           <div class="pf-duelrow pf-duel-b">
             <span class="pf-duelname">%s</span>
             <span class="pf-val pf-val-b">%s</span>
-            %s
           </div>
         </div>',
-        area_label(co), dated_value(a$v, a$year), "",
-        area_label(cc), dated_value(a$v2, a$year2), "")
+        area_label(co), dated_value(a$v, a$year),
+        area_label(cc), dated_value(a$v2, a$year2))
     } else {
       sprintf(
         '<div class="pf-valrow">
@@ -158,10 +156,8 @@ local({
         %s
         <div class="pf-comparow">
           %s
-          %s
         </div>
         <div class="pf-bottomrow">
-          %s
           %s
         </div>
         %s
@@ -170,8 +166,6 @@ local({
       ind$label,
       value_block,
       if (!is.na(a$oecd)) sprintf('<span class="pf-oecd">OECD %s</span>', dated_value(a$oecd, a$oecd_year)) else "",
-      "",
-      if (is.null(cc)) "" else "",
       spark_svg(a$spark, a$spark2),
       if (!is.null(ind$noteUnit)) sprintf('<div class="pf-unitnote">%s</div>', ind$noteUnit) else "")
   }
@@ -319,9 +313,13 @@ local({
     # Fetch every headline indicator (all countries, from 2005) and analyse it for
     # the current highlight/compare selection. A failed/empty indicator is dropped
     # rather than failing the whole profile (mirrors the JS Promise.allSettled).
+    # All indicators are read from one snapshot generation.
     results <- reactive({
       co <- rv$country; cc <- rv$country2
       if (!is_country(co)) return(list())
+      with_snapshot_generation(collect_results(co, cc))
+    })
+    collect_results <- function(co, cc) {
       out <- list()
       for (ind in INDICATORS) {
         rows <- tryCatch(
@@ -334,7 +332,7 @@ local({
         }
       }
       out
-    })
+    }
 
     output$pf_title <- renderText({
       co <- rv$country; cc <- rv$country2
