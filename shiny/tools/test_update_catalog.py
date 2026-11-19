@@ -1,7 +1,7 @@
 """Offline tests for exact DSD matching and fail-closed version updates."""
 import copy
 import unittest
-from update_catalog import parse_structure, update
+from update_catalog import apply_pins, parse_structure, update
 
 
 class CatalogTests(unittest.TestCase):
@@ -95,6 +95,22 @@ class CatalogTests(unittest.TestCase):
         catalog = self.catalog(dims=["SEX", "REF_AREA"])
         _, held = update(catalog, self.client(self.fixture()))
         self.assertIn("dimension order changed", held[0]["reasons"])
+
+    def test_bundled_pin_moves_a_published_catalog_back(self):
+        # Deployed generation is on 1.1 with no pin; the code's catalog pins 1.0.
+        data = self.fixture()
+        data["dataflows"].insert(0, dict(data["dataflows"][0], version="1.0"))
+        data["contentConstraints"][0]["cubeRegions"][0]["keyValues"][0]["values"] = ["_T", "F"]
+        published = self.catalog(version="1.1")
+        bundled = self.catalog(pinned_version="1.0", pin_reason="1.1 lacks detail")
+        apply_pins(published, bundled)
+        changes, held = update(published, self.client(data), refresh=True)
+        flow = published["FLOWS"]["flow"]
+        self.assertEqual((flow["version"], flow["pinned_version"]), ("1.0", "1.0"))
+        self.assertEqual(changes[0]["latest"], "1.0")          # not held despite new codes
+        self.assertTrue(all(h["reasons"][0].startswith("pinned") for h in held))
+        apply_pins(published, self.catalog())                 # pin removed in the code
+        self.assertNotIn("pinned_version", published["FLOWS"]["flow"])
 
     def test_pinned_version_is_kept_and_reported(self):
         data = self.fixture()

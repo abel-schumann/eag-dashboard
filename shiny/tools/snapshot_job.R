@@ -59,8 +59,11 @@ run_job <- function() {
   # Keep reporting the generation readers are served (ready/stale/...): a refresh in
   # progress must not make a healthy container look unhealthy for 15-25 minutes.
   write_snapshot_health(message = "Snapshot refresh in progress; serving the current generation")
+  # The candidate starts from the published catalog; pins come from the code's bundled
+  # catalog so that adding or removing a pin takes effect on the next run.
   status <- system2(python, c(shQuote(file.path(APP_DIR, "tools", "update_catalog.py")),
-                              "--refresh", "--catalog", shQuote(candidate)),
+                              "--refresh", "--catalog", shQuote(candidate),
+                              "--pins-from", shQuote(file.path(APP_DIR, "data", "catalog.json"))),
                     stdout = log, stderr = log)
   if (status != 0L) stop("OECD metadata update failed; previous generation retained; see worker.log")
   # Reuse cached bodies to enumerate coverage cheaply. A subsequent full refresh

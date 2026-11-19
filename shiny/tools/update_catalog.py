@@ -112,6 +112,19 @@ def shape_changes(old, new):
     return problems
 
 
+def apply_pins(catalog, source):
+    """Make `catalog`'s version pins match `source` (the catalog bundled with the
+    code). The worker starts from the published generation's catalog, so without
+    this a pin added or removed in the code would never reach a running deployment."""
+    for key, flow in catalog["FLOWS"].items():
+        src = source.get("FLOWS", {}).get(key, {})
+        for field in ("pinned_version", "pin_reason"):
+            if field in src:
+                flow[field] = src[field]
+            else:
+                flow.pop(field, None)
+
+
 def update(catalog, client, refresh=False, accept=()):
     """Move flows to OECD's latest versions. A flow with `pinned_version` stays on that
     version. A version change that alters the flow's shape (see shape_changes) is held
@@ -138,7 +151,8 @@ def update(catalog, client, refresh=False, accept=()):
         data = client.get(f"{base}/dataflow/{agency}/{old['id']}/{version}?references=all")
         entry, areas = parse_structure(data, old["id"], version, agency)
         if old["version"] != version:
-            problems = shape_changes(old, entry)
+            # Moving to a pinned version is itself the reviewed decision; never hold it.
+            problems = [] if pinned else shape_changes(old, entry)
             if problems and key not in accept:
                 print(f"Holding {key} on {old['version']}: " + "; ".join(problems), flush=True)
                 held.append(dict(flow=key, current=old["version"], latest=version, reasons=problems))
@@ -161,8 +175,13 @@ def main():
     parser.add_argument("--accept", nargs="*", default=[], metavar="FLOW_KEY",
                         help="apply these flows' version changes even if their shape changed "
                              "(after checking every page query that uses them)")
+    parser.add_argument("--pins-from", type=Path, default=None, metavar="CATALOG",
+                        help="take pinned_version/pin_reason from this catalog (the worker "
+                             "passes the bundled data/catalog.json)")
     args = parser.parse_args()
     catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
+    if args.pins_from:
+        apply_pins(catalog, json.loads(args.pins_from.read_text(encoding="utf-8")))
     changes, held = update(catalog, Client(), refresh=args.refresh, accept=set(args.accept))
     print(json.dumps({"checked": len(catalog["FLOWS"]), "version_changes": changes,
                       "held_updates": held}, indent=2))
