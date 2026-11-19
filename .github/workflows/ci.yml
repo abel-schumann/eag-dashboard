@@ -1,5 +1,4 @@
-# CI for the EAG dashboard. shiny/ is the primary edition (see CLAUDE.md); the JS app
-# at the repo root is frozen, so only the Shiny suite runs here.
+# CI for the EAG dashboard. shiny/ is the only edition (see CLAUDE.md).
 name: ci
 
 on:

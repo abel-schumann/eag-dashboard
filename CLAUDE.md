@@ -42,12 +42,11 @@ Rscript tools/build_snapshot.R      # optional: without it, dev mode fetches liv
 Rscript -e 'shiny::runApp(".", port = 8100, launch.browser = TRUE)'
 ```
 
-Tests (CI runs these, all offline) live in `shiny/tools/test_*.R`: `test_boot`,
-`test_charts`, `test_improvements`, `test_value`, `test_tooltip_years`,
-`test_data_contracts`, `test_catalog_runtime`, `test_published_values`,
-`test_accessibility`, `test_country_selection`. The authoritative list is
-`.github/workflows/ci.yml`. Offline runs need `EAG_TEST_FIXTURES=true
-EAG_SNAPSHOT_READ_ONLY=true`.
+Tests (all offline, run from `shiny/`) are `tools/test_*.R` plus
+`tools/test_update_catalog.py` and the static audit `tools/audit_r_pages.py`; browser E2E
+is `tools/serve_e2e.R` + `tools/click_test.R`. The authoritative list, order and env vars
+are in `.github/workflows/ci.yml` (e.g. `test_value.R` needs `EAG_TEST_FIXTURES=true
+EAG_SNAPSHOT_READ_ONLY=true`).
 
 Query audit: `python shiny/tools/audit_r_pages.py` statically validates every `fetch_data`
 call against the catalog. The OECD API rate-limits hard: ~50 quick requests then long 429
@@ -72,14 +71,15 @@ On the OECD network the corporate proxy intercepts `localhost`; add `127.0.0.1` 
   `sal_trend_act` and `teach_time_trend` **all return 404 for `OECD` and `EU25`** even
   though both codes are in their `areas`. Any "vs OECD average" series on those flows is
   permanently empty — guard series on `length(x$years)` before adding them. Likewise a code
-  missing from a flow's content constraints makes the key builder drop it, turning that
-  dimension into a wildcard (e.g. `enrol_counts` has no `ISCED11_5T8` aggregate); the R
-  `build_key` warns about this.
+  missing from a flow's content constraints would silently turn that dimension into a
+  wildcard (e.g. `enrol_counts` has no `ISCED11_5T8` aggregate), so `build_key`
+  (`shiny/R/sdmx.R`) stops with an error instead.
 - **Flow semantics ≠ flow name**: `vet_dist` is a distribution of VET students ACROSS
-  levels, `mobile_origin`/`mobile_dest` report an origin's share of each HOST's
-  international students, `first_time_tert` is a distribution of entrants across levels
-  (sums to 100). Present these published measures with their correct denominators; do not
-  re-derive them from counts (see Data policy).
+  levels, `mobile_origin` gives each HOST's mobile tertiary students by country of origin
+  (so "where do this country's students go" panels read it with the host's mobile students
+  as denominator — see B5 in `shiny/R/pages/chapterB.R`), `first_time_tert` is a
+  distribution of entrants across levels (sums to 100). Present these published measures
+  with their correct denominators; do not re-derive them from counts (see Data policy).
 - **Denominators differ between sibling measures.** `unemp_rate` is `PT_LF_SUB`
   (% of the *labour force*) while `lf_rate` and `inactivity` are `PT_POP_SUB`
   (% of the *population*). A toggle that switches between them cannot carry one shared
