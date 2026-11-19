@@ -4,6 +4,11 @@
 Uses the same public SDMX service as Data Explorer. Never changes an existing
 catalog unless every requested flow has valid metadata. Run with --check to
 detect version drift without writing; --refresh also refreshes unchanged versions.
+
+Version changes that alter a flow's shape (dimension order, a single-code dimension
+gaining codes, codes disappearing) are held on the current version until reviewed and
+passed with --accept. A flow entry with "pinned_version" never moves; add one (plus a
+"pin_reason") when OECD's latest version no longer carries what a page needs.
 """
 import argparse
 import json
@@ -50,15 +55,20 @@ def parse_structure(data, flow_id, version, agency):
     raw_dims = sorted(structures[0]["dataStructureComponents"]["dimensionList"]["dimensions"],
                       key=lambda d: d["position"])
     codelists = {f"{c['agencyID']}:{c['id']}({c['version']})": c for c in data["codelists"]}
-    constraints = data.get("contentConstraints", [])
+    # SDMX-JSON 1.0 calls these contentConstraints (type, isIncluded, string values);
+    # SDMX-JSON 2.0, which OECD serves since late 2026, calls them dataConstraints
+    # (role, include, {"value": code} objects). Accept both.
+    constraints = data.get("contentConstraints") or data.get("dataConstraints") or []
     # A response scoped to one flow must have one actual content constraint.
-    actual = [c for c in constraints if c.get("type", "Actual").lower() == "actual"]
+    actual = [c for c in constraints
+              if (c.get("type") or c.get("role") or "Actual").lower() == "actual"]
     if len(actual) != 1:
         raise ValueError(f"Expected one actual content constraint for {flow_id}")
     regions = actual[0].get("cubeRegions", [])
-    if len(regions) != 1 or regions[0].get("isIncluded", True) is not True:
+    if len(regions) != 1 or regions[0].get("isIncluded", regions[0].get("include", True)) is not True:
         raise ValueError(f"Unsupported content constraint for {flow_id}")
-    present = {k["id"]: k["values"] for k in regions[0]["keyValues"] if "values" in k}
+    present = {k["id"]: [v["value"] if isinstance(v, dict) else v for v in k["values"]]
+               for k in regions[0]["keyValues"] if "values" in k}
     dims, codes, labels = [], {}, {}
     for dim in raw_dims:
         name = dim["id"]
@@ -84,26 +94,63 @@ def parse_structure(data, flow_id, version, agency):
                 dims=dims, areas=sorted(labels), codes=codes), labels
 
 
-def update(catalog, client, refresh=False):
+def shape_changes(old, new):
+    """Differences between versions that can silently change what an existing query
+    returns. Reporting areas are excluded: pages fetch every area and filter in R."""
+    problems = []
+    if old.get("dims") != new["dims"]:
+        problems.append("dimension order changed")
+    for dim, codes in new["codes"].items():
+        before = set(old.get("codes", {}).get(dim, {}))
+        if len(before) == 1 and len(codes) > 1:
+            problems.append(f"{dim} gained codes {sorted(set(codes) - before)}; "
+                            "queries that relied on the single code would now mix them")
+        lost = before - set(codes)
+        if lost:
+            problems.append(f"{dim} lost {len(lost)} of {len(before)} codes "
+                            f"(e.g. {', '.join(sorted(lost)[:5])})")
+    return problems
+
+
+def update(catalog, client, refresh=False, accept=()):
+    """Move flows to OECD's latest versions. A flow with `pinned_version` stays on that
+    version. A version change that alters the flow's shape (see shape_changes) is held
+    on the current version and reported unless its key is in `accept`; held updates are
+    recorded in catalog["HELD_UPDATES"] so the worker can surface them."""
     base, agency = catalog["SDMX_BASE"], catalog["AGENCY"]
     listing = client.get(f"{base}/dataflow/{agency}/all/latest?references=none")
     latest = {f["id"]: f for f in listing["dataflows"] if f["agencyID"] == agency}
-    changes = []
+    changes, held = [], []
     for key, old in list(catalog["FLOWS"].items()):
         if old["id"] not in latest:
             raise ValueError(f"Published dataflow disappeared: {key}")
-        version = latest[old["id"]]["version"]
+        newest = latest[old["id"]]["version"]
+        pinned = old.get("pinned_version")
+        version = pinned or newest
         if not re.fullmatch(r"\d+(?:\.\d+)+", version):
             raise ValueError(f"Unexpected version: {version}")
+        if pinned and newest != pinned:
+            held.append(dict(flow=key, current=pinned, latest=newest,
+                             reasons=[f"pinned: {old.get('pin_reason', 'no reason recorded')}"]))
+        if not (refresh or old["version"] != version):
+            continue
+        print(f"Refreshing {key}: {old['version']} -> {version}", flush=True)
+        data = client.get(f"{base}/dataflow/{agency}/{old['id']}/{version}?references=all")
+        entry, areas = parse_structure(data, old["id"], version, agency)
         if old["version"] != version:
+            problems = shape_changes(old, entry)
+            if problems and key not in accept:
+                print(f"Holding {key} on {old['version']}: " + "; ".join(problems), flush=True)
+                held.append(dict(flow=key, current=old["version"], latest=version, reasons=problems))
+                continue
             changes.append(dict(flow=key, previous=old["version"], latest=version))
-        if refresh or old["version"] != version:
-            print(f"Refreshing {key}: {old['version']} -> {version}", flush=True)
-            data = client.get(f"{base}/dataflow/{agency}/{old['id']}/{version}?references=all")
-            entry, areas = parse_structure(data, old["id"], version, agency)
-            catalog["FLOWS"][key] = entry
-            catalog["AREA_NAMES"].update(areas)
-    return changes
+        for field in ("pinned_version", "pin_reason"):
+            if field in old:
+                entry[field] = old[field]
+        catalog["FLOWS"][key] = entry
+        catalog["AREA_NAMES"].update(areas)
+    catalog["HELD_UPDATES"] = held
+    return changes, held
 
 
 def main():
@@ -111,12 +158,16 @@ def main():
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--refresh", action="store_true")
     parser.add_argument("--catalog", type=Path, default=APP / "data/catalog.json")
+    parser.add_argument("--accept", nargs="*", default=[], metavar="FLOW_KEY",
+                        help="apply these flows' version changes even if their shape changed "
+                             "(after checking every page query that uses them)")
     args = parser.parse_args()
     catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
-    changes = update(catalog, Client(), refresh=args.refresh)
-    print(json.dumps({"checked": len(catalog["FLOWS"]), "version_changes": changes}, indent=2))
+    changes, held = update(catalog, Client(), refresh=args.refresh, accept=set(args.accept))
+    print(json.dumps({"checked": len(catalog["FLOWS"]), "version_changes": changes,
+                      "held_updates": held}, indent=2))
     if args.check:
-        raise SystemExit(1 if changes else 0)
+        raise SystemExit(1 if changes or held else 0)
     body = json.dumps(catalog, ensure_ascii=False, indent=1) + "\n"
     if body != args.catalog.read_text(encoding="utf-8"):
         tmp = args.catalog.with_suffix(".json.tmp")
