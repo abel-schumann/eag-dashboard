@@ -22,28 +22,6 @@ latest <- function(code, value, year) {
 }
 
 cat("== reference-year propagation ==\n")
-ratio <- same_year_ratio(
-  latest(c("DEU", "FRA"), c(40, 30), c("2024", "2024")),
-  latest(c("DEU", "FRA"), c(100, 60), c("2024", "2023")),
-  c("DEU", "FRA"), multiplier = 100)
-chk("same-year ratio preserves year", identical(ratio$year[1], "2024"))
-chk("mismatched ratio has no plotted value/year", is.na(ratio$value[2]) && is.na(ratio$year[2]))
-
-combined <- same_year_add(
-  latest(c("DEU", "FRA"), c(10, 20), c("2024", "2024")),
-  latest(c("DEU", "FRA"), c(5, 7), c("2024", "2023")),
-  c("DEU", "FRA"))
-chk("same-year combined observation carries year", identical(combined$year[1], "2024"))
-chk("mismatched combined observation is NA", is.na(combined$value[2]) && is.na(combined$year[2]))
-
-split <- same_year_split(
-  latest(c("DEU", "FRA"), c(75, 30), c("2024", "2024")),
-  latest(c("DEU", "FRA"), c(25, 70), c("2024", "2023")),
-  c("DEU", "FRA"))
-chk("same-year split has one reference year", identical(split$year[1], "2024"))
-chk("same-year split sums to 100", isTRUE(all.equal(split$first_value[1] + split$second_value[1], 100)))
-chk("mismatched split is NA", is.na(split$first_value[2]) && is.na(split$second_value[2]))
-
 items <- data.frame(code = c("DEU", "FRA"), value = c(40, 30),
                     year = c("2024", "2023"), stringsAsFactors = FALSE)
 bar <- barH(items, list(unit = "%"), country = "DEU")

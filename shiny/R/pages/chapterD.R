@@ -479,7 +479,7 @@ local({
       rows <- fetch_data("instr_time_subj", list(EDUCATION_LEV = lev), start = "2015")
       subjects <- compulsory_subject_rows(rows, rv$country)
       if (!nrow(subjects)) "No reported subjects for this selection." else
-        paste0("Reported subjects cover ", fmt(sum(subjects$.val), 1), "% in ",
+        paste0("Published subject shares for ",
           unique(subjects$TIME_PERIOD)[1], ". Missing subjects are not zero.")
     })
 

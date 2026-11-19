@@ -5,7 +5,8 @@
   ch <- country_choices()              # named vector: names = labels, values = codes
   opts <- Map(function(code, lab) tags$option(value = code, lab),
               unname(ch), names(ch))
-  if (include_none) opts <- c(list(tags$option(value = "", "— none —")), opts)
+  opts <- c(list(tags$option(value = "", selected = "selected",
+    if (include_none) "— none —" else "— Select a country —")), opts)
   opts
 }
 

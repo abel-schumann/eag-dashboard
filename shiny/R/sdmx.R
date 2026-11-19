@@ -18,6 +18,8 @@ flow_meta <- function(flow_key) {
 build_key <- function(flow_key, filters = list()) {
   f <- flow_meta(flow_key)
   dims <- unlist(f$dims)
+  unknown <- setdiff(names(filters), dims)
+  if (length(unknown)) stop("Unknown dimensions in ", flow_key, ": ", paste(unknown, collapse = ", "))
   parts <- vapply(dims, function(d) {
     v <- filters[[d]]
     if (is.null(v)) v <- DIM_DEFAULTS[[d]]
@@ -27,10 +29,8 @@ build_key <- function(flow_key, filters = list()) {
       if (length(dropped)) {
         # A dropped code silently becomes a wildcard — that once turned a pinned
         # EDUCATION_LEV into mixed sub-level rows (enrol_counts has no 5T8 aggregate).
-        warning(sprintf("[sdmx] %s: %s code(s) not in the flow's constraints: %s — dim %s",
-                        flow_key, d, paste(dropped, collapse = ","),
-                        if (length(v) > length(dropped)) "partially filtered" else "left as WILDCARD"),
-                call. = FALSE)
+        stop(sprintf("[sdmx] %s: %s code(s) not in the flow's constraints: %s",
+                     flow_key, d, paste(dropped, collapse = ",")), call. = FALSE)
       }
       if (length(v) > 1) return(paste(v[v %in% codes], collapse = "+"))
       return(if (v %in% codes) v else "")
@@ -51,15 +51,16 @@ build_key <- function(flow_key, filters = list()) {
 # Freshness comes from the separate snapshot worker (tools/snapshot_job.R), which
 # re-fetches entries without occupying the Shiny process. Development cache misses can
 # fall through to a live fetch; production uses EAG_SNAPSHOT_READ_ONLY=true.
-SNAP_DIR <- file.path(APP_DIR, "data", "snapshot")
+SNAP_DIR <- if (exists("active_generation")) active_generation() else file.path(APP_DIR, "data", "snapshot")
+SNAP_ROOT <- file.path(APP_DIR, "data", "snapshot")
 dir.create(SNAP_DIR, showWarnings = FALSE, recursive = TRUE)
 .snap_path <- function(url) file.path(SNAP_DIR, paste0("q_", substr(rlang::hash(url), 1, 24), ".rds"))
-SNAP_HEALTH_DIR <- file.path(SNAP_DIR, "healthz")
+SNAP_HEALTH_DIR <- file.path(SNAP_ROOT, "healthz")
 dir.create(SNAP_HEALTH_DIR, showWarnings = FALSE, recursive = TRUE)
 SNAP_HEALTH_FILE <- file.path(SNAP_HEALTH_DIR, "health.json")
 SNAP_MANIFEST_FILE <- file.path(SNAP_DIR, "manifest.json")
 SNAP_SUCCESS_FILE <- file.path(SNAP_DIR, ".last_success")
-SNAP_LOCK_DIR <- file.path(SNAP_DIR, ".worker.lock")
+SNAP_LOCK_DIR <- file.path(SNAP_ROOT, ".worker.lock")
 
 .env_true <- function(name, default = FALSE) {
   raw <- Sys.getenv(name, if (default) "true" else "false")
@@ -104,8 +105,8 @@ SNAP_LOCK_DIR <- file.path(SNAP_DIR, ".worker.lock")
 .snapshot_manifest_seen <- new.env(parent = emptyenv())
 .snapshot_contract_id <- function() {
   paths <- sort(c(list.files(file.path(APP_DIR, "R", "pages"), pattern = "\\.R$", full.names = TRUE),
-                  file.path(APP_DIR, "R", "sdmx.R"), file.path(APP_DIR, "data", "catalog.json")))
-  rlang::hash(lapply(paths, function(p) readLines(p, warn = FALSE, encoding = "UTF-8")))
+                  file.path(APP_DIR, "R", "sdmx.R"), file.path(APP_DIR, "R", "catalog_runtime.R")))
+  rlang::hash(list(files = lapply(paths, function(p) readLines(p, warn = FALSE, encoding = "UTF-8")), catalog = CATALOG))
 }
 .snapshot_rollover_index <- NULL
 
@@ -147,6 +148,7 @@ snapshot_lock_release <- function() {
 }
 
 snapshot_status <- function(state = NULL, message = NULL, failures = NULL, validate = TRUE) {
+  if (exists("sync_snapshot_generation")) sync_snapshot_generation()
   manifest <- if (file.exists(SNAP_MANIFEST_FILE))
     tryCatch(jsonlite::fromJSON(SNAP_MANIFEST_FILE, simplifyVector = FALSE), error = function(e) NULL) else NULL
   expected <- suppressWarnings(as.integer(if (is.null(manifest$count)) NA_integer_ else manifest$count))
@@ -303,7 +305,13 @@ mark_snapshot_success <- function() {
       next
     }
     if (st >= 400) stop(sprintf("OECD API error %d", st))
-    return(httr2::resp_body_string(resp))
+    body <- httr2::resp_body_string(resp)
+    if (nzchar(body)) {
+      parsed <- parse_csv(body)
+      if (!all(c("REF_AREA", "OBS_VALUE", "TIME_PERIOD") %in% names(parsed)))
+        stop("OECD response is not an observation CSV; previous snapshot retained")
+    }
+    return(body)
   }
 }
 
@@ -347,6 +355,7 @@ remember_area_labels <- function(flow, rows) {
   }
   yrs <- if (nrow(rows) && "TIME_PERIOD" %in% names(rows)) range(rows$TIME_PERIOD) else NULL
   list(flow = flow_key, name = f$name, id = f$id, version = f$version,
+       metadata = f, snapshot_dir = SNAP_DIR,
        filters = filters, start = start, end = end, url = url,
        nrow = nrow(rows), years = yrs, flags = flags)
 }
@@ -368,6 +377,9 @@ sdmx_query_url <- function(flow_key, filters = list(), start = "2010",
 # Columns are the CSV headers (REF_AREA, TIME_PERIOD, OBS_VALUE, plus <DIM>_LABEL).
 fetch_data <- function(flow_key, filters = list(), start = "2010",
                        end = default_end_period()) {
+  # Bind metadata and data once for this synchronous fetch, so a publication
+  # between key-building steps cannot mix dimensions from different versions.
+  if (exists("sync_snapshot_generation")) sync_snapshot_generation()
   f <- flow_meta(flow_key)
   url <- sdmx_query_url(flow_key, filters, start, end)
   if (isTRUE(getOption("eag.collect_snapshot_manifest")))

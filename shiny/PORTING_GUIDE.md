@@ -25,6 +25,14 @@ keep that working:
 After adding or changing pages, run `Rscript tools/build_snapshot.R` (idempotent) to top
 up the snapshot.
 
+## Published observations only
+
+Use `OBS_VALUE` unchanged for every plotted or exported indicator. Do not sum bands,
+compute ratios or complements, normalize shares, rank countries or create averages.
+Select a relevant published measure when the desired indicator is unavailable and
+label its denominator correctly. Invalid codes fail closed; metadata changes must
+never silently broaden a query. Run `tools/test_published_values.R` after changing pages.
+
 ## The page-module contract
 
 Each page appends to the global `PAGES` list inside a `local({ ... })` block:
@@ -117,8 +125,7 @@ UI (`R/ui_helpers.R`): `panel(id, title, kicker, note, source, controls, height)
 `PALETTE[n]` becomes R `PALETTE[n+1]`. E.g. JS `PALETTE[3]` → R `PALETTE[4]`,
 JS `PALETTE[0]` → R `PALETTE[1]`, JS `PALETTE[4]` → R `PALETTE[5]`.
 
-**Trend/line pattern** (see A1 `_trend` and overview `_trend`): fetch with
-`REF_AREA = unique(c(rv$country, rv$country2, "OECD", "EU25"))`, build `by_year` series for
+**Trend/line pattern** (see A1 `_trend` and overview `_trend`): fetch all areas without a `REF_AREA` filter, build `by_year` series for
 each, compute the union of years, align with `pick <- function(s) s$values[match(years, s$years)]`,
 and always color the highlight `HL_COLOR`, compare `CMP_COLOR`, OECD `"#003865"`, EU `"#9DC3E6"`.
 Only add the compare series when `!is.null(rv$country2) && rv$country2 != rv$country`.

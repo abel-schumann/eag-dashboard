@@ -2,97 +2,6 @@
 # B1–B5 follow the same contract as R/pages/chapterA.R (page A1, the reference).
 
 # ── B1: Enrolment Across the Life Course ─────────────────────────
-# Pure data helpers used by the two derived mobility/VET charts.  They deliberately
-# join on the reporting year rather than pairing independently selected latest rows.
-derive_vet_share <- function(rows, vocational_level, parent_level) {
-  empty <- data.frame(code = character(0), value = numeric(0), year = character(0),
-                      stringsAsFactors = FALSE)
-  if (!nrow(rows)) return(empty)
-  rows$.value <- val_col(rows)
-  voc <- rows[rows$EDUCATION_LEV == vocational_level & is.finite(rows$.value),
-              c("REF_AREA", "TIME_PERIOD", ".value"), drop = FALSE]
-  tot <- rows[rows$EDUCATION_LEV == parent_level & is.finite(rows$.value),
-              c("REF_AREA", "TIME_PERIOD", ".value"), drop = FALSE]
-  if (!nrow(voc) || !nrow(tot)) return(empty)
-  if (anyDuplicated(voc[c("REF_AREA", "TIME_PERIOD")]) ||
-      anyDuplicated(tot[c("REF_AREA", "TIME_PERIOD")]))
-    stop("VET enrolment data contain duplicate area-year observations.")
-  names(voc)[3] <- "numerator"; names(tot)[3] <- "denominator"
-  joined <- merge(voc, tot, by = c("REF_AREA", "TIME_PERIOD"), all = FALSE)
-  joined <- joined[joined$denominator > 0 & joined$numerator >= 0 &
-                     joined$numerator <= joined$denominator, , drop = FALSE]
-  if (!nrow(joined)) return(empty)
-  joined <- joined[order(joined$REF_AREA, joined$TIME_PERIOD), , drop = FALSE]
-  joined <- joined[!duplicated(joined$REF_AREA, fromLast = TRUE), , drop = FALSE]
-  data.frame(code = joined$REF_AREA,
-             value = joined$numerator / joined$denominator * 100,
-             year = joined$TIME_PERIOD, stringsAsFactors = FALSE)
-}
-
-complement_latest <- function(latest, codes, total = 100) {
-  value <- lba_pick(latest, codes)
-  valid <- !is.na(value) & is.finite(value) & value >= 0 & value <= total
-  data.frame(code = codes,
-             value = ifelse(valid, pmax(0, total - value), NA_real_),
-             year = lba_years(latest, codes), stringsAsFactors = FALSE)
-}
-
-derive_outbound_destinations <- function(origin_rows, enrol_rows, origin_country,
-                                         tertiary_levels, top_n = 10) {
-  empty <- data.frame(code = character(0), label = character(0), value = numeric(0),
-                      year = character(0), stringsAsFactors = FALSE)
-  if (!nrow(origin_rows) || !nrow(enrol_rows) || is.null(origin_country)) return(empty)
-  origin <- origin_rows[origin_rows$ORIGIN == origin_country &
-    origin_rows$REF_AREA != origin_country & grepl("^[A-Z]{3}$", origin_rows$REF_AREA), , drop = FALSE]
-  origin$.share <- val_col(origin)
-  origin <- origin[!is.na(origin$.share) & is.finite(origin$.share) &
-    origin$.share >= 0 & origin$.share <= 100, , drop = FALSE]
-  if (!nrow(origin)) return(empty)
-  if (anyDuplicated(paste(origin$REF_AREA, origin$TIME_PERIOD, sep = "\r")))
-    stop("Outbound origin data contain duplicate host-year observations.")
-  mobility_ok <- if ("MOBILITY" %in% names(enrol_rows)) enrol_rows$MOBILITY == "MOB" else rep(TRUE, nrow(enrol_rows))
-  counts <- enrol_rows[enrol_rows$EDUCATION_LEV %in% tertiary_levels & mobility_ok, , drop = FALSE]
-  counts$.count <- val_col(counts)
-  if (anyDuplicated(counts[c("REF_AREA", "TIME_PERIOD", "EDUCATION_LEV")]))
-    stop("Outbound counts contain duplicate host-year-level observations.")
-  # K explicitly means included in another category. Missing/confidential counts
-  # are not zero and cannot silently disappear from the tertiary denominator.
-  included <- if ("OBS_STATUS" %in% names(counts)) counts$OBS_STATUS %in% "K" else rep(FALSE, nrow(counts))
-  counts$.count[is.na(counts$.count) & included] <- 0
-  groups <- split(counts, interaction(counts$REF_AREA, counts$TIME_PERIOD, drop = TRUE))
-  complete <- Filter(function(g) setequal(g$EDUCATION_LEV, tertiary_levels) &&
-    all(is.finite(g$.count) & g$.count >= 0), groups)
-  if (!length(complete)) return(empty)
-  counts <- do.call(rbind, complete)
-  if (!nrow(counts)) return(empty)
-  agg <- stats::aggregate(.count ~ REF_AREA + TIME_PERIOD, counts, sum)
-  names(agg) <- c("REF_AREA", "TIME_PERIOD", ".count")
-  joined <- merge(origin[, c("REF_AREA", "TIME_PERIOD", ".share")],
-                  agg, by = c("REF_AREA", "TIME_PERIOD"), all = FALSE)
-  if (!nrow(joined)) return(empty)
-  joined$value <- joined$.share / 100 * joined$.count
-  joined <- joined[is.finite(joined$value) & joined$value > 0, , drop = FALSE]
-  if (!nrow(joined)) return(empty)
-  # Use the year with the widest complete reporting-host coverage, latest on a
-  # tie. The resulting estimate describes that reporting subset, not the world.
-  coverage <- table(joined$TIME_PERIOD)
-  year <- max(names(coverage)[coverage == max(coverage)])
-  joined <- joined[joined$TIME_PERIOD == year, , drop = FALSE]
-  total <- sum(joined$value, na.rm = TRUE)
-  if (!is.finite(total) || total <= 0) return(empty)
-  labels <- joined$REF_AREA
-  if ("REF_AREA_LABEL" %in% names(origin_rows)) {
-    label_map <- origin_rows[!duplicated(origin_rows$REF_AREA), c("REF_AREA", "REF_AREA_LABEL"), drop = FALSE]
-    labels <- label_map$REF_AREA_LABEL[match(joined$REF_AREA, label_map$REF_AREA)]
-  }
-  labels[is.na(labels) | !nzchar(labels)] <- joined$REF_AREA[is.na(labels) | !nzchar(labels)]
-  out <- data.frame(code = joined$REF_AREA, label = labels,
-                    value = joined$value / total * 100,
-                    year = as.character(joined$TIME_PERIOD), stringsAsFactors = FALSE)
-  out <- out[order(-out$value), , drop = FALSE]
-  out[seq_len(min(top_n, nrow(out))), , drop = FALSE]
-}
-
 local({
   FSRC <- paste0(SRC, " — enrol_rate")
 
@@ -191,10 +100,10 @@ local({
 
   ui <- function() {
     tagList(
-      panel("ch_b2_dist", "Students in vocational programmes by education level",
-        kicker = "VET Share",
-        note = "Share of students in vocational programmes within each level (%)",
-        source = paste0(SRC, " — derived from enrolment counts (enrol_counts)"), height = 1000,
+      panel("ch_b2_dist", "Distribution of vocational students across education levels",
+        kicker = "VET Distribution",
+        note = "Students at the selected level as % of all vocational students across education levels",
+        source = paste0(SRC, " — vet_dist"), height = 1000,
         controls = tagList(
           pbtn_group("b2-dist-lev", list(
             c("ISCED11_35", "Upper secondary"),
@@ -205,9 +114,9 @@ local({
             c("_T", "Total"), c("F", "Women"), c("M", "Men")
           ), "_T")
         )),
-      panel("ch_b2_share", "School-based vs combined school/work-based VET by country",
+      panel("ch_b2_share", "Combined school-and-work-based VET by country",
         kicker = "VET Programme Type",
-        note = "% of VET students at the selected education level — combined school-and-work-based vs school-based only",
+        note = "% of vocational students at the selected level in combined school-and-work-based programmes",
         source = paste0(SRC, " — vet_share"), height = 1000,
         controls = pbtn_group("b2-share-lev", list(
           c("ISCED11_35SW", "Upper secondary"),
@@ -217,43 +126,21 @@ local({
     )
   }
 
-  # True VET share WITHIN a level, derived from enrolment counts: ENRL(vocational
-  # level) / ENRL(parent level). (The vet_dist flow is a distribution of VET students
-  # ACROSS levels — not a within-level share — so it cannot answer this question.)
-  VET_PAIRS <- list(ISCED11_35 = "ISCED11_3", ISCED11_45 = "ISCED11_4",
-                    ISCED11_55 = "ISCED11_5")
-
   server <- function(input, output, session, rv) {
 
     output$ch_b2_dist <- renderChart({
       lev <- input[["b2-dist-lev"]] %||% "ISCED11_35"
       sex <- input[["b2-dist-sex"]] %||% "_T"
-      tot_lev <- VET_PAIRS[[lev]]
-      rows <- fetch_data("enrol_counts",
-        list(EDUCATION_LEV = c(lev, tot_lev), MEASURE = "ENRL", MOBILITY = "_T", SEX = sex),
-        start = "2015")
-      items <- derive_vet_share(rows, lev, tot_lev)
-      items <- items[!is.na(items$value), , drop = FALSE]
-      if (!nrow(items)) stop("No enrolment counts available for this level.")
+      rows <- fetch_data("vet_dist", list(EDUCATION_LEV = lev, SEX = sex), start = "2015")
+      items <- latest_by_area(rows)
       barH(items, list(unit = "%", max = 100, decimals = 1), country = rv$country, country2 = rv$country2)
     })
 
-    # vet_share unit is "% within sub-group" (share that is school+work-based); the
-    # school-only share is the complement. Stacked so the two sum to 100%.
     output$ch_b2_share <- renderChart({
       lev <- input[["b2-share-lev"]] %||% "ISCED11_35SW"
-      rSw <- fetch_data("vet_share", list(EDUCATION_LEV = lev, SEX = "_T"), start = "2015")
-      mSw <- latest_by_area(rSw)
-      sorted <- sort_items(data.frame(code = mSw$code, value = mSw$value, year = mSw$year,
-                                      stringsAsFactors = FALSE))
-      labels <- vapply(sorted$code, area_label, character(1))
-      codes  <- sorted$code
-      sw_vals <- lba_pick(mSw, codes)
-      school <- complement_latest(mSw, codes)
-      stackedH(labels, list(
-        list(label = "School+work-based VET", data = sw_vals,     color = PALETTE[2], years = lba_years(mSw, codes)),
-        list(label = "School-based VET",      data = school$value, color = PALETTE[1], years = school$year)
-      ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
+      rows <- fetch_data("vet_share", list(EDUCATION_LEV = lev, SEX = "_T"), start = "2015")
+      barH(latest_by_area(rows), list(unit = "%", max = 100, decimals = 1),
+        country = rv$country, country2 = rv$country2)
     })
 
 
@@ -262,7 +149,7 @@ local({
   PAGES[["B2"]] <<- list(
     title = "Upper Secondary & VET",
     subtitle = paste("How is vocational education organised across countries?",
-      "See how the share of VET students varies within each country's education levels,",
+      "See how vocational students are distributed across education levels,",
       "how VET at each level splits between school-based and combined",
       "school-and-work-based programmes."),
     ui = ui, server = server
@@ -475,17 +362,17 @@ local({
         note = "Top 10 foreign origins, latest year (% of all mobile tertiary students, including homecoming nationals in the denominator)",
         source = paste0(SRC, " — mobile_origin"), height = 500),
       panel("ch_b5_dest", textOutput("b5_dest_title", inline = TRUE),
-        kicker = "Where Students Go Abroad",
-        note = paste("Estimated top 10 destinations — % of the highlight country's tertiary",
-                     "students among complete reporting hosts only. One year: widest complete host coverage, latest on a tie. Hosts with missing tertiary-level counts omitted; top 10 need not sum to 100."),
-        source = paste0(SRC, " — derived from mobile_origin + enrolment counts"), height = 500),
+        kicker = "Students from the Highlight Country",
+        note = paste("Top 10 reporting host countries by the published share of their mobile tertiary students",
+                     "who come from the highlight country. Each percentage uses that host's mobile students as its denominator."),
+        source = paste0(SRC, " — mobile_origin"), height = 500),
       methodology_notes(disclaimers = TRUE)
     )
   }
 
   server <- function(input, output, session, rv) {
 
-    output$b5_dest_title <- renderText(paste("Where students from", area_label(rv$country), "study abroad"))
+    output$b5_dest_title <- renderText(paste("Students from", area_label(rv$country), "as a share of host mobile students"))
 
     # mobile_share: the ISCED11_5T7 tertiary aggregate has no data — only single levels do.
     output$ch_b5_inbound <- renderChart({
@@ -516,23 +403,15 @@ local({
       barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
     })
 
-    # True destination distribution, DERIVED (no direct outbound-by-destination flow
-    # exists in the OECD education database): each reporting host's international-student
-    # count (enrol_counts, MOBILITY=MOB, tertiary leaf levels summed — the 5T8 aggregate
-    # is not reported for counts) x the share of them coming from the highlight country
-    # (mobile_origin) = that host's students from the country; normalised across hosts.
-    # Verified for DEU: AUT 29%, NLD 19%, CHE 9% — matches published figures.
-    TERT_LEAF <- c("ISCED11_5", "ISCED11_6", "ISCED11_7", "ISCED11_8")
+    # Published host-side shares, filtered by origin; never estimated outbound shares.
     output$ch_b5_dest <- renderChart({
       co <- rv$country
-      sh <- fetch_data("mobile_origin", list(), start = "2015")
-      ct <- fetch_data("enrol_counts",
-        list(EDUCATION_LEV = TERT_LEAF, MEASURE = "ENRL", MOBILITY = "MOB", SEX = "_T"),
-        start = "2015")
-      items <- derive_outbound_destinations(sh, ct, co, TERT_LEAF)
-      if (!nrow(items))
-        stop(paste("No destination data available for", area_label(co)))
-      barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
+      rows <- fetch_data("mobile_origin", list(), start = "2015")
+      rows <- rows[rows$ORIGIN == co & rows$REF_AREA != co, , drop = FALSE]
+      items <- top10_by_dim(rows, "REF_AREA")
+      if (!nrow(items)) stop(paste("No host-country data available for", area_label(co)))
+      barH(items, list(unit = "% of host mobile students", decimals = 1),
+        country = rv$country, country2 = rv$country2)
     })
   }
 
@@ -541,7 +420,7 @@ local({
     subtitle = paste("How mobile are tertiary students across borders?",
       "See which countries attract the most international students,",
       "how many national students study abroad, where mobile students in",
-      "the highlight country come from, and where students from the highlight country go."),
+      "the highlight country come from, and their published shares of each host's mobile students."),
     ui = ui, server = server
   )
 })

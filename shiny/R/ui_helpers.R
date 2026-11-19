@@ -224,11 +224,12 @@ renderPanelUI <- function(expr) {
 
 # Human-readable filter lines: "AGE: From 25 to 34 years (Y25T34)".
 .prov_filters <- function(q) {
-  f <- FLOWS[[q$flow]]
+  f <- q$metadata %||% FLOWS[[q$flow]]
   dims <- unlist(f$dims)
   # Decode the actual key: includes defaults and singleton auto-pins, not just
   # caller-supplied filters. Empty components are genuinely unconstrained.
-  key <- build_key(q$flow, q$filters)
+  key <- if (!is.null(q$url)) sub("\\?.*$", "", sub("^.*/data/[^/]+/", "", q$url)) else
+    build_key(q$flow, q$filters)
   parts <- strsplit(paste0(key, ".END"), ".", fixed = TRUE)[[1]][seq_along(dims)]
   lapply(dims, function(d) {
     part <- parts[match(d, dims)]
@@ -245,7 +246,10 @@ renderPanelUI <- function(expr) {
 # Register the query's raw CSV for download; returns a session URL (or NULL — e.g.
 # testServer's mock session implements registerDataObj as a no-op).
 .prov_raw_url <- function(session, q) {
-  body <- tryCatch(.fetch_csv(q$url), error = function(e) NULL)
+  # Keep an already-rendered panel's source download bound to its generation.
+  path <- if (!is.null(q$snapshot_dir)) file.path(q$snapshot_dir, basename(.snap_path(q$url))) else ""
+  body <- tryCatch(if (nzchar(path) && file.exists(path)) readRDS(path)$body else .fetch_csv(q$url),
+                   error = function(e) NULL)
   if (is.null(body) || !nzchar(body)) return(NULL)
   fname <- sprintf("oecd-eag-%s-raw.csv", q$flow)
   url <- tryCatch(

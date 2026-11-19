@@ -244,7 +244,7 @@ Shiny.addCustomMessageHandler('setTitle', function(t) { document.title = t; });
 Shiny.addCustomMessageHandler('initSelects', function(m) {
   const c = document.getElementById('selCountry');
   const cc = document.getElementById('selCompare');
-  if (c && m.country) c.value = m.country;
+  if (c) c.value = m.country || '';
   if (cc) cc.value = m.compare || '';
 });
 

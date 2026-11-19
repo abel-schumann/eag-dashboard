@@ -15,7 +15,11 @@ snapshot_wait_seconds <- function(last_success, interval, now = Sys.time()) {
 repeat {
   status <- system2(file.path(R.home("bin"), "Rscript"), shQuote(job), wait = TRUE)
   if (is.null(status)) status <- 0L
-  marker <- file.path(APP_DIR, "data", "snapshot", ".last_success")
+  root <- file.path(APP_DIR, "data", "snapshot")
+  pointer <- file.path(root, "active.json")
+  active <- if (file.exists(pointer)) tryCatch(
+    jsonlite::fromJSON(pointer)$generation, error = function(e) NULL) else NULL
+  marker <- file.path(if (is.null(active)) root else file.path(root, active), ".last_success")
   # After a restart the job may be a no-op. Wait only until the existing snapshot
   # is due, rather than delaying it by another full week.
   delay <- if (status == 0L) snapshot_wait_seconds(file.mtime(marker), interval) else 3600

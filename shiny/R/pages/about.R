@@ -50,9 +50,7 @@ local({
             than 0.2 percentage points from 100, without rescaling published numbers. Published
             aggregate components can have different coverage and may therefore be omitted.
             Raw source observations remain available in the Source download."),
-          tags$li(tags$b("Profile rankings cover reporting countries. "), "These can include
-            non-OECD countries. Each country contributes its latest available observation;
-            reference years may differ. Profile sparklines share a calendar-year axis."),
+          tags$li(tags$b("Published observations only. "), "The dashboard selects and displays OECD observations without calculating indicators, complements, rankings or cross-country means. Profile sparklines show published values on a calendar-year axis."),
           tags$li(tags$b("Averages are OECD calculations. "), "The OECD average is the average of
             member-country values with equal weight per country, as published by the OECD."))),
 
@@ -61,7 +59,7 @@ local({
           tags$li(tags$b("Charts: "), "every panel exports the image (PNG button), the plotted
             values (CSV button), and the raw underlying rows (ⓘ Source)."),
           tags$li(tags$b("Country brief: "), "the Country Profile page downloads a PDF report —
-            executive summary, report card, indicator cards and narrative."),
+            published values, reference years, indicator cards and descriptive text."),
           tags$li(tags$b("Links are views: "), "the URL always encodes the current page and country
             selection, so any view can be bookmarked or shared as seen."),
           tags$li(tags$b("Citing: "), "cite the underlying data as “OECD Data Explorer,

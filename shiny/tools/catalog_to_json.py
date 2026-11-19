@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / "js" / "catalog.js"
+SRC = ROOT / "archive" / "js-edition" / "js" / "catalog.js"
 OUT = ROOT / "shiny" / "data" / "catalog.json"
 
 
@@ -59,6 +59,8 @@ def extract_value(text, start):
 
 
 def main():
+    if "--import-archive" not in sys.argv:
+        sys.exit("Legacy importer: use update_catalog.py to refresh OECD metadata. Pass --import-archive only to restore the archived catalog.")
     text = SRC.read_text(encoding="utf-8")
     out = {}
     for name in ("SDMX_BASE", "AGENCY", "AREA_NAMES", "FLOWS"):

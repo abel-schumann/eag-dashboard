@@ -11,7 +11,6 @@ load_functions("R/charts.R", c("fmt", "sort_items", "bar_color", "area_label"))
 load_functions("R/sdmx.R", c("parse_csv", "dashboard_rows", "dashboard_csv", "remember_area_labels",
   "val_col", "common_latest", "latest_by_area", "lba_value", "lba_year", "lba_pick", "lba_years"))
 load_functions("R/ui_helpers.R", c("is_country", "territorial_notices", "data_explorer_url"))
-load_functions("R/pages/chapterB.R", "derive_vet_share")
 load_functions("tools/snapshot_daemon.R", "snapshot_wait_seconds")
 `%||%` <- function(a, b) if (is.null(a) || !length(a)) b else a
 AVG_CODES <- c("OECD", "EU25", "EU22", "G20")

@@ -1,12 +1,9 @@
-# Country Profile — an automated "country profile": headline indicators with rank,
-# OECD comparison, sparklines and generated narrative.
-# Port of js/pages/profile.js. Unlike the chart pages, this page renders plain
-# HTML/SVG (via renderPanelUI), not echarts4r — there is no chart output here.
+# Country Profile: OECD-published observations, reference years and trends.
 
 local({
 
   # Headline indicators. One query each (all countries, from 2005) feeds the latest
-  # value, the OECD comparison, the rank distribution and the sparkline.
+  # value, the published OECD comparison and the sparkline.
   # dir: 'high' = higher is better, 'low' = lower is better, 'neutral' = no value judgement.
   INDICATORS <- list(
     list(id = "tert", label = "Tertiary attainment, 25–34",
@@ -48,7 +45,7 @@ local({
       noteUnit = "primary to tertiary, institutional funding after transfers",
       flow = "fund_source",
       filters = list(EDUCATION_LEV = "ISCED11_1T8", EXP_SOURCE = "S13", EXP_DESTINATION = "INST_EDU",
-                     UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z", Q_SHEET = "_Z"),
+                     UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z", Q_SHEET = "SOURCE"),
       sentence = function(v, c) paste0(v, " of primary-to-tertiary institutional funding comes from government, after transfers")),
     list(id = "sal", label = "Teacher salary (actual, lower secondary)",
       unit = "USD", dec = 0, dir = "high", page = "D3",
@@ -74,79 +71,22 @@ local({
       flow = "mobile_share",
       filters = list(EDUCATION_LEV = "ISCED11_6", MEASURE = "ENRL", SEX = "_T"),
       sentence = function(v, c) paste0(v, " of bachelor’s students are internationally mobile (includes citizens returning from study abroad)")),
-    list(id = "vet", label = "VET share, upper secondary",
+    list(id = "vet", label = "Combined school-and-work-based VET",
       unit = "%", dec = 1, dir = "neutral", page = "B2",
-      noteUnit = "% of upper-secondary students in vocational programmes",
-      # Derived: ENRL(vocational upper-sec) / ENRL(upper-sec), joined by area+year so
-      # ranks and sparklines work (no ready-made within-level VET-share flow exists).
-      fetch = function() {
-        rows <- fetch_data("enrol_counts",
-          list(EDUCATION_LEV = c("ISCED11_35", "ISCED11_3"), MEASURE = "ENRL",
-               MOBILITY = "_T", SEX = "_T"), start = "2005")
-        rows$.v <- val_col(rows)
-        voc <- rows[rows$EDUCATION_LEV == "ISCED11_35" & !is.na(rows$.v),
-                    c("REF_AREA", "TIME_PERIOD", ".v")]
-        tot <- rows[rows$EDUCATION_LEV == "ISCED11_3" & !is.na(rows$.v),
-                    c("REF_AREA", "TIME_PERIOD", ".v")]
-        names(voc)[3] <- "n_voc"; names(tot)[3] <- "n_tot"
-        m <- merge(voc, tot, by = c("REF_AREA", "TIME_PERIOD"))
-        if (anyDuplicated(voc[c("REF_AREA", "TIME_PERIOD")]) || anyDuplicated(tot[c("REF_AREA", "TIME_PERIOD")]))
-          stop("VET profile contains duplicate area-year observations.")
-        m <- m[m$n_tot > 0 & m$n_voc >= 0 & m$n_voc <= m$n_tot, , drop = FALSE]
-        data.frame(REF_AREA = m$REF_AREA, TIME_PERIOD = m$TIME_PERIOD,
-                   OBS_VALUE = m$n_voc / m$n_tot * 100, stringsAsFactors = FALSE)
-      },
-      sentence = function(v, c) paste0(v, " of upper-secondary students are in vocational programmes"))
+      noteUnit = "% of upper-secondary vocational students in combined school-and-work-based programmes",
+      flow = "vet_share",
+      filters = list(EDUCATION_LEV = "ISCED11_35SW", SEX = "_T"),
+      sentence = function(v, c) paste0(v, " of upper-secondary vocational students are in combined school-and-work-based programmes"))
   )
 
-  # ── ordinal suffix: 1st, 2nd, 3rd, 4th, 11th, 21st, … (standard rule; equivalent
-  # to the JS `ord()`, which reaches the same result via array-index arithmetic) ──
-  ord <- function(n) {
-    m <- n %% 100
-    if (m >= 11 && m <= 13) return(paste0(n, "th"))
-    suf <- switch(as.character(n %% 10), "1" = "st", "2" = "nd", "3" = "rd", "th")
-    paste0(n, suf)
-  }
-
-  # per-indicator stats computed from one query's rows, for highlight country `co`
-  # and (optional) compare country `cc`
+  # Values are selected from published observations, without calculated summaries.
   analyse <- function(rows, ind, co, cc) {
     latest <- latest_by_area(rows)
-    is_ctry <- if (nrow(latest)) vapply(latest$code, is_country, logical(1)) else logical(0)
-    dist <- latest[is_ctry, , drop = FALSE]
-    values <- dist$value[!is.na(dist$value)]
-    n <- length(values)
-    mean_v <- if (n > 0) mean(values) else NA_real_
-    sd_v   <- if (n > 1) stats::sd(values) else NA_real_
-    sorted_vals <- if (ind$dir == "low") sort(values) else sort(values, decreasing = TRUE)
-    rank_of <- function(v) {
-      if (is.na(v)) return(NA_integer_)
-      i <- match(v, sorted_vals)
-      if (is.na(i)) NA_integer_ else i
-    }
-
-    v     <- lba_value(latest, co)
-    year  <- lba_year(latest, co)
-    v2    <- if (!is.null(cc)) lba_value(latest, cc) else NA_real_
-    year2 <- if (!is.null(cc)) lba_year(latest, cc) else NA_character_
-    oecd  <- lba_value(latest, "OECD")
-    z <- if (!is.na(v) && !is.na(sd_v) && sd_v > 0) (v - mean_v) / sd_v else NA_real_
-
-    z_by_country <- if (nrow(dist)) {
-      zv <- if (!is.na(sd_v) && sd_v > 0) (dist$value - mean_v) / sd_v else rep(NA_real_, nrow(dist))
-      stats::setNames(as.list(zv), dist$code)
-    } else list()
-
-    list(
-      v = v, year = year, v2 = v2, year2 = year2, oecd = oecd,
-      oecd_year = lba_year(latest, "OECD"),
-      n = n, rank = rank_of(v), rank2 = rank_of(v2), mean = mean_v, sd = sd_v, z = z,
-      vmin = if (n > 0) min(values) else NA_real_,
-      vmax = if (n > 0) max(values) else NA_real_,
-      zByCountry = z_by_country,
-      spark  = by_year(rows, co),
-      spark2 = if (!is.null(cc)) by_year(rows, cc) else NULL
-    )
+    list(v = lba_value(latest, co), year = lba_year(latest, co),
+      v2 = if (!is.null(cc)) lba_value(latest, cc) else NA_real_,
+      year2 = if (!is.null(cc)) lba_year(latest, cc) else NA_character_,
+      oecd = lba_value(latest, "OECD"), oecd_year = lba_year(latest, "OECD"),
+      spark = by_year(rows, co), spark2 = if (!is.null(cc)) by_year(rows, cc) else NULL)
   }
 
   # inline-SVG sparkline; returns a raw HTML string (caller wraps in HTML())
@@ -178,13 +118,6 @@ local({
       W, H, W, H, second, pts, lx, ly)
   }
 
-  rank_chip <- function(rank, n, ind) {
-    if (is.na(rank)) return("")
-    word <- if (ind$dir == "low") "lowest" else "highest"
-    cls  <- if (rank <= ceiling(n / 4)) "top" else if (rank > n - ceiling(n / 4)) "bottom" else "mid"
-    sprintf('<span class="pf-rank pf-rank-%s">%s %s of %d</span>', cls, ord(rank), word, n)
-  }
-
   card <- function(ind, a, co, cc) {
     unit <- if (ind$unit == "USD") "" else ind$unit
     fmt_val <- function(v) {
@@ -208,8 +141,8 @@ local({
             %s
           </div>
         </div>',
-        area_label(co), dated_value(a$v, a$year), rank_chip(a$rank, a$n, ind),
-        area_label(cc), dated_value(a$v2, a$year2), rank_chip(a$rank2, a$n, ind))
+        area_label(co), dated_value(a$v, a$year), "",
+        area_label(cc), dated_value(a$v2, a$year2), "")
     } else {
       sprintf(
         '<div class="pf-valrow">
@@ -238,125 +171,44 @@ local({
       value_block,
       if (!is.na(a$oecd)) sprintf('<span class="pf-oecd">OECD %s</span>', dated_value(a$oecd, a$oecd_year)) else "",
       "",
-      if (is.null(cc)) rank_chip(a$rank, a$n, ind) else "",
+      if (is.null(cc)) "" else "",
       spark_svg(a$spark, a$spark2),
       if (!is.null(ind$noteUnit)) sprintf('<div class="pf-unitnote">%s</div>', ind$noteUnit) else "")
   }
 
   standout_html <- function(results, co) {
-    keep <- Filter(function(r) !is.na(r$a$z) && r$a$n >= 15, results)
-    if (length(keep)) {
-      keep <- keep[order(-abs(vapply(keep, function(r) r$a$z, numeric(1))))]
-      keep <- keep[seq_len(min(4, length(keep)))]
-    }
-    if (!length(keep)) return('<p class="pf-none">Not enough data to compute.</p>')
-    c_lab <- area_label(co)
-    lis <- vapply(keep, function(r) {
+    available <- Filter(function(r) !is.na(r$a$v), results)
+    if (!length(available)) return('<p class="pf-none">No published observations available.</p>')
+    lis <- vapply(head(available, 4), function(r) {
       ind <- r$ind; a <- r$a
-      # a$mean is an unweighted mean over reporting countries in mixed years; prefer the
-      # genuinely fetched OECD aggregate and only call it "the OECD average" when it exists.
-      ref     <- if (!is.na(a$oecd)) a$oecd else a$mean
-      ref_lab <- if (!is.na(a$oecd)) "the OECD average" else "the cross-country average"
-      above <- a$v > ref
-      strength <- if (abs(a$z) > 1.6) "far " else if (abs(a$z) > 0.9) "well " else "somewhat "
-      dir_word <- if (above) "above" else "below"
-      v_txt <- if (ind$unit == "USD") paste0(fmt(a$v, ind$dec), " USD")
-               else paste0(fmt(a$v, ind$dec), if (nzchar(ind$unit)) paste0(" ", ind$unit) else "")
-      sprintf(
-        '<li onclick="eagGoPage(\'%s\')"><strong>%s</strong> — %s, %s%s %s of %s%s <span class="pf-golink">%s →</span></li>',
-        ind$page, ind$label, ind$sentence(v_txt, c_lab), strength, dir_word,
-        ref_lab, fmt(ref, ind$dec), paste0(if (ind$unit == "%") " %" else "",
-          if (!is.na(a$oecd) && !is.na(a$oecd_year)) paste0(" (", a$oecd_year, ")") else ""), ind$page)
+      value <- paste0(fmt(a$v, ind$dec), if (nzchar(ind$unit)) paste0(" ", ind$unit) else "")
+      reference <- if (!is.na(a$oecd)) paste0("; published OECD average: ",
+        fmt(a$oecd, ind$dec), if (nzchar(ind$unit)) paste0(" ", ind$unit) else "",
+        " (", a$oecd_year, ")") else ""
+      sprintf('<li><a class="pf-standout-link" href="#/%s" onclick="eagGoPage(\'%s\');return false"><strong>%s</strong> — %s (%s)%s.</a></li>',
+        ind$page, ind$page, ind$label, ind$sentence(value, area_label(co)), a$year, reference)
     }, character(1))
-    # Keep list semantics while making the whole finding a native keyboard-operable link.
-    lis <- gsub(
-      "<li onclick=\"eagGoPage\\('([^']+)'\\)\">",
-      "<li><a class=\"pf-standout-link\" href=\"#/\\1\" onclick=\"eagGoPage('\\1');return false\">",
-      lis)
-    lis <- sub("</li>$", "</a></li>", lis)
     paste0('<ul class="pf-standout">', paste(lis, collapse = ""), '</ul>')
   }
 
-  # ── brief building blocks ──
-
-  # Executive summary: controlled-template prose (no free generation) synthesizing
-  # quartile counts, the strongest above/below-OECD standouts and compare scorecard.
   exec_summary_html <- function(res, co, cc) {
-    c_lab <- area_label(co)
-    ranked <- Filter(function(r) !is.na(r$a$rank) && r$a$n >= 15, res)
-    n_ind <- length(ranked)
-    if (n_ind < 5) return("")
-    top_q <- sum(vapply(ranked, function(r) r$a$rank <= ceiling(r$a$n / 4), logical(1)))
-    bot_q <- sum(vapply(ranked, function(r) r$a$rank > r$a$n - ceiling(r$a$n / 4), logical(1)))
-    sentences <- sprintf(
-      "Across the %d headline indicators of <em>Education at a Glance</em> where %s reports comparable data, it places in the top quarter of reporting countries on %d and in the bottom quarter on %d.",
-      n_ind, c_lab, top_q, bot_q)
-
-    scored <- Filter(function(r) !is.na(r$a$z), ranked)
-    if (length(scored)) {
-      above <- Filter(function(r) r$a$z > 0, scored)
-      below <- Filter(function(r) r$a$z < 0, scored)
-      pick <- function(xs) if (length(xs)) xs[[order(-abs(vapply(xs, function(r) r$a$z, numeric(1))))[1]]] else NULL
-      hi <- pick(above); lo <- pick(below)
-      v_txt <- function(r) if (r$ind$unit == "USD") paste0(fmt(r$a$v, r$ind$dec), " USD")
-        else paste0(fmt(r$a$v, r$ind$dec), if (nzchar(r$ind$unit)) paste0(" ", r$ind$unit) else "")
-      if (!is.null(hi)) sentences <- c(sentences, sprintf(
-        "Its most distinctive result on the high side is <strong>%s</strong>: %s, %s the cross-country average.",
-        tolower(hi$ind$label), hi$ind$sentence(v_txt(hi), c_lab),
-        if (abs(hi$a$z) > 1.6) "far above" else "well above"))
-      if (!is.null(lo)) sentences <- c(sentences, sprintf(
-        "The clearest outlier in the other direction is <strong>%s</strong>: %s, %s the cross-country average.",
-        tolower(lo$ind$label), lo$ind$sentence(v_txt(lo), c_lab),
-        if (abs(lo$a$z) > 1.6) "far below" else "below"))
-    }
-
-    if (!is.null(cc)) {
-      duels <- Filter(function(r) r$ind$dir != "neutral" && !is.na(r$a$v) && !is.na(r$a$v2), res)
-      if (length(duels) >= 4) {
-        lead <- sum(vapply(duels, function(r)
-          if (r$ind$dir == "low") r$a$v < r$a$v2 else r$a$v > r$a$v2, logical(1)))
-        sentences <- c(sentences, sprintf(
-          "Compared directly with %s, %s shows the stronger result on %d of the %d indicators where both report data and a direction can be read (latest observations may differ in year).",
-          area_label(cc), c_lab, lead, length(duels)))
-      }
-    }
-
-    paste0('<p class="b-exec">', paste(sentences, collapse = " "), "</p>")
+    paste0('<p class="b-exec">Published OECD observations for ', area_label(co),
+      if (!is.null(cc)) paste0(" and ", area_label(cc)) else "",
+      '. Each value retains its reference year. OECD averages are included where published.</p>')
   }
 
-  # Report card: one row per indicator — the cross-country min→max range as a track, the
-  # cross-country mean as a tick, the country (orange) and compare country (teal) as dots. Position
-  # within the distribution is readable at a glance; pure inline SVG.
   report_card_html <- function(res, co, cc) {
-    W <- 260; H <- 20
-    rows <- vapply(res, function(r) {
-      a <- r$a
-      if (is.na(a$vmin) || is.na(a$vmax) || a$n < 15) return("")
-      rng <- a$vmax - a$vmin; if (rng == 0) return("")
-      px <- function(x) round(6 + (x - a$vmin) / rng * (W - 12), 1)
-      dot <- function(v, col) if (is.na(v)) "" else
-        sprintf('<circle cx="%s" cy="%d" r="5" fill="%s"/>', px(v), H / 2, col)
-      tick <- if (is.na(a$mean)) "" else sprintf(
-        '<line x1="%s" y1="3" x2="%s" y2="%d" stroke="#003865" stroke-width="2"/>',
-        px(a$mean), px(a$mean), H - 3)
-      svg <- sprintf(
-        '<svg class="rc-svg" width="%d" height="%d" viewBox="0 0 %d %d"><line x1="6" y1="%d" x2="%d" y2="%d" stroke="#E1E5EA" stroke-width="4" stroke-linecap="round"/>%s%s%s</svg>',
-        W, H, W, H, H / 2, W - 6, H / 2, tick, dot(a$v2, "#00877A"), dot(a$v, "#E87722"))
-      val_txt <- if (r$ind$unit == "USD") fmt(a$v, r$ind$dec)
-        else paste0(fmt(a$v, r$ind$dec), if (nzchar(r$ind$unit)) paste0(" ", r$ind$unit) else "")
-      sprintf('<div class="rc-row"><span class="rc-label">%s</span>%s<span class="rc-val">%s</span></div>',
-              r$ind$label, svg, val_txt)
-    }, character(1))
-    rows <- rows[nzchar(rows)]
-    if (!length(rows)) return("")
-    legend <- paste0(
-      '<div class="rc-legend"><span><svg width="14" height="10"><circle cx="7" cy="5" r="5" fill="#E87722"/></svg> ',
-      area_label(co), "</span>",
-      if (!is.null(cc)) paste0('<span><svg width="14" height="10"><circle cx="7" cy="5" r="5" fill="#00877A"/></svg> ',
-                               area_label(cc), "</span>"),
-      '<span><svg width="14" height="10"><line x1="7" y1="0" x2="7" y2="10" stroke="#003865" stroke-width="2"/></svg> Cross-country average</span>',
-      '<span><svg width="30" height="10"><line x1="2" y1="5" x2="28" y2="5" stroke="#E1E5EA" stroke-width="4" stroke-linecap="round"/></svg> Range across countries (min–max)</span></div>')
-    paste0(legend, '<div class="rc-grid">', paste(rows, collapse = ""), "</div>")
+    dated <- function(v, year, ind) if (is.na(v)) "—" else paste0(
+      fmt(v, ind$dec), if (nzchar(ind$unit)) paste0(" ", ind$unit) else "",
+      " (", year, ")")
+    rows <- vapply(res, function(r) paste0('<tr><td>', r$ind$label, '</td><td>',
+      dated(r$a$v, r$a$year, r$ind), '</td>',
+      if (!is.null(cc)) paste0('<td>', dated(r$a$v2, r$a$year2, r$ind), '</td>') else "",
+      '<td>', dated(r$a$oecd, r$a$oecd_year, r$ind), '</td></tr>'), character(1))
+    paste0('<table class="published-values"><thead><tr><th>Indicator</th><th>', area_label(co),
+      '</th>', if (!is.null(cc)) paste0('<th>', area_label(cc), '</th>') else "",
+      '<th>Published OECD average</th></tr></thead><tbody>',
+      paste(rows, collapse = ""), '</tbody></table>')
   }
 
   # Self-contained HTML country brief (system fonts, no external dependencies):
@@ -372,9 +224,9 @@ local({
       '<div class="b-pub">Education at a Glance — Country Brief</div><h1>',
       area_label(co), if (!is.null(cc)) paste0(" <span class='b-vs'>compared with</span> ", area_label(cc)), '</h1></header>',
       if (nzchar(exec)) paste0('<h2>Executive summary</h2>', exec),
-      if (nzchar(rcard)) paste0('<h2>Report card — position within the reporting-country range</h2>', rcard),
+      if (nzchar(rcard)) paste0('<h2>Published indicator values</h2>', rcard),
       '<h2>Headline indicators</h2><div class="pf-grid">', cards, '</div>',
-      '<div class="b-final"><h2>What stands out</h2>', standout_html(res, co),
+      '<div class="b-final"><h2>Selected observations</h2>', standout_html(res, co),
       '<footer>Generated ', format(Sys.Date(), "%d %B %Y"),
       ' · Data: OECD Data Explorer (SDMX API, agency OECD.EDU.IMEP) · Unofficial companion to the annual <em>Education at a Glance</em>.</footer>')
     body <- paste0(body, "</div>")
@@ -382,7 +234,7 @@ local({
     paste0('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">',
       '<title>EAG Country Brief — ', area_label(co), '</title>',
       '<style>
-        *{box-sizing:border-box}
+        *{box-sizing:border-box}\n        .published-values{margin:0 16px;border-collapse:collapse;font-size:12px}\n        .published-values th,.published-values td{padding:6px;border-bottom:1px solid #E1E5EA;text-align:left}
         body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#1A2733;margin:0 auto;padding:0 0 40px;background:#fff;max-width:1000px}
         header{background:#003865;color:#fff;padding:22px 26px;margin:0 0 24px;border-radius:8px;position:relative}
         .b-date{position:absolute;top:24px;right:26px;font-size:11px;opacity:.7}
@@ -437,7 +289,7 @@ local({
           div(
             div(class = "panel-kicker", "Headline indicators"),
             h3(class = "panel-title", textOutput("pf_title", inline = TRUE)),
-            div(class = "panel-note", "Click a card for the full indicator. Ranks cover all reporting countries, including non-OECD countries, using latest observations (years may differ). Sparklines share a calendar-year axis from 2005.")
+            div(class = "panel-note", "Click a card for the full indicator. Values and OECD averages are published observations; reference years may differ. Sparklines share a calendar-year axis from 2005.")
           ),
           downloadLink("pf_brief", label = HTML("&#8595;&nbsp;Download country brief (PDF)"),
                        class = "eag-dl")
@@ -454,8 +306,8 @@ local({
           div(class = "panel-head",
             div(
               div(class = "panel-kicker", "Narrative"),
-              h3(class = "panel-title", "What stands out"),
-              div(class = "panel-note", "Distinctive results relative to reporting countries, compared with the published OECD average where available.")
+              h3(class = "panel-title", "Selected observations"),
+              div(class = "panel-note", "Published values and reference years for selected headline indicators.")
             )),
           div(class = "panel-body", uiOutput("pf_standout")))
       )
@@ -469,6 +321,7 @@ local({
     # rather than failing the whole profile (mirrors the JS Promise.allSettled).
     results <- reactive({
       co <- rv$country; cc <- rv$country2
+      if (!is_country(co)) return(list())
       out <- list()
       for (ind in INDICATORS) {
         rows <- tryCatch(
@@ -485,13 +338,14 @@ local({
 
     output$pf_title <- renderText({
       co <- rv$country; cc <- rv$country2
+      if (!is_country(co)) return("Select a highlight country")
       paste0(area_label(co), if (!is.null(cc)) paste0(" — compared with ", area_label(cc)) else "")
     })
 
     # Show status only while a comparison is active.
     output$pf_head <- renderPanelUI({
       cc <- rv$country2
-      if (is.null(cc)) return(NULL)
+      if (!is_country(rv$country) || is.null(cc)) return(NULL)
       cls <- paste0("pf-head pf-compare-banner", if (!is.null(cc)) " is-on" else "")
       inner <- if (!is.null(cc)) {
         sprintf(
@@ -502,6 +356,8 @@ local({
     })
 
     output$pf_grid <- renderPanelUI({
+      if (!is_country(rv$country))
+        return(div(class = "pf-none", "Select a highlight country to view its profile."))
       res <- results()
       if (!length(res))
         return(div(class = "pf-none", "No data received — the OECD API may be rate-limiting; retry in a minute."))
@@ -511,8 +367,9 @@ local({
     })
 
     output$pf_standout <- renderPanelUI({
+      if (!is_country(rv$country)) return(NULL)
       res <- results()
-      if (!length(res)) return(HTML('<p class="pf-none">Not enough data to compute.</p>'))
+      if (!length(res)) return(HTML('<p class="pf-none">No published observations available.</p>'))
       HTML(standout_html(res, rv$country))
     })
 
@@ -544,6 +401,7 @@ local({
       },
       contentType = if (isTRUE(getOption("eag.brief_html"))) "text/html" else "application/pdf",
       content = function(file) {
+        req(is_country(rv$country))
         res <- results()
         html <- brief_html(res, rv$country, rv$country2)
         if (isTRUE(getOption("eag.brief_html"))) return(write_utf8(html, file))
@@ -587,8 +445,8 @@ local({
   PAGES[["profile"]] <<- list(
     title = "Country Profile",
     subtitle = paste("An automated country profile: where the highlight country stands on the headline",
-      "indicators of Education at a Glance — values, OECD comparison, rank and trend —",
-      "with the most striking findings summarised in plain language."),
+      "indicators of Education at a Glance — published values, OECD averages and trends —",
+      "with selected observations described in plain language."),
     ui = ui, server = server,
     snapshot_fetch = function() {
       for (ind in INDICATORS) {

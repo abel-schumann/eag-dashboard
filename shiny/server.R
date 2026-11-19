@@ -5,16 +5,17 @@
 
 function(input, output, session) {
 
-  configured_country <- toupper(trimws(Sys.getenv("EAG_DEFAULT_COUNTRY", unset = "DEU")))
+  configured_country <- toupper(trimws(Sys.getenv("EAG_DEFAULT_COUNTRY", unset = "")))
   if (!is_country(configured_country) || is.null(AREA_NAMES[[configured_country]]))
-    configured_country <- "DEU"
+    configured_country <- ""
   rv <- reactiveValues(page = "overview", country = configured_country, country2 = NULL)
 
   # ── initialise from the URL query string (?page=&country=&compare=) ──
   observe({
     q <- parseQueryString(session$clientData$url_search)
     isolate({
-      if (!is.null(q$country) && is_country(q$country) && !is.null(AREA_NAMES[[q$country]]))
+      if (!is.null(q$country) && (identical(q$country, "") ||
+          (is_country(q$country) && !is.null(AREA_NAMES[[q$country]]))))
         rv$country <- q$country
       if (!is.null(q$compare) && is_country(q$compare) && !is.null(AREA_NAMES[[q$compare]]))
         rv$country2 <- q$compare
@@ -28,7 +29,9 @@ function(input, output, session) {
 
   # ── control-bar + nav inputs feed the state ──
   observeEvent(input$country, {
-    if (is_country(input$country) && !is.null(AREA_NAMES[[input$country]])) rv$country <- input$country
+    if (identical(input$country, "") ||
+        (is_country(input$country) && !is.null(AREA_NAMES[[input$country]])))
+      rv$country <- input$country
   })
   # ignoreInit: the native select is populated from the URL via JS (no change event),
   # so without this the initial NULL would clobber a URL-supplied compare country.

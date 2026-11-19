@@ -2,44 +2,6 @@
 # A1 below is the reference implementation; A2–A6 follow the same contract.
 
 # ── A1: Educational Attainment ───────────────────────────────────
-# Derived chart values are valid only when all source observations share a year.
-same_year_ratio <- function(numerator, denominator, codes = NULL, multiplier = 1) {
-  if (is.null(codes)) codes <- intersect(numerator$code, denominator$code)
-  n <- lba_pick(numerator, codes); d <- lba_pick(denominator, codes)
-  ny <- lba_years(numerator, codes); dy <- lba_years(denominator, codes)
-  valid <- !is.na(n) & is.finite(n) & !is.na(d) & is.finite(d) & d > 0 &
-    nzchar(ny) & nzchar(dy) & ny == dy
-  value <- rep(NA_real_, length(codes)); value[valid] <- n[valid] / d[valid] * multiplier
-  year <- ifelse(valid, ny, NA_character_)
-  data.frame(code = codes, value = value, year = year, stringsAsFactors = FALSE)
-}
-
-same_year_add <- function(first, second, codes = NULL) {
-  if (is.null(codes)) codes <- intersect(first$code, second$code)
-  a <- lba_pick(first, codes); b <- lba_pick(second, codes)
-  ay <- lba_years(first, codes); by <- lba_years(second, codes)
-  valid <- !is.na(a) & is.finite(a) & !is.na(b) & is.finite(b) &
-    nzchar(ay) & nzchar(by) & ay == by
-  value <- rep(NA_real_, length(codes)); value[valid] <- a[valid] + b[valid]
-  year <- ifelse(valid, ay, NA_character_)
-  data.frame(code = codes, value = value, year = year, stringsAsFactors = FALSE)
-}
-
-same_year_split <- function(first, second, codes = NULL, total = 100) {
-  if (is.null(codes)) codes <- union(first$code, second$code)
-  a <- lba_pick(first, codes); b <- lba_pick(second, codes)
-  ay <- lba_years(first, codes); by <- lba_years(second, codes)
-  denom <- a + b
-  valid <- !is.na(a) & is.finite(a) & a >= 0 & !is.na(b) & is.finite(b) & b >= 0 &
-    denom > 0 & nzchar(ay) & nzchar(by) & ay == by
-  first_value <- rep(NA_real_, length(codes)); second_value <- rep(NA_real_, length(codes))
-  first_value[valid] <- a[valid] / denom[valid] * total
-  second_value[valid] <- b[valid] / denom[valid] * total
-  year <- ifelse(valid, ay, NA_character_)
-  data.frame(code = codes, first_value = first_value, second_value = second_value,
-             year = year, stringsAsFactors = FALSE)
-}
-
 local({
   FSRC <- paste0(SRC, " — attainment")
 
@@ -310,8 +272,8 @@ local({
         panel("ch_a4_rel", "Earnings relative to upper secondary workers", kicker = "Relative earnings",
           note = "Index: upper secondary = 100, all workers 25–64, total hours arrangement. Baseline also includes post-secondary non-tertiary in Colombia, France, Italy, Peru and Switzerland.",
           source = paste0(SRC, " — earn_rel"), height = 1000),
-        panel("ch_a4_distr", "Share of workers above 150% of median earnings", kicker = "Earnings distribution",
-          note = "% of employed adults 25–64 earning more than 150% of the national median",
+        panel("ch_a4_distr", "Share of workers above twice median earnings", kicker = "Earnings distribution",
+          note = "% of employed adults 25–64 earning more than twice the national median",
           source = paste0(SRC, " — earn_distr"), height = 1000,
           controls = pbtn_group("a4-distr-att",
             list(c("ISCED11A_0T2", "Below upper secondary"), c("ISCED11A_3_4", "Upper secondary or post-secondary non-tertiary"),
@@ -337,16 +299,12 @@ local({
       ), list(unit = "(index, upper sec.=100)", decimals = 0), country = rv$country, country2 = rv$country2)
     })
 
-    # Earnings distribution: share above 150% of median, attainment toggle, combined income bands.
+    # One OECD-published income band, with no addition of adjacent bands.
     output$ch_a4_distr <- renderChart({
       att <- input[["a4-distr-att"]] %||% "ISCED11A_5T8"
-      r_b1 <- fetch_data("earn_distr", list(SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = att, INCOME = "MIGT_150_LE200"), start = "2015")
-      r_b2 <- fetch_data("earn_distr", list(SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = att, INCOME = "MIGT_200"), start = "2015")
-      parts <- common_latest(list(r_b1, r_b2), total = NULL)
-      m1 <- parts[[1]]; m2 <- parts[[2]]
-      codes <- unique(c(m1$code, m2$code))
-      items <- same_year_add(m1, m2, codes)
-      items <- items[!is.na(items$value) & items$value >= 0, , drop = FALSE]
+      rows <- fetch_data("earn_distr", list(SEX = "_T", AGE = "Y25T64",
+        ATTAINMENT_LEV = att, INCOME = "MIGT_200"), start = "2015")
+      items <- latest_by_area(rows)
       barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
     })
   }
