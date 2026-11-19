@@ -31,7 +31,13 @@ approach of deriving within-level VET shares and outbound destination splits fro
 
 Refresh Shiny metadata with `python shiny/tools/update_catalog.py`. The production worker
 checks current metadata weekly and publishes a complete catalog/snapshot generation. Keep
-version-specific keys; never combine an old dimension order with a new version.
+version-specific keys; never combine an old dimension order with a new version. Version
+upgrades that change a flow's shape are held until applied with `--accept <flow>`; flows
+with `pinned_version` never move (see `shiny/README.md`, "Regenerating the catalog").
+**A newer OECD version can carry less detail** — verified November 2026: `mobile_origin`
+1.1 publishes only 7 regional ORIGIN groups (1.0 has 226 origins), so it is pinned to 1.0.
+OECD's structure API now answers in SDMX-JSON 2.0 (`dataConstraints`, `role`, `include`,
+`{"value": code}` objects); the updater accepts both 1.0 and 2.0.
 
 ## Running it
 
@@ -55,6 +61,9 @@ spot-checks, browser session) to poison the limiter for many minutes.
 
 On the OECD network the corporate proxy intercepts `localhost`; add `127.0.0.1` and
 `localhost` to the bypass list or use `curl --noproxy '*'` when probing the local server.
+From this machine only R (`httr2`) reaches the OECD API; git-bash `curl` and Python
+`urllib` fail at the proxy, so fetch live metadata with R when testing locally. `httr2`
+crashes with an old `curl` R package (5.x) — keep packages at the `renv.lock` versions.
 
 ## SDMX knowledge (hard-won, verified)
 
@@ -66,6 +75,8 @@ On the OECD network the corporate proxy intercepts `localhost`; add `127.0.0.1` 
   like a bot (python urllib default) — send a browser-ish UA from scripts.
 - Filter discipline: any chart showing one value per country must pin every multi-code
   dimension; unpinned dims silently produce duplicate rows and arbitrary chart values.
+  `shiny/tools/audit_r_pages.py` enforces this; a deliberate wildcard (a chart split by
+  that dimension) is declared with `# audit-wildcard: <DIM>` just above the call.
 - **A code can be in a codelist yet ABSENT from a flow's data.** `FLOWS[key].areas` lists
   what the constraint allows, not what exists. Verified September 2026: `sal_trend_sta`,
   `sal_trend_act` and `teach_time_trend` **all return 404 for `OECD` and `EU25`** even

@@ -86,15 +86,39 @@ snapshot serves every highlight/compare selection.
 ```bash
 python tools/update_catalog.py --refresh
 python tools/update_catalog.py --check
+python tools/update_catalog.py --refresh --accept enrol_rate   # apply a held shape change
+python tools/audit_r_pages.py                                  # then re-audit every query
 ```
 
 The weekly worker resolves the latest versions from OECD's Data Explorer service and
-regenerates complete dimensions, code constraints and labels. It builds and refreshes
-a separate `data/snapshot/generation-*/` directory, then atomically publishes `active.json`.
-The app picks up that generation on its next data request, without a redeploy. Failed
-metadata or data checks retain the previous active generation. Python 3 is included in
-the container and is required for the worker. Older generations are retained for rollback;
-monitor volume usage and archive obsolete generations during routine maintenance.
+regenerates complete dimensions, code constraints and labels (SDMX-JSON 1.0
+`contentConstraints` and 2.0 `dataConstraints` are both understood). It builds and
+refreshes a separate `data/snapshot/generation-*/` directory, then atomically publishes
+`active.json`. The app picks up that generation on its next chart render, without a
+redeploy; every query in one render reads the same generation. Failed metadata or data
+checks retain the previous active generation and discard the staging directory. After a
+publication the worker keeps the active generation plus the newest previous one (for
+renders still in flight) and deletes older generations. Python 3 is included in the
+container and is required for the worker.
+
+Two guards keep OECD changes from silently altering charts:
+
+- **Held version updates.** A new OECD version whose shape differs (dimension order, a
+  single-code dimension gaining codes, codes disappearing) stays on the current version
+  and is listed under `HELD_UPDATES` in the generation's catalog and in the health
+  message. Review the page queries, then apply it with `--accept <flow_key>`.
+- **Pinned versions.** A flow entry with `"pinned_version"` (and a `"pin_reason"`) never
+  moves. `mobile_origin` is pinned to 1.0 because 1.1 publishes only regional origin
+  groups, which leaves the B5 origin/destination charts empty.
+
+`tools/audit_r_pages.py` (run in CI) rejects any query that leaves a multi-code dimension
+unpinned unless the call declares it with `# audit-wildcard: <DIM>` in the three lines
+above.
+
+If a formerly populated query comes back empty, the refresh keeps that entry's previous
+data, lists it under `retained_previous` in the manifest and reports `degraded`. More than
+`EAG_SNAPSHOT_MAX_EMPTIED` (default 10) such entries in one run blocks publication,
+because that points to an API or metadata break rather than a withdrawn series.
 
 ## Published observations
 
@@ -144,6 +168,9 @@ because headless Chromium work can consume the single open-source Shiny worker.
 The deployment files assume the main branch exposes `GET /healthz/health.json` and that
 production sets `EAG_SNAPSHOT_READ_ONLY=true` for the web process.
 The health response should report `initializing`, `ready`, `degraded` or `unhealthy`,
-and include snapshot entry counts plus the last successful refresh. No user-facing date
+and include snapshot entry counts plus the last successful refresh. It always describes
+the generation being served: while a refresh runs, the worker only updates the message,
+and the build/refresh subprocesses (run with `EAG_SNAPSHOT_STAGING=true`) never write
+it, so a weekly refresh does not make a healthy container fail its health check. No user-facing date
 is required. The app should also bootstrap or fail clearly when the shared snapshot is
 empty; the Compose worker is responsible for creating it.
