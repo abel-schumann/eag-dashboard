@@ -44,14 +44,19 @@ for (pid in names(PAGES)) {
     })
   }
   html <- as.character(pg$ui())
-  tg   <- toggles_of(html)
-  outs <- outputs_of(html)
-  if (!length(outs)) next
-  combos <- if (length(tg)) expand.grid(tg, stringsAsFactors = FALSE) else data.frame(row.names = 1)
-  if (nrow(combos) > max_combinations)
-    stop(sprintf("%s expands to %d toggle combinations (limit %d); declare its snapshot queries explicitly instead of silently truncating them",
-                 pid, nrow(combos), max_combinations))
-  cat(sprintf("%-9s %d output(s) x %d combo(s)\n", pid, length(outs), nrow(combos)))
+  # Each chart has its own buttons, so combinations are enumerated panel by panel
+  # (panel_units, R/ui_helpers.R) rather than across every toggle on the page.
+  units <- panel_units(html, 'id="(ch_[a-z0-9_]+|pf_grid)"')
+  if (!length(units)) next
+  units <- lapply(units, function(u) {
+    u$combos <- if (length(u$toggles)) expand.grid(u$toggles, stringsAsFactors = FALSE) else data.frame(row.names = 1)
+    if (nrow(u$combos) > max_combinations)
+      stop(sprintf("%s (%s) expands to %d toggle combinations (limit %d); declare its snapshot queries explicitly instead of silently truncating them",
+                   pid, paste(u$outputs, collapse = ", "), nrow(u$combos), max_combinations))
+    u
+  })
+  cat(sprintf("%-9s %d output(s) x %d combo(s)\n", pid, sum(lengths(lapply(units, `[[`, "outputs"))),
+              sum(vapply(units, function(u) nrow(u$combos), integer(1)))))
   # testServer(args=) only supports modules; wrap the page server so `rv` is closed over.
   rv <- reactiveValues(country = "DEU", country2 = "FRA")
   wrapper <- local({
@@ -59,9 +64,9 @@ for (pid in names(PAGES)) {
     function(input, output, session) srv(input, output, session, rv_)
   })
   shiny::testServer(wrapper, {
-    for (ci in seq_len(nrow(combos))) {
-      if (ncol(combos)) do.call(session$setInputs, as.list(combos[ci, , drop = FALSE]))
-      for (o in outs) {
+    for (u in units) for (ci in seq_len(nrow(u$combos))) {
+      if (ncol(u$combos)) do.call(session$setInputs, as.list(u$combos[ci, , drop = FALSE]))
+      for (o in u$outputs) {
         tryCatch(invisible(output[[o]]),
           error = function(e) {
             msg <- conditionMessage(e)

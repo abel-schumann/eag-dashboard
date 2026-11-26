@@ -5475,126 +5475,6 @@
     }
    }
   },
-  "exp_gdp": {
-   "id": "DSD_EAG_UOE_FIN@DF_UOE_INDIC_FIN_GDP",
-   "version": "1.0",
-   "name": "Expenditure on educational institutions as a percentage of GDP",
-   "dims": [
-    "MEASURE",
-    "REF_AREA",
-    "EDUCATION_LEV",
-    "EXP_SOURCE",
-    "EXP_DESTINATION",
-    "EXPENDITURE_TYPE",
-    "PRICE_BASE",
-    "UNIT_MEASURE"
-   ],
-   "areas": [
-    "ARG",
-    "AUS",
-    "AUT",
-    "BEL",
-    "BGR",
-    "BRA",
-    "CAN",
-    "CHE",
-    "CHL",
-    "CHN",
-    "COL",
-    "CRI",
-    "CZE",
-    "DEU",
-    "DNK",
-    "ESP",
-    "EST",
-    "EU25",
-    "FIN",
-    "FRA",
-    "G20",
-    "GBR",
-    "GRC",
-    "HRV",
-    "HUN",
-    "IDN",
-    "IND",
-    "IRL",
-    "ISL",
-    "ISR",
-    "ITA",
-    "JPN",
-    "KOR",
-    "LTU",
-    "LUX",
-    "LVA",
-    "MEX",
-    "NLD",
-    "NOR",
-    "NZL",
-    "OECD",
-    "PER",
-    "POL",
-    "PRT",
-    "ROU",
-    "SAU",
-    "SVK",
-    "SVN",
-    "SWE",
-    "TUR",
-    "USA",
-    "ZAF"
-   ],
-   "codes": {
-    "MEASURE": {
-     "EXP": "Expenditure on education"
-    },
-    "EDUCATION_LEV": {
-     "ISCED11_0": "Early childhood education",
-     "ISCED11_01": "Early childhood educational development",
-     "ISCED11_02": "Pre-primary education",
-     "ISCED11_1": "Primary education",
-     "ISCED11_1T4": "Primary to post-secondary non-tertiary education",
-     "ISCED11_1T8": "Primary to tertiary education",
-     "ISCED11_2": "Lower secondary education",
-     "ISCED11_2_3": "Secondary education",
-     "ISCED11_24": "Lower secondary general education",
-     "ISCED11_25": "Lower secondary vocational education",
-     "ISCED11_3": "Upper secondary education",
-     "ISCED11_3_4": "Upper secondary and post-secondary non-tertiary all programmes",
-     "ISCED11_34": "Upper secondary general education",
-     "ISCED11_34_44": "Upper secondary and post-secondary non-tertiary general programmes",
-     "ISCED11_35": "Upper secondary vocational education",
-     "ISCED11_35_45": "Upper secondary and post-secondary non-tertiary vocational programmes",
-     "ISCED11_4": "Post-secondary non-tertiary education",
-     "ISCED11_44": "Post-secondary non-tertiary general education",
-     "ISCED11_45": "Post-secondary non-tertiary vocational education",
-     "ISCED11_5": "Short-cycle tertiary education",
-     "ISCED11_5T8": "Tertiary education",
-     "ISCED11_6T8": "Bachelor's, Master's and Doctoral or equivalent level"
-    },
-    "EXP_SOURCE": {
-     "_T": "Total",
-     "S13": "General government",
-     "S1D_NON_EDU": "Private sector (households and other non-educational private entities)",
-     "S2": "Rest of the world"
-    },
-    "EXP_DESTINATION": {
-     "INST_EDU": "All educational institutions",
-     "INST_EDU_PRIV": "Private educational institutions",
-     "INST_EDU_PRIV_GOV": "Government dependent private educational institutions",
-     "INST_EDU_PRIV_IND": "Independent private educational institutions",
-     "INST_EDU_PUB": "Public educational institutions"
-    },
-    "EXPENDITURE_TYPE": {
-     "DIR_EXP": "Expenditure for educational institutions"
-    },
-    "PRICE_BASE": {
-     "_Z": "Not applicable"
-    },
-    "UNIT_MEASURE": {
-     "PT_B1GQ": "Percentage of GDP"
-    }
-   }
-  },
   "fund_source": {
    "id": "DSD_EAG_UOE_FIN@DF_UOE_FIN_SOURCE_GV_PR_NDOM",
    "version": "3.2",
@@ -8271,6 +8151,312 @@
     },
     "SUBJ_TYPE": {
      "COMPUL": "Compulsory curriculum"
+    }
+   }
+  },
+  "repetition": {
+   "id": "DSD_EAG_UOE_NON_FIN_STUD@DF_UOE_NF_DIST_RPTR",
+   "version": "1.1",
+   "name": "Repetition rate by level of education",
+   "dims": [
+    "REF_AREA",
+    "EDUCATION_LEV",
+    "MEASURE",
+    "EDUCATION_TYPE",
+    "INTENSITY",
+    "EDUCATION_FIELD",
+    "GRADE",
+    "FREQ",
+    "ORIGIN",
+    "DESTINATION",
+    "INST_TYPE_EDU",
+    "MOBILITY",
+    "UNIT_MEASURE",
+    "SEX",
+    "AGE"
+   ],
+   "areas": [
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "TUR",
+    "USA"
+   ],
+   "codes": {
+    "EDUCATION_LEV": {
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_34": "Upper secondary general education",
+     "ISCED11_1": "Primary education"
+    },
+    "MEASURE": {
+     "RPTR": "Repeaters"
+    },
+    "EDUCATION_TYPE": {
+     "FE": "Formal education, includes formal initial and formal adult education programmes"
+    },
+    "INTENSITY": {
+     "_T": "Total"
+    },
+    "EDUCATION_FIELD": {
+     "_T": "Total"
+    },
+    "GRADE": {
+     "_T": "Total"
+    },
+    "FREQ": {
+     "A": "Annual"
+    },
+    "ORIGIN": {
+     "_Z": "Not applicable"
+    },
+    "DESTINATION": {
+     "_Z": "Not applicable"
+    },
+    "INST_TYPE_EDU": {
+     "INST_EDU": "All educational institutions"
+    },
+    "MOBILITY": {
+     "_T": "Total"
+    },
+    "UNIT_MEASURE": {
+     "PT_ST": "Percentage of students"
+    },
+    "SEX": {
+     "F": "Female",
+     "_T": "Total",
+     "M": "Male"
+    },
+    "AGE": {
+     "_T": "Total"
+    }
+   }
+  },
+  "exp_full": {
+   "id": "DSD_EAG_UOE_FIN@DF_UOE_FIN_INDIC_SOURCE_NATURE",
+   "version": "3.2",
+   "name": "Full dataset - Indicators, source, destination and nature of expenditure on education",
+   "dims": [
+    "REF_AREA",
+    "MEASURE",
+    "EDUCATION_LEV",
+    "EXP_SOURCE",
+    "EXP_DESTINATION",
+    "EXPENDITURE_TYPE",
+    "PRICE_BASE",
+    "UNIT_MEASURE",
+    "Q_SHEET"
+   ],
+   "areas": [
+    "ARG",
+    "AUS",
+    "AUT",
+    "BEL",
+    "BGR",
+    "BRA",
+    "CAN",
+    "CHE",
+    "CHL",
+    "CHN",
+    "COL",
+    "CRI",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "EU25",
+    "FIN",
+    "FRA",
+    "G20",
+    "GBR",
+    "GRC",
+    "HRV",
+    "HUN",
+    "IDN",
+    "IND",
+    "IRL",
+    "ISL",
+    "ISR",
+    "ITA",
+    "JPN",
+    "KOR",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MEX",
+    "NLD",
+    "NOR",
+    "NZL",
+    "OECD",
+    "PER",
+    "POL",
+    "PRT",
+    "ROU",
+    "SAU",
+    "SVK",
+    "SVN",
+    "SWE",
+    "THA",
+    "TUR",
+    "USA",
+    "ZAF"
+   ],
+   "codes": {
+    "MEASURE": {
+     "FIN_PERSTUD": "Expenditure per full-time equivalent student",
+     "EXP": "Expenditure on education"
+    },
+    "EDUCATION_LEV": {
+     "ISCED11_1T8": "Primary to tertiary education",
+     "ISCED11_1T4": "Primary to post-secondary non-tertiary education",
+     "ISCED11_35": "Upper secondary vocational education",
+     "ISCED11_34_44": "Upper secondary and post-secondary non-tertiary general programmes",
+     "ISCED11_55T85": "Tertiary vocational/professional education",
+     "ISCED11_5T8": "Tertiary education",
+     "ISCED11_54T84": "Tertiary general/academic education",
+     "ISCED11_34": "Upper secondary general education",
+     "_T": "Total",
+     "ISCED11_24": "Lower secondary general education",
+     "ISCED11_01": "Early childhood educational development",
+     "ISCED11_5": "Short-cycle tertiary education",
+     "ISCED11_9": "Not elsewhere classified",
+     "ISCED11_02": "Pre-primary education",
+     "ISCED11_44": "Post-secondary non-tertiary general education",
+     "ISCED11_3_4": "Upper secondary and post-secondary non-tertiary all programmes",
+     "ISCED11_2_3": "Secondary education",
+     "ISCED11_0": "Early childhood education",
+     "ISCED11_4": "Post-secondary non-tertiary education",
+     "ISCED11_25": "Lower secondary vocational education",
+     "ISCED11_3": "Upper secondary education",
+     "ISCED11_35_45": "Upper secondary and post-secondary non-tertiary vocational programmes",
+     "ISCED11_45": "Post-secondary non-tertiary vocational education",
+     "ISCED11_6T8": "Bachelor's, Master's and Doctoral or equivalent level",
+     "ISCED11_1": "Primary education",
+     "ISCED11_2": "Lower secondary education"
+    },
+    "EXP_SOURCE": {
+     "S2": "Rest of the world",
+     "S14": "Households",
+     "S1D_NON_EDU": "Private sector (households and other non-educational private entities)",
+     "_T": "Total",
+     "S1313": "Local government",
+     "S1311": "Central government",
+     "S13": "General government",
+     "S1D_NON_EDU_O": "Other non-educational private sector",
+     "S1312": "State government"
+    },
+    "EXP_DESTINATION": {
+     "S14": "Households",
+     "S1D_NON_EDU": "Private sector (households and other non-educational private entities)",
+     "_T": "Total",
+     "S1313": "Local government",
+     "INST_EDU_PUB": "Public educational institutions",
+     "INST_EDU_PRIV": "Private educational institutions",
+     "INST_EDU_PRIV_GOV": "Government dependent private educational institutions",
+     "S1311": "Central government",
+     "S13M": "State and local government",
+     "INST_EDU": "All educational institutions",
+     "S13": "General government",
+     "S1D_NON_EDU_O": "Other non-educational private sector",
+     "INST_EDU_PRIV_IND": "Independent private educational institutions",
+     "S1312": "State government",
+     "INST_NON_EDU": "Non-educational institutions"
+    },
+    "EXPENDITURE_TYPE": {
+     "GD_IND": "Payments on goods not directly needed for participation",
+     "CORE": "Expenditure for core services",
+     "RD": "Expenditure for R&D in educational institutions",
+     "FINAL": "Final expenditure (after transfers)",
+     "TUT": "Payments for private tutoring",
+     "CUR_NLC": "Current expenditure for other non-salary compensation",
+     "_T": "Total - all expenditure types",
+     "INITIAL": "Initial expenditure (before transfers)",
+     "NET_TRF": "Intergovernmental transfers for education",
+     "ADJ": "Adjustments for changes in fund balances",
+     "CAP": "Capital expenditure",
+     "NORD": "Excluding research and development (R&D)",
+     "STU_LOAN_TF": "Student loans attributable for tuition fees to educational institutions",
+     "CUR": "Current expenditure",
+     "CUR_LC": "Current expenditure for salaries",
+     "ED_ACT": "Payments for specific educational activities",
+     "CUR_O": "Current expenditure other than for staff compensation",
+     "FAHS": "Financial aid to households and students",
+     "STU_LOAN": "Student loans",
+     "DIR_EXP": "Expenditure for educational institutions",
+     "PAY": "Total household payments for tutoring and other goods and services outside educational institutions",
+     "CUR_COMPO": "Current expenditure for compensation of non-teaching staff",
+     "GD_DIR": "Payments on goods requested directly or indirectly by educational institutions",
+     "TRF": "Transfers from non-domestic sources for education to government",
+     "CUR_COMP": "Current expenditure on staff compensation (teaching and non-teaching staff)",
+     "TRF_PAY": "Transfers and payments for education to the non-education private sector",
+     "GRNT_TF": "Public grants attributable for tuition fees to educational institutions",
+     "ASERV": "Expenditure for ancillary services",
+     "CUR_RET": "Current expenditure for retirement pensions",
+     "CUR_COMPT": "Current expenditure for compensation of teaching staff",
+     "GRNT": "Scholarships and other grants to students/households"
+    },
+    "PRICE_BASE": {
+     "V": "Current prices",
+     "Q": "Constant prices",
+     "_Z": "Not applicable"
+    },
+    "UNIT_MEASURE": {
+     "XDC": "National currency",
+     "PT_EXP_EDU_INST": "Percentage of expenditure on educational institutions",
+     "XDC_ST": "National currency per student",
+     "PT_B1GQ": "Percentage of GDP",
+     "PT_B1GQ_POP": "Percentage of GDP per capita",
+     "USD_PPP": "US dollars, PPP converted",
+     "USD_PPP_ST": "US dollars per student, PPP converted",
+     "PT_OTE_S13_EDU": "Percentage of general government expenditure on education",
+     "PT_EXP": "Percentage of expenditure",
+     "PT_EXP_CUR_EDU_INST": "Percentage of current expenditure on educational institutions",
+     "PT_OTE_S13": "Percentage of general government expenditure"
+    },
+    "Q_SHEET": {
+     "SOURCE": "FIN1-SOURCE - Source of expenditure on education",
+     "NATURE": "FIN2-NATURE - Nature of expenditure in educational institutions"
     }
    }
   }

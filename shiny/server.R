@@ -19,8 +19,10 @@ function(input, output, session) {
         rv$country <- q$country
       if (!is.null(q$compare) && is_country(q$compare) && !is.null(AREA_NAMES[[q$compare]]))
         rv$country2 <- q$compare
-      if (!is.null(q$page) && !is.null(PAGES[[q$page]]))
-        rv$page <- q$page
+      page <- q$page
+      if (!is.null(page) && page %in% names(PAGE_ALIASES)) page <- PAGE_ALIASES[[page]]
+      if (!is.null(page) && !is.null(PAGES[[page]]))
+        rv$page <- page
       session$sendCustomMessage("initSelects",
         list(country = rv$country, compare = rv$country2 %||% ""))
       session$sendCustomMessage("setActive", rv$page)

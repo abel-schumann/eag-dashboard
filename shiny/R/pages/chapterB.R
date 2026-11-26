@@ -1,141 +1,136 @@
-# Chapter B — Students and the Learning Environment. Port of js/pages/chapterB.js.
+# Chapter B — Access to education, participation and progression.
 # B1–B5 follow the same contract as R/pages/chapterA.R (page A1, the reference).
 
-# ── B1: Enrolment Across the Life Course ─────────────────────────
+TERTIARY_LEVELS <- list(c("ISCED11_5T8", "All tertiary"), c("ISCED11_5", "Short-cycle tertiary"),
+  c("ISCED11_6", "Bachelor's"), c("ISCED11_7", "Master's"), c("ISCED11_8", "Doctoral"))
+
+# ── B1: Enrolment across the life course ─────────────────────────
 local({
-  FSRC <- paste0(SRC, " — enrol_rate")
+  FSRC <- paste0(SRC, " — enrolment rates")
+  AGES <- 3:29
 
   ui <- function() {
     tagList(
-      panel("ch_b1_rate", "Enrolment rate by country and age group",
-        kicker = "Enrolment Rate",
-        note = "Percentage of population in the same age group enrolled in formal education",
-        source = FSRC, height = 1000,
-        controls = pbtn_group("b1-age", list(
-          c("Y3T5",   "Ages 3–5 (early childhood)"),
-          c("Y6T14", "Ages 6–14"),
-          c("Y15T19", "Ages 15–19"),
-          c("Y20T24", "Ages 20–24"),
-          c("Y25T29", "Ages 25–29")
-        ), "Y15T19")),
-      panel("ch_b1_trend", "Enrolment rate over time — highlight country vs OECD",
-        kicker = "Trend",
-        note = "Percentage of population in the same age group enrolled in formal education",
-        source = FSRC, height = 340,
-        controls = pbtn_group("b1-trend-age", list(
-          c("Y3T5",   "Ages 3–5"),
-          c("Y6T14", "Ages 6–14"),
-          c("Y15T19", "Ages 15–19"),
-          c("Y20T24", "Ages 20–24"),
-          c("Y25T29", "Ages 25–29")
-        ), "Y15T19")),
-      panel("ch_b1_rptr", "Share of students who repeat a grade — Women vs Men",
-        kicker = "Grade Repetition",
-        note = "Percentage of students who are repeaters within the same education level, by gender",
-        source = paste0(SRC, " — repeaters"), height = 1000,
-        controls = pbtn_group("b1-rptr-lev", list(
-          c("ISCED11_1",  "Primary"),
-          c("ISCED11_24", "Lower secondary (general)"),
-          c("ISCED11_34", "Upper secondary general")
-        ), "ISCED11_1"))
+      div(class = "panel-grid",
+        panel("ch_b1_rate", "Enrolment rates by age group",
+          kicker = "Enrolment",
+          note = "Students enrolled in formal education as a share of the population of the same age group (%)",
+          source = FSRC, height = 1000,
+          controls = pbtn_group("b1-age", list(
+            c("Y3T5",   "3-5 year-olds"),
+            c("Y6T14",  "6-14 year-olds"),
+            c("Y15T19", "15-19 year-olds"),
+            c("Y20T24", "20-24 year-olds"),
+            c("Y25T29", "25-29 year-olds")
+          ), "Y15T19")),
+        panel("ch_b1_rptr", "Repeaters in general education",
+          kicker = "Grade repetition",
+          note = "Repeaters as a share of all students enrolled at the selected level (%)",
+          source = paste0(SRC, " — repetition rates"), height = 1000,
+          controls = tagList(
+            pbtn_group("b1-rptr-lev", list(
+              c("ISCED11_1",  "Primary"),
+              c("ISCED11_24", "Lower secondary"),
+              c("ISCED11_34", "Upper secondary")
+            ), "ISCED11_1"),
+            pbtn_group("b1-rptr-sex", list(c("_T", "Total"), c("F", "Girls"), c("M", "Boys")), "_T")))
+      ),
+      panel("ch_b1_ages", "Enrolment rates from early childhood to adulthood",
+        kicker = "Enrolment by age",
+        note = tagList("Students enrolled in formal education as a share of the population at each age from 3 to 29 (%): ",
+                       countries_and_oecd()),
+        source = FSRC, height = 420)
     )
   }
 
   server <- function(input, output, session, rv) {
 
-    # enrol_rate: SEX/EDUCATION_LEV pinned to totals; AGE toggled. Since v1.1 the flow
-    # also publishes EDUCATION_TYPE = ISCED11_OUT beside formal education (FE), so it
-    # must be pinned or a country can return two competing rows.
+    # enrol_rate publishes registered ECEC services outside ISCED beside formal
+    # education (EDUCATION_TYPE), so the type is always pinned to FE.
     output$ch_b1_rate <- renderChart({
       age <- input[["b1-age"]] %||% "Y15T19"
       rows <- fetch_data("enrol_rate", list(EDUCATION_LEV = "_T", EDUCATION_TYPE = "FE", SEX = "_T", AGE = age), start = "2015")
-      lat <- latest_by_area(rows)
-      items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "%", max = 100, decimals = 1), country = rv$country, country2 = rv$country2)
+      barH(latest_by_area(rows), list(unit = "%", max = 100, decimals = 1), country = rv$country, country2 = rv$country2)
     })
 
-    # Trend: highlight country vs OECD (and compare, if set) — no EU average for this flow.
-    output$ch_b1_trend <- renderChart({
-      age <- input[["b1-trend-age"]] %||% "Y15T19"
-      co <- rv$country; cc <- rv$country2
-      rows <- fetch_data("enrol_rate",
-        list(EDUCATION_LEV = "_T", EDUCATION_TYPE = "FE", SEX = "_T", AGE = age),
-        start = "2000")
-      mine <- by_year(rows, co); oecd <- by_year(rows, "OECD")
-      cmp  <- if (!is.null(cc) && cc != co) by_year(rows, cc) else NULL
-      years <- sort(unique(c(mine$years, oecd$years, if (!is.null(cmp)) cmp$years)))
-      pick <- function(s) s$values[match(years, s$years)]
-      series <- list(list(label = area_label(co), data = pick(mine), color = HL_COLOR))
-      if (!is.null(cmp) && length(cmp$years))
-        series <- c(series, list(list(label = area_label(cc), data = pick(cmp), color = CMP_COLOR)))
-      series <- c(series, list(list(label = "OECD average", data = pick(oecd), color = "#003865")))
-      lineChart(years, series, list(unit = "%"))
-    })
-    # repeaters: SEX has only F/M (no total) — grouped bars, sorted by women's share.
     output$ch_b1_rptr <- renderChart({
       lev <- input[["b1-rptr-lev"]] %||% "ISCED11_1"
-      rF <- fetch_data("repeaters", list(EDUCATION_LEV = lev, SEX = "F"), start = "2015")
-      rM <- fetch_data("repeaters", list(EDUCATION_LEV = lev, SEX = "M"), start = "2015")
-      mF <- latest_by_area(rF); mM <- latest_by_area(rM)
-      allCodes <- unique(c(mF$code, mM$code))
-      sorted <- sort_items(data.frame(code = allCodes, value = lba_pick(mF, allCodes), stringsAsFactors = FALSE))
-      labels <- vapply(sorted$code, area_label, character(1))
-      codes  <- sorted$code
-      groupedH(labels, list(
-        list(label = "Women", data = lba_pick(mF, codes), color = PALETTE[3], years = lba_years(mF, codes)),
-        list(label = "Men",   data = lba_pick(mM, codes), color = PALETTE[1], years = lba_years(mM, codes))
-      ), list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
+      sex <- input[["b1-rptr-sex"]] %||% "_T"
+      rows <- fetch_data("repetition", list(EDUCATION_LEV = lev, SEX = sex), start = "2015")
+      barH(latest_by_area(rows), list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
+    })
+
+    # Single-year ages, one reference year per area (no mixing of years along the curve).
+    output$ch_b1_ages <- renderChart({
+      co <- rv$country; cc <- rv$country2
+      rows <- fetch_data("enrol_rate", list(EDUCATION_LEV = "_T", EDUCATION_TYPE = "FE", SEX = "_T",
+                                            AGE = paste0("Y", AGES)), start = "2015")
+      rows <- latest_area_rows(rows)
+      keys <- paste0("Y", AGES)
+      latest <- stats::setNames(lapply(keys, function(a) latest_by_area(rows[rows$AGE == a, , drop = FALSE])), keys)
+      series <- country_series(keys, latest, co, cc, avg_first = FALSE)
+      series <- Filter(function(s) any(is.finite(s$data)), series)
+      if (!length(series)) stop("No data for this selection")
+      e <- lineChart(as.character(AGES), series, list(unit = "%", min = 0))
+      e$x$opts$xAxis[[1]]$name <- "Age"
+      e$x$opts$xAxis[[1]]$nameLocation <- "middle"
+      e$x$opts$xAxis[[1]]$nameGap <- 26
+      e$x$opts$yAxis[[1]]$max <- 100
+      # Straight segments: smoothing can draw rates above 100 % between ages.
+      for (i in seq_along(e$x$opts$series)) e$x$opts$series[[i]]$smooth <- FALSE
+      e
     })
   }
 
   PAGES[["B1"]] <<- list(
-    title = "Enrolment Across the Life Course",
-    subtitle = paste("Who is in education, and at what age?",
-      "Compare enrolment rates from early childhood through adulthood across OECD countries,",
-      "track participation over time, and compare grade repetition by education level and gender."),
+    title = "Enrolment across the life course",
+    subtitle = paste("Who is in education, and at what age? Compare enrolment rates from early childhood",
+      "to early adulthood, follow how participation changes with each year of age,",
+      "and see how many students repeat a grade in primary and secondary education."),
     ui = ui, server = server
   )
 })
 
-# ── B2: Upper Secondary & VET ─────────────────────────────────────
+# ── B2: Upper secondary education and VET ────────────────────────
 local({
 
   ui <- function() {
     tagList(
-      panel("ch_b2_dist", "Distribution of vocational students across education levels",
-        kicker = "VET Distribution",
-        note = "Students at the selected level as % of all vocational students across education levels",
-        source = paste0(SRC, " — vet_dist"), height = 1000,
-        controls = tagList(
-          pbtn_group("b2-dist-lev", list(
-            c("ISCED11_35", "Upper secondary"),
-            c("ISCED11_45", "Post-secondary non-tertiary"),
-            c("ISCED11_55", "Short-cycle tertiary")
-          ), "ISCED11_35"),
-          pbtn_group("b2-dist-sex", list(
-            c("_T", "Total"), c("F", "Women"), c("M", "Men")
-          ), "_T")
-        )),
-      panel("ch_b2_share", "Combined school-and-work-based VET by country",
-        kicker = "VET Programme Type",
-        note = "% of vocational students at the selected level in combined school-and-work-based programmes",
-        source = paste0(SRC, " — vet_share"), height = 1000,
-        controls = pbtn_group("b2-share-lev", list(
-          c("ISCED11_35SW", "Upper secondary"),
-          c("ISCED11_45SW", "Post-secondary non-tertiary"),
-          c("ISCED11_55SW", "Short-cycle tertiary")
-        ), "ISCED11_35SW"))
+      div(class = "panel-grid",
+        panel("ch_b2_orient", "Enrolment in general and vocational upper secondary programmes",
+          kicker = "Programme orientation",
+          note = "Share of 15-19 year-olds enrolled in upper secondary general and in upper secondary vocational programmes (%)",
+          source = paste0(SRC, " — enrolment rates"), height = 1000,
+          controls = pbtn_group("b2-orient-sex", list(c("_T", "Total"), c("F", "Women"), c("M", "Men")), "_T")),
+        panel("ch_b2_share", "Vocational students in combined school- and work-based programmes",
+          kicker = "Work-based learning",
+          note = "Share of vocational students at the selected level enrolled in combined school- and work-based programmes (%)",
+          source = paste0(SRC, " — school- and work-based programmes"), height = 1000,
+          controls = pbtn_group("b2-share-lev", list(
+            c("ISCED11_35SW", "Upper secondary"),
+            c("ISCED11_45SW", "Post-secondary non-tertiary"),
+            c("ISCED11_55SW", "Short-cycle tertiary")
+          ), "ISCED11_35SW"))
+      )
     )
   }
 
   server <- function(input, output, session, rv) {
 
-    output$ch_b2_dist <- renderChart({
-      lev <- input[["b2-dist-lev"]] %||% "ISCED11_35"
-      sex <- input[["b2-dist-sex"]] %||% "_T"
-      rows <- fetch_data("vet_dist", list(EDUCATION_LEV = lev, SEX = sex), start = "2015")
-      items <- latest_by_area(rows)
-      barH(items, list(unit = "%", max = 100, decimals = 1), country = rv$country, country2 = rv$country2)
+    # Published enrolment rates by programme orientation (same reference year for both).
+    output$ch_b2_orient <- renderChart({
+      sex <- input[["b2-orient-sex"]] %||% "_T"
+      r_voc <- fetch_data("enrol_rate", list(EDUCATION_LEV = "ISCED11_35", EDUCATION_TYPE = "FE",
+                                             SEX = sex, AGE = "Y15T19"), start = "2015")
+      r_gen <- fetch_data("enrol_rate", list(EDUCATION_LEV = "ISCED11_34", EDUCATION_TYPE = "FE",
+                                             SEX = sex, AGE = "Y15T19"), start = "2015")
+      parts <- common_latest(list(r_voc, r_gen), total = NULL)
+      m_voc <- parts[[1]]; m_gen <- parts[[2]]
+      sorted <- sort_items(m_voc[, c("code", "value")])
+      stackedH(vapply(sorted$code, area_label, character(1)), list(
+        list(label = "Vocational", data = lba_pick(m_voc, sorted$code), color = PALETTE[2], years = lba_years(m_voc, sorted$code)),
+        list(label = "General",    data = lba_pick(m_gen, sorted$code), color = PALETTE[4], years = lba_years(m_gen, sorted$code))
+      ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
     })
 
     output$ch_b2_share <- renderChart({
@@ -144,90 +139,82 @@ local({
       barH(latest_by_area(rows), list(unit = "%", max = 100, decimals = 1),
         country = rv$country, country2 = rv$country2)
     })
-
-
   }
 
   PAGES[["B2"]] <<- list(
-    title = "Upper Secondary & VET",
-    subtitle = paste("How is vocational education organised across countries?",
-      "See how vocational students are distributed across education levels,",
-      "how VET at each level splits between school-based and combined",
-      "school-and-work-based programmes."),
+    title = "Upper secondary education and VET",
+    subtitle = paste("How important is vocational education and training (VET)?",
+      "Compare how many 15-19 year-olds are enrolled in vocational and in general upper secondary programmes,",
+      "and how many vocational students combine learning at school with learning at the workplace."),
     ui = ui, server = server
   )
 })
 
-# ── B3: Tertiary Entry & Profile ──────────────────────────────────
+# ── B3: Entry to tertiary education ──────────────────────────────
 local({
 
   ui <- function() {
     tagList(
       div(class = "panel-grid",
-        panel("ch_b3_entry", "First-time tertiary entrants by level of entry",
-          kicker = "First-Time Entrants",
-          note = "% of first-time tertiary entrants who start at the selected level (a country's levels sum to 100)",
-          source = paste0(SRC, " — first_time_tert"), height = 1000,
+        panel("ch_b3_entry", "First-time entrants to tertiary education by level",
+          kicker = "First-time entrants",
+          note = "Share of first-time entrants to tertiary education who enter at the selected level (%)",
+          source = paste0(SRC, " — first-time entrants"), height = 1000,
           controls = pbtn_group("b3-entry-lev", list(
-            c("ISCED11_6", "Bachelor's level"),
             c("ISCED11_5", "Short-cycle tertiary"),
-            c("ISCED11_7", "Master's level")
+            c("ISCED11_6", "Bachelor's"),
+            c("ISCED11_7", "Master's")
           ), "ISCED11_6")),
-        panel("ch_b3_ptft", "Share of part-time students at tertiary level",
-          kicker = "Part-time Study",
-          note = "Part-time students as a share of all enrolled tertiary students (%)",
-          source = paste0(SRC, " — ptft_share"), height = 1000,
+        panel("ch_b3_ptft", "Part-time students in tertiary education",
+          kicker = "Part-time study",
+          note = "Share of students at the selected level who are enrolled part time (%)",
+          source = paste0(SRC, " — part-time and full-time students"), height = 1000,
           controls = pbtn_group("b3-ptft-lev", list(
-            c("ISCED11_6", "Bachelor's level"),
-            c("ISCED11_7", "Master's level"),
-            c("ISCED11_8", "Doctoral level")
+            c("ISCED11_6", "Bachelor's"),
+            c("ISCED11_7", "Master's"),
+            c("ISCED11_8", "Doctoral")
           ), "ISCED11_6"))
       ),
-      panel("ch_b3_inst", "Public vs private institution enrolment at tertiary level",
-        kicker = "Institution Type",
-        note = "Share of tertiary students enrolled in public and private institutions (%). Complete same-year distributions only; totals over 0.2 percentage points from 100 omitted, including non-additive averages.",
-        source = paste0(SRC, " — inst_share"), height = 1000,
-        controls = pbtn_group("b3-inst-lev", list(
-          c("ISCED11_6", "Bachelor's level"),
-          c("ISCED11_7", "Master's level"),
-          c("ISCED11_8", "Doctoral level")
-        ), "ISCED11_6")),
-      panel("ch_b3_meanage", "Mean age of new tertiary entrants by country",
-        kicker = "Age at Entry",
-        note = "Average age (in years) of new entrants to the selected tertiary level, not necessarily first-time tertiary entrants. Each country shows its latest reported observation since 2015; reference years appear in the chart tooltips",
-        source = paste0(SRC, " — mean_age"), height = 1000,
-        controls = pbtn_group("b3-meanage-lev", list(
-          c("ISCED11_6", "Bachelor's level"),
-          c("ISCED11_5", "Short-cycle tertiary"),
-          c("ISCED11_7", "Master's level"),
-          c("ISCED11_8", "Doctoral level")
-        ), "ISCED11_6"))
+      div(class = "panel-grid",
+        panel("ch_b3_inst", "Students in public and private institutions",
+          kicker = "Type of institution",
+          note = "Distribution of students at the selected level of tertiary education by type of institution (%)",
+          source = paste0(SRC, " — type of institution"), height = 1000,
+          controls = pbtn_group("b3-inst-lev", list(
+            c("ISCED11_6", "Bachelor's"),
+            c("ISCED11_7", "Master's"),
+            c("ISCED11_8", "Doctoral")
+          ), "ISCED11_6")),
+        panel("ch_b3_meanage", "Mean age of new entrants",
+          kicker = "Age at entry",
+          note = "Average age of students entering the selected level of tertiary education (years)",
+          source = paste0(SRC, " — mean age"), height = 1000,
+          controls = pbtn_group("b3-meanage-lev", list(
+            c("ISCED11_5", "Short-cycle tertiary"),
+            c("ISCED11_6", "Bachelor's"),
+            c("ISCED11_7", "Master's"),
+            c("ISCED11_8", "Doctoral")
+          ), "ISCED11_6"))
+      )
     )
   }
 
   server <- function(input, output, session, rv) {
 
-    # first_time_tert: EDUCATION_LEV toggled; MEASURE pinned NENT.
     output$ch_b3_entry <- renderChart({
       lev <- input[["b3-entry-lev"]] %||% "ISCED11_6"
       rows <- fetch_data("first_time_tert",
         list(EDUCATION_LEV = lev, MEASURE = "NENT", MOBILITY = "_T", SEX = "_T"), start = "2015")
-      lat <- latest_by_area(rows)
-      items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
+      barH(latest_by_area(rows), list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
     })
 
-    # ptft_share: EDUCATION_LEV toggled; INTENSITY pinned PT (part-time share).
     output$ch_b3_ptft <- renderChart({
       lev <- input[["b3-ptft-lev"]] %||% "ISCED11_6"
       rows <- fetch_data("ptft_share",
         list(EDUCATION_LEV = lev, INTENSITY = "PT", SEX = "_T"), start = "2015")
-      lat <- latest_by_area(rows)
-      items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "%", max = 100, decimals = 1), country = rv$country, country2 = rv$country2)
+      barH(latest_by_area(rows), list(unit = "%", max = 100, decimals = 1), country = rv$country, country2 = rv$country2)
     })
 
-    # inst_share: public vs private, stacked.
     output$ch_b3_inst <- renderChart({
       lev <- input[["b3-inst-lev"]] %||% "ISCED11_6"
       rPub  <- fetch_data("inst_share",
@@ -238,82 +225,91 @@ local({
       mPub <- parts[[1]]; mPriv <- parts[[2]]
       allCodes <- unique(c(mPub$code, mPriv$code))
       sorted <- sort_items(data.frame(code = allCodes, value = lba_pick(mPub, allCodes), stringsAsFactors = FALSE))
-      labels <- vapply(sorted$code, area_label, character(1))
       codes  <- sorted$code
-      stackedH(labels, list(
+      stackedH(vapply(codes, area_label, character(1)), list(
         list(label = "Public institutions",  data = lba_pick(mPub, codes),  color = PALETTE[1], years = lba_years(mPub, codes)),
         list(label = "Private institutions", data = lba_pick(mPriv, codes), color = PALETTE[3], years = lba_years(mPriv, codes))
       ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
     })
 
-    # mean_age: EDUCATION_LEV toggled; MEASURE pinned NENT.
     output$ch_b3_meanage <- renderChart({
       lev <- input[["b3-meanage-lev"]] %||% "ISCED11_6"
       rows <- fetch_data("mean_age",
         list(EDUCATION_LEV = lev, MEASURE = "NENT", MOBILITY = "_T", SEX = "_T"), start = "2015")
-      lat <- latest_by_area(rows)
-      items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = " yrs", decimals = 1), country = rv$country, country2 = rv$country2)
+      barH(latest_by_area(rows), list(unit = "years", decimals = 1), country = rv$country, country2 = rv$country2)
     })
   }
 
   PAGES[["B3"]] <<- list(
-    title = "Tertiary Entry & Profile",
-    subtitle = paste("Where do students enter tertiary education, and what does the",
-      "student body look like? Explore the level at which first-time entrants start,",
-      "part-time participation, the public/private balance of institutions,",
-      "and the age at which students typically begin."),
+    title = "Entry to tertiary education",
+    subtitle = paste("At which level do students enter tertiary education, and who are they?",
+      "Compare where first-time entrants start, how many students study part time,",
+      "the balance between public and private institutions, and the age at which students enter."),
     ui = ui, server = server
   )
 })
 
-# ── B4: What students study ─────────────────────────────────────
+# ── B4: Fields of study ──────────────────────────────────────────
 local({
-  FIELDS <- c("F01", "F02", "F03", "F04", "F05", "F06", "F07", "F08", "F09", "F10")
-  field_choices <- function() lapply(FIELDS, function(code) c(code,
-    sub(" \\(broad field level\\)", "", FLOWS$field_share$codes$EDUCATION_FIELD[[code]])))
+  field_choices <- lapply(names(BROAD_FIELDS), function(code) c(code, BROAD_FIELDS[[code]]))
+
   ui <- function() tagList(
-    div(class = "panel", div(class = "panel-head",
-      div(h3(class = "panel-title", "Choose a field and education level"),
-        p("Both charts compare all reporting countries for these selections.")),
-      pbtn_group("b4-field", field_choices(), "F07"),
-      pbtn_group("b4-lev", list(c("ISCED11_5T8", "All tertiary"),
-        c("ISCED11_5", "Short-cycle tertiary"), c("ISCED11_6", "Bachelor's"),
-        c("ISCED11_7", "Master's"), c("ISCED11_8", "Doctoral")), "ISCED11_5T8"))),
-    panel("ch_b4_field", "Students in the selected field of study by country",
-      kicker = "Field of study", note = "Share of enrolled students, new entrants or graduates in the selected field (%)",
-      source = paste0(SRC, " — grad_field"), height = 1000,
-      controls = pbtn_group("b4-field-measure", list(c("ENRL", "Enrolled"),
-        c("NENT", "New entrants"), c("GRAD", "Graduates")), "ENRL")),
-    panel("ch_b4_gender", "Share of women among new tertiary entrants in the selected field",
-      kicker = "Women by field", note = "Women as a percentage of all new entrants within the selected field and education level",
-      source = paste0(SRC, " — field_share"), height = 1000)
+    panel("ch_b4_dist", "Distribution of tertiary students by field of study",
+      kicker = "Fields of study",
+      note = tagList("Share of students, new entrants or graduates at the selected level in each broad field (%): ",
+                     countries_and_oecd()),
+      source = paste0(SRC, " — distribution by field of study"), height = 560,
+      controls = tagList(
+        pbtn_group("b4-dist-measure", list(c("ENRL", "Enrolled students"),
+          c("NENT", "New entrants"), c("GRAD", "Graduates")), "GRAD"),
+        pbtn_group("b4-dist-lev", TERTIARY_LEVELS, "ISCED11_5T8"))),
+    panel("ch_b4_women", "Share of women in a field of study",
+      kicker = "Gender",
+      note = "Women as a share of all new entrants or graduates in the selected field and level of tertiary education (%)",
+      source = paste0(SRC, " — share of women by field of study"), height = 1000,
+      controls = tagList(
+        pbtn_group("b4-field", field_choices, "F07"),
+        pbtn_group("b4-women-measure", list(c("NENT", "New entrants"), c("GRAD", "Graduates")), "NENT"),
+        pbtn_group("b4-women-lev", TERTIARY_LEVELS, "ISCED11_5T8")))
   )
+
   server <- function(input, output, session, rv) {
-    output$ch_b4_field <- renderChart({
-      field <- input[["b4-field"]] %||% "F07"
-      lev <- input[["b4-lev"]] %||% "ISCED11_5T8"
-      measure <- input[["b4-field-measure"]] %||% "ENRL"
-      rows <- fetch_data("grad_field", list(EDUCATION_LEV = lev, EDUCATION_FIELD = field,
+    # Published field shares; categories are the ten broad fields (generic programmes
+    # and the STEM aggregate are left out). Bars are ordered by the OECD average.
+    output$ch_b4_dist <- renderChart({
+      lev <- input[["b4-dist-lev"]] %||% "ISCED11_5T8"
+      measure <- input[["b4-dist-measure"]] %||% "GRAD"
+      rows <- fetch_data("grad_field", list(EDUCATION_LEV = lev, EDUCATION_FIELD = names(BROAD_FIELDS),
         MEASURE = measure, MOBILITY = "_T", SEX = "_T"), start = "2015")
-      lat <- latest_by_area(rows)
-      barH(lat, list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
+      rows <- best_area_rows(rows, "EDUCATION_FIELD")
+      keys <- names(BROAD_FIELDS)
+      latest <- stats::setNames(lapply(keys, function(f)
+        latest_by_area(rows[rows$EDUCATION_FIELD == f, , drop = FALSE])), keys)
+      series <- country_series(keys, latest, rv$country, rv$country2, avg_first = FALSE)
+      o <- order_categories(series, rv$country)
+      series <- lapply(series, function(s) { s$data <- s$data[o]; s$years <- s$years[o]; s })
+      note <- oecd_coverage_note(series)
+      series <- Filter(function(s) any(is.finite(s$data)), series)
+      if (!length(series)) stop("No data for this selection")
+      groupedH(unname(BROAD_FIELDS[keys[o]]), series, list(unit = "%", decimals = 1, label_width = 320, note = note),
+               country = rv$country, country2 = rv$country2)
     })
-    output$ch_b4_gender <- renderChart({
+    output$ch_b4_women <- renderChart({
       field <- input[["b4-field"]] %||% "F07"
-      lev <- input[["b4-lev"]] %||% "ISCED11_5T8"
+      lev <- input[["b4-women-lev"]] %||% "ISCED11_5T8"
+      measure <- input[["b4-women-measure"]] %||% "NENT"
       rows <- fetch_data("field_share", list(EDUCATION_LEV = lev, EDUCATION_FIELD = field,
-        MEASURE = "NENT", MOBILITY = "_T", SEX = "F"), start = "2015")
-      lat <- latest_by_area(rows)
-      barH(lat, list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
+        MEASURE = measure, MOBILITY = "_T", SEX = "F"), start = "2015")
+      barH(latest_by_area(rows), list(unit = "%", max = 100, ref_line = 50), country = rv$country, country2 = rv$country2)
     })
   }
-  PAGES[["B4"]] <<- list(title = "What students study",
-    subtitle = "Compare fields of study and the share of women among new entrants across countries. The field and education level selections apply to both charts.",
+  PAGES[["B4"]] <<- list(title = "Fields of study",
+    subtitle = paste("What do tertiary students study? Compare how students, new entrants and graduates",
+      "are spread across fields of study, and how the share of women varies from one field to another."),
     ui = ui, server = server)
 })
 
-# ── B5: International Student Mobility ─────────────────────────────
+# ── B5: International student mobility ──────────────────────────
 local({
 
   # Top-10 rows by a dimension (ORIGIN/DESTINATION), keeping ISO-3 country codes only
@@ -344,67 +340,61 @@ local({
   ui <- function() {
     tagList(
       div(class = "panel-grid",
-        panel("ch_b5_inbound", "Mobile students as a share of enrolment by country",
-          kicker = "Inbound Mobility",
-          note = "International/mobile students as % of all students enrolled at that level, including homecoming nationals",
-          source = paste0(SRC, " — mobile_share"), height = 1000,
+        panel("ch_b5_inbound", "International students",
+          kicker = "Inbound mobility",
+          note = "International students as a share of all students enrolled at the selected level of tertiary education (%)",
+          source = paste0(SRC, " — international students"), height = 1000,
           controls = pbtn_group("b5-inbound-lev", list(
+            c("ISCED11_5", "Short-cycle tertiary"),
             c("ISCED11_6", "Bachelor's"),
             c("ISCED11_7", "Master's"),
-            c("ISCED11_8", "Doctoral"),
-            c("ISCED11_5", "Short-cycle")
+            c("ISCED11_8", "Doctoral")
           ), "ISCED11_6")),
-        panel("ch_b5_abroad", "National students enrolled abroad by country",
-          kicker = "Outbound Mobility",
-          note = "Students enrolled abroad as % of total national tertiary students",
-          source = paste0(SRC, " — students_abroad"), height = 1000)
+        panel("ch_b5_abroad", "National students enrolled abroad",
+          kicker = "Outbound mobility",
+          note = "Tertiary students enrolled abroad as a share of all tertiary students from the same country (%)",
+          source = paste0(SRC, " — national students enrolled abroad"), height = 1000)
       ),
-      panel("ch_b5_origin", "Where mobile students in the highlight country come from",
-        kicker = "Origin of Mobile Students",
-        note = "Top 10 foreign origins, latest year (% of all mobile tertiary students, including homecoming nationals in the denominator)",
-        source = paste0(SRC, " — mobile_origin"), height = 500),
-      panel("ch_b5_dest", textOutput("b5_dest_title", inline = TRUE),
-        kicker = "Students from the Highlight Country",
-        note = paste("Top 10 reporting host countries by the published share of their mobile tertiary students",
-                     "who come from the highlight country. Each percentage uses that host's mobile students as its denominator."),
-        source = paste0(SRC, " — mobile_origin"), height = 500),
-      methodology_notes(disclaimers = TRUE)
+      div(class = "panel-grid",
+        panel("ch_b5_origin", tagList("Where international students in ", hl_name(), " come from"),
+          kicker = "Countries of origin",
+          note = tagList("Ten largest countries of origin, as a share of all international tertiary students in ", hl_name(), " (%)"),
+          source = paste0(SRC, " — international students by country of origin"), height = 500),
+        panel("ch_b5_dest", tagList("Where students from ", hl_name(), " make up the largest share of international students"),
+          kicker = "Host countries",
+          note = tagList("Students from ", hl_name(), " as a share of all international tertiary students in each host country (%); ten largest shares"),
+          source = paste0(SRC, " — international students by country of origin"), height = 500)
+      ),
+      territorial_panel()
     )
   }
 
   server <- function(input, output, session, rv) {
 
-    output$b5_dest_title <- renderText(paste("Students from", area_label(rv$country), "as a share of host mobile students"))
-
-    # mobile_share: the ISCED11_5T7 tertiary aggregate has no data — only single levels do.
+    # mobile_share: no all-tertiary aggregate is published — only single levels.
     output$ch_b5_inbound <- renderChart({
       lev <- input[["b5-inbound-lev"]] %||% "ISCED11_6"
       rows <- fetch_data("mobile_share", list(EDUCATION_LEV = lev, MEASURE = "ENRL", SEX = "_T"), start = "2015")
-      lat <- latest_by_area(rows)
-      items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
+      barH(latest_by_area(rows), list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
     })
 
     # students_abroad: all dims pinned in the catalog — no filters needed beyond the flow key.
     output$ch_b5_abroad <- renderChart({
       rows <- fetch_data("students_abroad", list(), start = "2015")
-      lat <- latest_by_area(rows)
-      items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
+      barH(latest_by_area(rows), list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
     })
 
-    # mobile_origin: REF_AREA = destination (highlight country); ORIGIN = source country;
-    # value = % of the highlight country's international students from each origin.
-    # Fetch all destinations (country-independent for the snapshot); filter in R.
-    # Excludes ORIGIN == highlight country (homecoming nationals, not inbound students).
+    # mobile_origin: REF_AREA = host country; ORIGIN = country of origin; value = % of the
+    # host's international students from each origin. Fetch all hosts (country-independent
+    # for the snapshot) and filter in R; returning nationals (ORIGIN == host) are excluded.
     # The catalog pins mobile_origin to v1.0: v1.1 only publishes regional ORIGIN groups.
     output$ch_b5_origin <- renderChart({
       # audit-wildcard: ORIGIN (one bar per origin country)
       rows <- fetch_data("mobile_origin", list(), start = "2015")
       rows <- rows[rows$REF_AREA == rv$country & rows$ORIGIN != rv$country, , drop = FALSE]
       items <- top10_by_dim(rows, "ORIGIN")
-      if (!nrow(items)) stop(paste("No origin data available for", area_label(rv$country)))
-      barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
+      if (!nrow(items)) stop(paste("No data on countries of origin for", area_label(rv$country)))
+      barH(items, list(unit = "%", decimals = 1, avg_note = FALSE), country = rv$country, country2 = rv$country2)
     })
 
     # Published host-side shares, filtered by origin; never estimated outbound shares.
@@ -414,18 +404,17 @@ local({
       rows <- fetch_data("mobile_origin", list(), start = "2015")
       rows <- rows[rows$ORIGIN == co & rows$REF_AREA != co, , drop = FALSE]
       items <- top10_by_dim(rows, "REF_AREA")
-      if (!nrow(items)) stop(paste("No host-country data available for", area_label(co)))
-      barH(items, list(unit = "% of host mobile students", decimals = 1),
+      if (!nrow(items)) stop(paste("No host-country data for", area_label(co)))
+      barH(items, list(unit = "%", decimals = 1, avg_note = FALSE),
         country = rv$country, country2 = rv$country2)
     })
   }
 
   PAGES[["B5"]] <<- list(
-    title = "International Student Mobility",
-    subtitle = paste("How mobile are tertiary students across borders?",
-      "See which countries attract the most international students,",
-      "how many national students study abroad, where mobile students in",
-      "the highlight country come from, and their published shares of each host's mobile students."),
+    title = "International student mobility",
+    subtitle = tagList("How mobile are tertiary students? See how many international students countries attract,",
+      " how many of their own students study abroad, where international students in ", hl_name(),
+      " come from, and in which host countries students from ", hl_name(), " are most present."),
     ui = ui, server = server
   )
 })

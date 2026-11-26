@@ -38,7 +38,20 @@ AVG_CODES  <- c("OECD", "EU25", "EU22", "G20")
 # (e.g. UKB/UKM beside GBR in sal_actual). Never rank these as countries.
 SUBNAT_CODES <- c("UKB", "UKM", "BEFL", "BEFR", "BFL", "BFR")
 
-SRC <- "OECD Education at a Glance, OECD Data Explorer (local data snapshot)"
+SRC <- "OECD Education at a Glance, OECD Data Explorer"
+
+# Reference links shown in the page text and footer.
+EAG_URL <- "https://www.oecd.org/en/publications/education-at-a-glance_19991487.html"
+# Data Explorer search for the Education at a Glance datasets (exact phrase; the
+# unquoted search also returns Government at a Glance).
+DATA_EXPLORER_URL <- "https://data-explorer.oecd.org/?lc=en&tm=%22education%20at%20a%20glance%22"
+
+# Broad ISCED-F 2013 fields of education, with the short names used in EAG charts.
+BROAD_FIELDS <- c(F01 = "Education", F02 = "Arts and humanities",
+  F03 = "Social sciences, journalism and information", F04 = "Business, administration and law",
+  F05 = "Natural sciences, mathematics and statistics", F06 = "Information and communication technologies",
+  F07 = "Engineering, manufacturing and construction", F08 = "Agriculture, forestry, fisheries and veterinary",
+  F09 = "Health and welfare", F10 = "Services")
 
 # Cache-buster for www/ assets: browsers cache app.js/style.css across releases, which
 # left users running stale JS after updates. The mtime-derived version string changes
@@ -50,35 +63,43 @@ ASSET_V <- format(max(file.mtime(file.path(APP_DIR, "www", c("app.js", "style.cs
 NAV <- list(
   list(id = "A", label = "Education outcomes & earnings", color = "#0070CC", pages = list(
     list(id = "A1", title = "Educational attainment"),
-    list(id = "A2", title = "Transition to work (NEET)"),
+    list(id = "A2", title = "Transition from education to work"),
     list(id = "A3", title = "Labour market outcomes"),
-    list(id = "A4", title = "Earnings advantage"),
-    list(id = "A5", title = "Outcomes by field of study"),
-    list(id = "A6", title = "Equity in outcomes")
+    list(id = "A4", title = "Earnings advantages")
   )),
   list(id = "B", label = "Access, participation & progression", color = "#00877A", pages = list(
     list(id = "B1", title = "Enrolment across the life course"),
     list(id = "B2", title = "Upper secondary & VET"),
-    list(id = "B3", title = "Tertiary entry & profile"),
-    list(id = "B4", title = "What students study"),
+    list(id = "B3", title = "Entry to tertiary education"),
+    list(id = "B4", title = "Fields of study"),
     list(id = "B5", title = "International student mobility")
   )),
   list(id = "C", label = "Financial resources", color = "#C8A227", pages = list(
     list(id = "C1", title = "Key finance indicators"),
-    list(id = "C2", title = "Financing early childhood"),
+    list(id = "C2", title = "Financing early childhood education"),
     list(id = "C3", title = "Financing primary & lower secondary"),
-    list(id = "C4", title = "Financing upper secondary & vocational"),
+    list(id = "C4", title = "Financing upper secondary & post-secondary non-tertiary"),
     list(id = "C5", title = "Financing tertiary education")
   )),
   list(id = "D", label = "Teachers & the learning environment", color = "#8C6BB1", pages = list(
     list(id = "D1", title = "Class size & student–teacher ratios"),
     list(id = "D2", title = "The teaching workforce"),
-    list(id = "D3", title = "Teachers’ salaries"),
-    list(id = "D4", title = "School heads"),
-    list(id = "D5", title = "Teaching & instruction time"),
-    list(id = "D6", title = "The school year")
+    list(id = "D3", title = "Salaries of teachers & school heads"),
+    list(id = "D4", title = "Teaching time"),
+    list(id = "D5", title = "Instruction time"),
+    list(id = "D6", title = "Organisation of compulsory education")
   ))
 )
+
+# Expenditure on educational institutions as a share of GDP, from OECD's finance full
+# dataset (DF_UOE_FIN_INDIC_SOURCE_NATURE), which carries the latest years; the
+# stand-alone %-of-GDP dataflow stopped being updated after 2021.
+EXP_GDP_FILTERS <- function(level, source = "_T") list(MEASURE = "EXP", EDUCATION_LEV = level,
+  EXP_SOURCE = source, EXP_DESTINATION = "INST_EDU", EXPENDITURE_TYPE = "DIR_EXP",
+  PRICE_BASE = "_Z", UNIT_MEASURE = "PT_B1GQ", Q_SHEET = "SOURCE")
+
+# Pages that were merged into others; old shared links land on their new home.
+PAGE_ALIASES <- c(A5 = "A3", A6 = "A1")
 
 # Chapter color for a page id (e.g. "A3" -> blue). Overview/profile -> OECD blue.
 chapter_of <- function(id) {

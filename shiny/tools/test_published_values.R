@@ -61,27 +61,30 @@ lineChart <- function(years, series, ...) {
   for (s in series) check_values(s$data)
   htmlwidgets::createWidget("audit", list())
 }
+dotH <- function(labels, series, ...) {
+  for (s in series) check_values(s$data)
+  htmlwidgets::createWidget("audit", list())
+}
 for (pid in names(PAGES)) {
   pg <- PAGES[[pid]]
   if (!is.function(pg$server)) next
-  html <- as.character(pg$ui())
-  pairs <- regmatches(html, gregexpr('data-input="[^"]+" data-value="[^"]+"', html))[[1]]
-  toggles <- split(sub('.*data-value="([^"]+)".*', '\\1', pairs),
-                   sub('.*data-input="([^"]+)".*', '\\1', pairs))
-  combos <- if (length(toggles)) expand.grid(toggles, stringsAsFactors = FALSE) else data.frame(row.names = 1)
-  ids <- regmatches(html, gregexpr('id="(ch_[a-z0-9_]+|pf_grid|pf_standout|st_[a-z0-9_]+)"', html))[[1]]
-  ids <- sub('id="([^"]+)"', '\\1', ids)
+  # Each chart has its own buttons: enumerate toggle combinations panel by panel.
+  units <- panel_units(as.character(pg$ui()))
   rv <- reactiveValues(country = "DEU", country2 = "FRA")
   wrapper <- local({srv <- pg$server; function(input, output, session) srv(input, output, session, rv)})
+  n <- sum(vapply(units, function(u) if (length(u$toggles)) nrow(expand.grid(u$toggles)) else 1L, integer(1)))
   shiny::testServer(wrapper, {
-    for (i in seq_len(nrow(combos))) {
-      if (ncol(combos)) do.call(session$setInputs, as.list(combos[i, , drop = FALSE]))
-      for (id in ids) tryCatch(invisible(output[[id]]), error = function(e) {
-        if (!grepl("No .*data|No data|No reported", conditionMessage(e))) stop(e)
-      })
+    for (u in units) {
+      combos <- if (length(u$toggles)) expand.grid(u$toggles, stringsAsFactors = FALSE) else data.frame(row.names = 1)
+      for (i in seq_len(nrow(combos))) {
+        if (ncol(combos)) do.call(session$setInputs, as.list(combos[i, , drop = FALSE]))
+        for (id in u$outputs) tryCatch(invisible(output[[id]]), error = function(e) {
+          if (!grepl("No .*data|No data|No reported", conditionMessage(e))) stop(e)
+        })
+      }
     }
   })
-  cat(pid, nrow(combos), "combinations checked\n")
+  cat(pid, n, "combinations checked\n")
 }
 # A profile contains published numbers and dates, never computed scores or ranks.
 env <- environment(PAGES$profile$server)

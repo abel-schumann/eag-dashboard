@@ -3,15 +3,33 @@
 // copy-link, and the mobile hamburger. State lives on the server (Shiny inputs);
 // these handlers just report user intent and reflect server-pushed active state.
 
-function eagGoPage(id, event) {
+// Open a page; `anchor` optionally names a chart to scroll to once it is rendered.
+// Ctrl/Cmd/middle clicks on links fall through to the browser (new tab).
+let eagPendingAnchor = null;
+function eagGoPage(id, event, anchor) {
+  if (event && (event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1)) {
+    const link = event.currentTarget && event.currentTarget.href;
+    if (link) { window.open(link, '_blank', 'noopener'); return; }
+  }
   if (event && typeof event.preventDefault === 'function') event.preventDefault();
   Shiny.setInputValue('nav_click', id, { priority: 'event' });
   eagSetNavOpen(false, document.body.classList.contains('nav-open'));
   eagSetActive(id);            // optimistic; server re-confirms via custom message
+  eagPendingAnchor = anchor || null;
+  const main = document.getElementById('main');
+  if (main) main.scrollTop = 0;  // a new page always opens at its top
   window.setTimeout(() => {
-    const main = document.getElementById('main');
     if (main) main.focus({ preventScroll: true });
   }, 0);
+}
+
+function eagScrollToAnchor() {
+  if (!eagPendingAnchor) return;
+  const el = document.getElementById(eagPendingAnchor);
+  if (!el) return;
+  eagPendingAnchor = null;
+  const panel = el.closest('.panel') || el;
+  window.setTimeout(() => panel.scrollIntoView({ block: 'start', behavior: 'smooth' }), 150);
 }
 
 function eagToggle(btn) {
@@ -36,15 +54,23 @@ function eagToggleChapter(el) {
 }
 
 // Type-to-filter the sidebar: hide non-matching page items and empty chapters.
+// Pages match on their menu label, chapter, and the data-keywords the server attaches
+// (chart titles, notes, button labels and synonyms); every word must match.
 function eagFilterNav(q) {
   q = (q || '').trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+  const matches = (item, extra) => {
+    const text = (item.textContent + ' ' + (item.dataset.keywords || '') + ' ' + (extra || '')).toLowerCase();
+    return words.every(w => text.includes(w));
+  };
+  let total = 0;
   document.querySelectorAll('.nav-group').forEach(grp => {
     const chLabel = grp.querySelector('.nav-chlabel').textContent.toLowerCase();
     let anyVisible = false;
     grp.querySelectorAll('.nav-item').forEach(item => {
-      const hit = !q || item.textContent.toLowerCase().includes(q) || chLabel.includes(q);
+      const hit = !q || matches(item, chLabel);
       item.style.display = hit ? '' : 'none';
-      if (hit) anyVisible = true;
+      if (hit) { anyVisible = true; total++; }
     });
     grp.style.display = anyVisible ? '' : 'none';
     if (q && anyVisible) {
@@ -56,8 +82,12 @@ function eagFilterNav(q) {
     }
   });
   document.querySelectorAll('.nav-overview').forEach(ov => {
-    ov.style.display = !q || ov.textContent.toLowerCase().includes(q) ? '' : 'none';
+    const hit = !q || matches(ov);
+    ov.style.display = hit ? '' : 'none';
+    if (hit) total++;
   });
+  const none = document.getElementById('navNoResults');
+  if (none) none.hidden = !q || total > 0;
 }
 
 // Build a CSV of the plotted data from a chart's live echarts option. echarts4r emits
@@ -70,8 +100,17 @@ function eagBuildCsv(el) {
   const xa = (opt.xAxis && opt.xAxis[0]) || {};
   const ya = (opt.yAxis && opt.yAxis[0]) || {};
   const flipped = ya.type === 'category';
-  const cats = (flipped ? ya.data : xa.data) || [];
-  const series = (opt.series || []).filter(s => s.type === 'bar' || s.type === 'line');
+  const series = (opt.series || []).filter(s => ['bar', 'line', 'scatter'].includes(s.type));
+  let cats = (flipped ? ya.data : xa.data) || [];
+  if (!cats.length && xa.type === 'value') {
+    // Trend charts use a numeric year axis: rows are the x values carried by the points.
+    const raw = p => (p && typeof p === 'object' && !Array.isArray(p) && 'value' in p) ? p.value : p;
+    const n = Math.max(0, ...series.map(s => (s.data || []).length));
+    cats = Array.from({length: n}, (_, i) => {
+      for (const s of series) { const v = raw((s.data || [])[i]); if (Array.isArray(v) && v[0] != null) return String(v[0]); }
+      return '';
+    });
+  }
   if (!cats.length || !series.length) return null;
   // Each data item embeds its own category ({value: [v, cat]}), so read label AND
   // value from the item itself — immune to axis/index misalignment.
@@ -153,10 +192,63 @@ function eagSetActive(id) {
   }
 }
 
+// Tall rankings repeat their value axis along the top (R/charts.R adds an empty second
+// x-axis). Copy the bottom axis's computed scale onto it after every render.
+window.eagSyncTopAxis = function (el) {
+  const chart = el && window.echarts && echarts.getInstanceByDom(el);
+  if (!chart) return;
+  const sync = () => {
+    const option = chart.getOption();
+    if (!option.xAxis || option.xAxis.length < 2) return;
+    const model = chart.getModel().getComponent('xAxis', 0);
+    const scale = model && model.axis && model.axis.scale;
+    if (!scale) return;
+    const extent = scale.getExtent();
+    const interval = scale.getInterval ? scale.getInterval() : undefined;
+    const top = option.xAxis[1];
+    if (top.min === extent[0] && top.max === extent[1] && top.interval === interval) return;
+    chart.setOption({xAxis: [{}, {min: extent[0], max: extent[1], interval: interval}]});
+  };
+  if (!chart.__eagTopAxis) { chart.__eagTopAxis = true; chart.on('finished', sync); }
+  sync();
+};
+
+// Text that refers to the highlight or compare country names it directly. Spans with
+// class eag-hl / eag-cmp are filled from the country selectors; data-fallback is used
+// while no country is selected.
+function eagFillCountryNames() {
+  const name = id => {
+    const sel = document.getElementById(id);
+    return sel && sel.value ? sel.options[sel.selectedIndex].text : '';
+  };
+  const hl = name('selCountry'), cmp = name('selCompare');
+  // Only write changed text: unchanged writes would re-trigger the page observer.
+  const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+  document.querySelectorAll('.eag-hl').forEach(el => put(el, hl || el.dataset.fallback || 'the selected country'));
+  document.querySelectorAll('.eag-cmp').forEach(el => put(el, cmp || el.dataset.fallback || 'the comparison country'));
+  const withCmp = hl && cmp && cmp !== hl;
+  document.querySelectorAll('.eag-cmp-list').forEach(el => put(el, withCmp ? ', ' + cmp : ''));
+  document.querySelectorAll('.eag-cmp-and').forEach(el => put(el, withCmp ? ' and ' + cmp : ''));
+  eagUpdateLinks();
+}
+
+// Page links carry the current selection, so opening one in a new tab or copying it
+// keeps the countries (the app reads ?page=&country=&compare=).
+function eagUpdateLinks() {
+  const value = id => { const s = document.getElementById(id); return s ? s.value : ''; };
+  const country = value('selCountry'), compare = value('selCompare');
+  document.querySelectorAll('a[data-page]').forEach(a => {
+    const href = '?page=' + a.dataset.page + '&country=' + encodeURIComponent(country) +
+      (compare ? '&compare=' + encodeURIComponent(compare) : '');
+    if (a.getAttribute('href') !== href) a.setAttribute('href', href);
+  });
+}
+
 // Clear the compare country (profile page banner button).
 function eagClearCompare() {
   const sel = document.getElementById('selCompare');
   if (sel) { sel.value = ''; Shiny.setInputValue('compare', '', { priority: 'event' }); }
+  eagFillCountryNames();
 }
 
 function eagSyncNavA11y() {
@@ -246,6 +338,25 @@ Shiny.addCustomMessageHandler('initSelects', function(m) {
   const cc = document.getElementById('selCompare');
   if (c) c.value = m.country || '';
   if (cc) cc.value = m.compare || '';
+  eagFillCountryNames();
+});
+document.addEventListener('DOMContentLoaded', () => {
+  ['selCountry', 'selCompare'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (sel) sel.addEventListener('change', eagFillCountryNames);
+  });
+  eagFillCountryNames();
+  // Page bodies arrive through renderUI, which inserts them asynchronously; fill in
+  // country names whenever new content lands in the main area.
+  const main = document.getElementById('main');
+  if (main && window.MutationObserver) {
+    let queued = false;
+    new MutationObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; eagFillCountryNames(); eagScrollToAnchor(); });
+    }).observe(main, { childList: true, subtree: true });
+  }
 });
 
 // Update source links and overview styling without replacing chart instances.
@@ -282,7 +393,7 @@ Shiny.addCustomMessageHandler('initSelects', function(m) {
   function register() {
     Shiny.addCustomMessageHandler('overviewHighlight', function (message) {
       overviewStyle = message;
-      ['ch_ov_tert', 'ch_ov_exp'].forEach(id => {
+      ['ch_ov_tert', 'ch_ov_exp', 'ch_ov_mob'].forEach(id => {
         const el = document.getElementById(id);
         if (el) window.eagApplyOverviewHighlight(el);
       });

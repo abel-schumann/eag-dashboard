@@ -7,6 +7,21 @@ is_country <- function(c) {
     grepl("^[A-Z]{3}$", c) && !(c %in% AVG_CODES) && !(c %in% SUBNAT_CODES) && c != "RUS"
 }
 
+# Inline placeholders for the selected countries' names, filled in by app.js
+# (eagFillCountryNames) so page text names the country instead of "the highlight country".
+hl_name <- function(fallback = "the selected country")
+  span(class = "eag-hl", `data-fallback` = fallback, fallback, .noWS = "outside")
+cmp_name <- function(fallback = "the comparison country")
+  span(class = "eag-cmp", `data-fallback` = fallback, fallback, .noWS = "outside")
+# ", Austria" / " and Austria" when a comparison country is selected, otherwise nothing.
+cmp_list <- function() span(class = "eag-cmp-list", .noWS = "outside")
+cmp_and <- function() span(class = "eag-cmp-and", .noWS = "outside")
+# "Germany, Austria and the OECD average" (or "Germany and the OECD average").
+countries_and_oecd <- function() tagList(hl_name(), cmp_list(), " and the OECD average")
+
+# External link without stray whitespace before following punctuation.
+ext_link <- function(url, ...) tags$a(href = url, target = "_blank", rel = "noopener", ..., .noWS = "outside")
+
 country_choices <- function() {
   codes <- Filter(is_country, names(AREA_NAMES))
   labs  <- vapply(codes, function(c) AREA_NAMES[[c]], character(1))
@@ -71,14 +86,32 @@ pbtn_group <- function(input_id, choices, selected) {
   )
 }
 
+# Output ids and toggle values per panel of a rendered page. Every chart has its own
+# buttons, so a panel's outputs depend only on the toggles inside it: the snapshot
+# builder and the published-value audit enumerate combinations panel by panel instead
+# of across the whole page. Content before the first panel (e.g. overview stat cards)
+# forms its own unit.
+panel_units <- function(html, id_pattern = 'id="(ch_[a-z0-9_]+|pf_grid|st_[a-z0-9_]+)"') {
+  chunks <- strsplit(html, '<div class="panel[ "]')[[1]]
+  pair_re <- 'data-input="[^"]+" data-value="[^"]+"'
+  units <- lapply(chunks, function(x) {
+    pairs <- regmatches(x, gregexpr(pair_re, x))[[1]]
+    ids <- regmatches(x, gregexpr(id_pattern, x))[[1]]
+    list(outputs = unique(sub('^id="([^"]+)"$', "\\1", ids)),
+         toggles = split(sub('.*data-value="([^"]+)".*', "\\1", pairs),
+                         sub('.*data-input="([^"]+)".*', "\\1", pairs)))
+  })
+  Filter(function(u) length(u$outputs) > 0, units)
+}
+
 # ── stat card (overview hero numbers) ────────────────────────────
 stat_card <- function(id, kicker, sub, color, page) {
   tags$a(class = "stat-card stat-link", style = paste0("--ch-color:", color),
-      href = paste0("#/", page),
+      href = paste0("?page=", page), `data-page` = page,
       onclick = sprintf("eagGoPage('%s', event); return false;", page),
       `aria-label` = paste(kicker, sub), title = "Open the full indicator page",
     div(class = "stat-kicker", kicker),
-    div(class = "stat-val", textOutput(id, inline = TRUE)),
+    div(class = "stat-val", uiOutput(id, inline = TRUE)),
     div(class = "stat-sub", sub)
   )
 }
@@ -108,7 +141,7 @@ foot_nav <- function(id) {
   if (!length(i)) return(NULL)
   mk <- function(p, cls) {
     if (is.null(p)) return(div(class = "fn-link fn-empty"))
-    tags$a(class = paste("fn-link", cls), href = paste0("#/", p$id),
+    tags$a(class = paste("fn-link", cls), href = paste0("?page=", p$id), `data-page` = p$id,
       onclick = sprintf("eagGoPage('%s', event); return false;", p$id),
       `aria-label` = paste(if (cls == "fn-prev") "Previous page:" else "Next page:", p$title),
       span(class = "fn-dir", if (cls == "fn-prev") "← Previous" else "Next →"),
@@ -120,19 +153,46 @@ foot_nav <- function(id) {
 }
 
 # ── sidebar navigation (search + overview/profile + chapter groups) ──
+# Search words for the sidebar filter: each page's title, introduction, chart titles,
+# notes and button labels, plus everyday synonyms of EAG terms.
+NAV_SYNONYMS <- list(
+  A1 = "qualification degree diploma education level", A2 = "neet youth young people jobless unemployed inactive",
+  A3 = "jobs work employed unemployed labour labor", A4 = "earnings salary salaries wages pay income gender gap",
+  B1 = "participation school repeat repeaters repetition", B2 = "vocational vet apprenticeship apprentices work-based",
+  B3 = "university college entrants part-time", B4 = "subjects stem women gender major",
+  B5 = "international foreign mobile mobility abroad migrants exchange",
+  C1 = "expenditure spending money cost invest investment budget gdp", C2 = "expenditure spending money cost funding pre-primary",
+  C3 = "expenditure spending money cost funding who pays", C4 = "expenditure spending money cost funding vocational",
+  C5 = "expenditure spending money cost funding university fees",
+  D1 = "class size pupils ratio", D2 = "teachers women age gender staff",
+  D3 = "salary salaries pay wages earnings principals school heads",
+  D4 = "hours workload working time", D5 = "hours lessons curriculum subjects timetable",
+  D6 = "school year days starting age grades compulsory",
+  profile = "country profile brief pdf summary", overview = "home start key figures")
+nav_keywords <- function(id) {
+  pg <- PAGES[[id]]
+  txt <- if (is.null(pg)) "" else tryCatch(paste(pg$title, as.character(pg$subtitle), as.character(pg$ui())),
+                                           error = function(e) pg$title %||% "")
+  txt <- gsub("<[^>]+>", " ", txt)
+  txt <- paste(txt, NAV_SYNONYMS[[id]] %||% "")
+  tolower(gsub("\\s+", " ", txt))
+}
+
 build_sidebar <- function() {
+  page_link <- function(id, class, ...) tags$a(class = class, `data-page` = id, href = paste0("?page=", id),
+    `data-keywords` = nav_keywords(id), onclick = sprintf("eagGoPage('%s', event); return false;", id), ...)
   tags$nav(class = "sidebar", id = "nav", `aria-label` = "Dashboard navigation",
     div(class = "nav-search",
       tags$label(class = "sr-only", `for` = "navFilter", "Filter dashboard pages"),
       tags$input(id = "navFilter", type = "search",
                  placeholder = "Find an indicator…", autocomplete = "off",
                  `aria-label` = "Find an indicator",
-                 oninput = "eagFilterNav(this.value)")),
-    tags$a(class = "nav-item nav-overview", `data-page` = "overview", href = "#/overview",
-        onclick = "eagGoPage('overview', event); return false;",
+                 oninput = "eagFilterNav(this.value)"),
+      div(id = "navNoResults", class = "nav-noresults", hidden = NA, role = "status",
+          "No pages match your search.")),
+    page_link("overview", "nav-item nav-overview",
         span(class = "nav-badge", style = "--ch-color:#003865", HTML("&#8962;")), "Overview"),
-    tags$a(class = "nav-item nav-overview", `data-page` = "profile", href = "#/profile",
-        onclick = "eagGoPage('profile', event); return false;",
+    page_link("profile", "nav-item nav-overview",
         span(class = "nav-badge", style = "--ch-color:#E87722", HTML("&#9733;")), "Country profile"),
     lapply(NAV, function(ch) {
       div(class = "nav-group", id = paste0("grp-", ch$id),
@@ -144,17 +204,13 @@ build_sidebar <- function() {
           span(class = "nav-arrow", HTML("&#9662;"))),
         div(class = "nav-pages", id = paste0("pages-", ch$id), role = "group",
           `aria-labelledby` = paste0("chapter-", ch$id), `aria-hidden` = "true",
-          lapply(ch$pages, function(p)
-            tags$a(class = "nav-item", `data-page` = p$id, href = paste0("#/", p$id),
-                onclick = sprintf("eagGoPage('%s', event); return false;", p$id),
-                p$title)))
+          lapply(ch$pages, function(p) page_link(p$id, "nav-item", p$title)))
       )
     }),
-    tags$a(class = "nav-item nav-overview nav-about", `data-page` = "about", href = "#/about",
-        onclick = "eagGoPage('about', event); return false;",
+    page_link("about", "nav-item nav-overview nav-about",
         span(class = "nav-badge", style = "--ch-color:#6D6E71", "i"), "About & methodology"),
     div(class = "nav-note",
-        "An unofficial companion to Education at a Glance.")
+        ext_link(EAG_URL, "Education at a Glance"), " · ", ext_link(DATA_EXPLORER_URL, "OECD Data Explorer"))
   )
 }
 
@@ -180,8 +236,7 @@ renderChart <- function(expr) {
         qs <- qs[!duplicated(vapply(qs, function(x) x$url, character(1)))]
         ses$userData$provenance[[out]] <- qs
         if (length(qs)) ses$sendCustomMessage("panelSources", list(id = out,
-          sources = lapply(qs, function(q) list(label = q$name,
-            url = data_explorer_url(q$id, q$version)))))
+          sources = panel_sources(qs)))
       }
       .qcollect$active <- NULL
     }, add = TRUE)
@@ -195,17 +250,54 @@ renderChart <- function(expr) {
   })
 }
 
-data_explorer_url <- function(id, version) sprintf(
-  "https://data-explorer.oecd.org/vis?df[ds]=dsDisseminate&df[id]=%s&df[ag]=%s&df[vs]=%s",
-  utils::URLencode(id, reserved = TRUE), AGENCY, version)
+# OECD Data Explorer link for a dataflow, opened on the chart's selection (dq = SDMX
+# key, pd = first year) in table view. The Explorer's public data space is
+# dsDisseminateFinalDMZ; the former "dsDisseminate" space no longer resolves.
+data_explorer_url <- function(id, version, key = NULL, start = NULL) {
+  url <- sprintf(
+    "https://data-explorer.oecd.org/vis?lc=en&df[ds]=dsDisseminateFinalDMZ&df[id]=%s&df[ag]=%s&df[vs]=%s",
+    utils::URLencode(id, reserved = TRUE), AGENCY, version)
+  if (!is.null(key) && nzchar(key)) url <- paste0(url, "&dq=", gsub("+", "%2B", key, fixed = TRUE))
+  if (!is.null(start) && nzchar(start)) url <- paste0(url, "&pd=", start, "%2C")
+  paste0(url, "&to[TIME_PERIOD]=false&vw=tb")
+}
+
+# The SDMX key of a recorded query URL (".../data/AGENCY,FLOW,VER/<key>?...").
+.query_key <- function(url) sub("[?].*$", "", sub("^.*/data/[^/]+/", "", url))
+
+# Union of several keys of one flow, dimension by dimension (a wildcard stays a wildcard).
+merge_keys <- function(keys) {
+  parts <- lapply(keys, function(k) strsplit(paste0(k, ".END"), ".", fixed = TRUE)[[1]])
+  n <- min(lengths(parts)) - 1L
+  paste(vapply(seq_len(n), function(i) {
+    codes <- lapply(parts, function(p) p[i])
+    if (any(!nzchar(unlist(codes)))) return("")
+    paste(unique(unlist(strsplit(unlist(codes), "+", fixed = TRUE))), collapse = "+")
+  }, character(1)), collapse = ".")
+}
+
+# One source link per dataflow used by a chart, covering all of its selections.
+panel_sources <- function(qs) {
+  flows <- unique(vapply(qs, function(q) paste(q$id, q$version), character(1)))
+  lapply(flows, function(fv) {
+    group <- Filter(function(q) identical(paste(q$id, q$version), fv), qs)
+    q <- group[[1]]
+    list(label = q$name, url = data_explorer_url(q$id, q$version,
+      merge_keys(vapply(group, function(g) .query_key(g$url), character(1))),
+      min(vapply(group, function(g) as.character(g$start), character(1)))))
+  })
+}
 
 # renderStat({ ... }) — a text stat card value; errors render an em-dash.
+# A trailing " (2024)" reference year is shown in small grey type, as on the profile.
 renderStat <- function(expr) {
   q <- substitute(expr)
   penv <- parent.frame()
-  renderText({
-    tryCatch({ v <- with_snapshot_generation(eval(q, penv)); if (is.null(v) || is.na(v)) "—" else v },
+  renderUI({
+    v <- tryCatch({ v <- with_snapshot_generation(eval(q, penv)); if (is.null(v) || is.na(v)) "—" else v },
       error = function(e) "—")
+    m <- regmatches(v, regexec("^(.*) \\(([0-9]{4})\\)$", v))[[1]]
+    if (length(m) == 3) tagList(m[2], " ", span(class = "stat-year", m[3])) else v
   })
 }
 
@@ -269,19 +361,14 @@ provenance_ui <- function(qs, session) {
       "No query details recorded yet — open this after the chart has loaded."))
   }
   blocks <- lapply(qs, function(q) {
-    dx <- sprintf(
-      "https://data-explorer.oecd.org/vis?df[ds]=dsDisseminate&df[id]=%s&df[ag]=%s&df[vs]=%s",
-      utils::URLencode(q$id, reserved = TRUE), AGENCY, q$version)
+    dx <- data_explorer_url(q$id, q$version, .query_key(q$url), q$start)
     raw <- .prov_raw_url(session, q)
     div(class = "prov-block",
       div(class = "prov-flow", q$name),
-      div(class = "prov-id", sprintf("%s (v%s) · dashboard key: %s", q$id, q$version, q$flow)),
+      div(class = "prov-id", sprintf("Dataset %s, version %s", q$id, q$version)),
       tags$ul(class = "prov-filters", .prov_filters(q)),
-      div(class = "prov-meta",
-        sprintf("Years requested: %s–%s · rows returned: %s", q$start, q$end,
-                format(q$nrow, big.mark = " ")),
-        if (!is.null(q$years))
-          sprintf(" · reference years present: %s–%s", q$years[1], q$years[2])),
+      if (!is.null(q$years))
+        div(class = "prov-meta", sprintf("Data available for %s–%s", q$years[1], q$years[2])),
       div(class = if (length(q$flags)) "prov-flags has-flags" else "prov-flags",
         if (length(q$flags))
           tagList(tags$b("Data flags: "), paste(q$flags, collapse = "; "))
@@ -296,28 +383,32 @@ provenance_ui <- function(qs, session) {
   tagList(
     blocks,
     p(class = "prov-note",
-      "Countries report in different years, so one chart can mix reference years — each ",
-      "bar's tooltip shows its year. The snapshot is scheduled for weekly refresh from the OECD SDMX API; ",
-      "values may differ from the printed Education at a Glance where the OECD has ",
-      "revised its data.")
+      "Countries report data for different years, so one chart can combine several reference years; ",
+      "each bar's tooltip shows its year. The data are updated weekly from the OECD Data Explorer and ",
+      "may differ from the printed Education at a Glance where they have been revised.")
   )
 }
 
-# Shared source guidance and territorial notices for About and student mobility.
+# Territorial notices on their own (student mobility page).
+territorial_panel <- function() div(class = "panel",
+  div(class = "panel-head", h3(class = "panel-title", "Territorial notices")),
+  div(class = "panel-body about-body", territorial_notices()))
+
+# Shared source guidance (and territorial notices) for the About page.
 methodology_notes <- function(disclaimers = FALSE) {
-  link <- function(url, label) tags$a(href = url, target = "_blank", rel = "noopener", label)
+  link <- function(url, label) ext_link(url, label)
   div(class = "panel", div(class = "panel-head", h3(class = "panel-title", "Methodology and notes")),
     div(class = "panel-body about-body",
-      p("This dashboard presents a selection of Education at a Glance data. Further indicators, notes on individual countries and observations, definitions and coverage are available from the sources below."),
+      p("This dashboard presents a selection of Education at a Glance data. Further indicators, country notes, definitions and coverage are available from the sources below."),
       tags$ul(
-        tags$li(link("https://data-explorer.oecd.org", "OECD Data Explorer"),
-          ": use each chart's linked dataflow, filters, observation flags and country metadata to identify breaks in series, estimates and data included in another category."),
-        tags$li(link("https://www.oecd.org/en/publications/education-at-a-glance_19991487.html", "Education at a Glance — publication editions"),
-          ": consult the edition matching the observation, including Education at a Glance 2026 when available."),
+        tags$li(link(DATA_EXPLORER_URL, "OECD Data Explorer"),
+          ": each chart's source link opens the dataset with the chart's selection, together with the observation flags and country metadata that identify breaks in series, estimates and data included in another category."),
+        tags$li(link(EAG_URL, "Education at a Glance"),
+          ": the annual publication, with the indicators' full analysis and notes."),
         tags$li(link("https://www.oecd.org/en/publications/education-at-a-glance-2025-sources-methodologies-and-technical-notes_fcfaf2d1-en.html", "Education at a Glance 2025 Sources, Methodologies and Technical Notes"),
-          ": country-specific coverage, sources and methodological explanations. For the 2026 edition, consult Education at a Glance 2026 Sources, Methodologies and Technical Notes once listed by the OECD.")),
-      p("The Source button summarises flags; this summary does not describe every affected observation or which other categories it includes. Use the underlying CSV and the publications' country-specific notes before interpreting an included category or a break in series."),
-      p("Subnational labels are taken from each dataset and include the parent country. A Flemish region and a Flemish community describe different reporting areas; they are not combined. Some datasets report only national systems, while others also report communities or regions."),
+          ": country-specific coverage, sources and methodological explanations.")),
+      p("The Source button lists the observation flags attached to a chart's data. For which countries and observations a flag concerns, consult the underlying data and the country notes in the publications."),
+      p("Where Belgium and the United Kingdom report by community or nation (for example the Flemish Community of Belgium, or England), these appear separately, labelled with the country name. A Flemish Region and a Flemish Community are different reporting areas and are not combined."),
       if (disclaimers) tagList(h4("Territorial notices"), territorial_notices())
     )
   )
@@ -326,7 +417,8 @@ methodology_notes <- function(disclaimers = FALSE) {
 territorial_notices <- function() tagList(
   p("This document, as well as any data and map included herein, are without prejudice to the status of or sovereignty over any territory, to the delimitation of international frontiers and boundaries and to the name of any territory, city or area."),
   p("The statistical data for Israel are supplied by and under the responsibility of the relevant Israeli authorities. The use of such data by the OECD is without prejudice to the status of the Golan Heights, East Jerusalem and Israeli settlements in the West Bank under the terms of international law."),
-  p("Note by the Republic of Türkiye\nThe information in this document with reference to “Cyprus” relates to the southern part of the Island. There is no single authority representing both Turkish and Greek Cypriot people on the Island. Türkiye recognises the Turkish Republic of Northern Cyprus (TRNC). Until a lasting and equitable solution is found within the context of the United Nations, Türkiye shall preserve its position concerning the “Cyprus issue”."),
-  p("Note by all the European Union Member States of the OECD and the European Union\nThe Republic of Cyprus is recognised by all members of the United Nations with the exception of Türkiye. The information in this document relates to the area under the effective control of the Government of the Republic of Cyprus."),
+  # The heading and text are one verbatim notice; the class keeps the line break visible.
+  p(class = "notice-lines", "Note by the Republic of Türkiye\nThe information in this document with reference to “Cyprus” relates to the southern part of the Island. There is no single authority representing both Turkish and Greek Cypriot people on the Island. Türkiye recognises the Turkish Republic of Northern Cyprus (TRNC). Until a lasting and equitable solution is found within the context of the United Nations, Türkiye shall preserve its position concerning the “Cyprus issue”."),
+  p(class = "notice-lines", "Note by all the European Union Member States of the OECD and the European Union\nThe Republic of Cyprus is recognised by all members of the United Nations with the exception of Türkiye. The information in this document relates to the area under the effective control of the Government of the Republic of Cyprus."),
   p("Kosovo*: This designation is without prejudice to positions on status, and is in line with United Nations Security Council Resolution 1244/99 and the Advisory Opinion of the International Court of Justice on Kosovo’s declaration of independence.")
 )

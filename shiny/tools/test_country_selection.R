@@ -31,7 +31,7 @@ shiny::testServer(server_fn, {
 rv <- reactiveValues(country = "", country2 = NULL)
 wrapper <- function(input, output, session) profile_server(input, output, session, rv)
 shiny::testServer(wrapper, {
-  stopifnot(identical(output$pf_title, "Select a highlight country"),
-            grepl("Select a highlight country", output$pf_grid$html, fixed = TRUE))
+  stopifnot(identical(output$pf_title, "Select a country in the bar above"),
+            grepl("Select a country in the bar above", output$pf_grid$html, fixed = TRUE))
 })
 cat("COUNTRY SELECTION CHECKS PASS\n")

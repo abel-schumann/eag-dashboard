@@ -34,10 +34,11 @@ testServer(wrapPf, {
   chk("download produced a file", is.character(f) && file.exists(f))
   if (is.character(f) && file.exists(f)) {
     html <- paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-    chk("has executive summary", grepl("Executive summary", html))
+    chk("has summary", grepl("<h2>Summary</h2>", html, fixed = TRUE))
     chk("UTF-8 export retains text after Unicode punctuation", grepl("Country Brief</div><h1>", html, fixed = TRUE) && validUTF8(html))
-    chk("summary describes published observations", grepl("Published OECD observations", html))
-    chk("has table of published indicator values", grepl("Published indicator values", html) && grepl("<table", html))
+    chk("summary names the key indicators", grepl("Key Education at a Glance indicators", html, fixed = TRUE))
+    chk("has table of indicator values", grepl("Indicator values", html) && grepl("<table", html))
+    chk("narrative section removed from brief", !grepl("Selected observations", html))
     table_html <- regmatches(html, regexpr('<table class="published-values">.*?</table>', html, perl = TRUE))
     chk("published-values table has country, compare and OECD columns",
         length(table_html) == 1 &&

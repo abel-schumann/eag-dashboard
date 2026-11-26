@@ -6,77 +6,70 @@ local({
   # value, the published OECD comparison and the sparkline.
   # dir: 'high' = higher is better, 'low' = lower is better, 'neutral' = no value judgement.
   INDICATORS <- list(
-    list(id = "tert", label = "Tertiary attainment, 25–34",
+    list(id = "tert", label = "Tertiary attainment, 25-34 year-olds",
       unit = "%", dec = 1, dir = "high", page = "A1",
+      noteUnit = "share of 25-34 year-olds with a tertiary qualification",
       flow = "attainment",
-      filters = list(SEX = "_T", AGE = "Y25T34", ATTAINMENT_LEV = "ISCED11A_5T8"),
-      sentence = function(v, c) paste0(v, " of young adults in ", c, " hold a tertiary qualification")),
-    list(id = "neet", label = "NEET rate, 18–24",
+      filters = list(SEX = "_T", AGE = "Y25T34", ATTAINMENT_LEV = "ISCED11A_5T8")),
+    list(id = "neet", label = "NEET rate, 18-24 year-olds",
       unit = "%", dec = 1, dir = "low", page = "A2",
+      noteUnit = "share of 18-24 year-olds not in employment, education or training",
       flow = "neet",
       filters = list(SEX = "_T", AGE = "Y18T24", ATTAINMENT_LEV = "_T",
-                     EDU_STATUS = "NED", LABOUR_FORCE_STATUS = "NE"),
-      sentence = function(v, c) paste0(v, " of 18–24 year-olds are not in employment, education or training")),
-    list(id = "emp", label = "Employment rate, tertiary-educated",
+                     EDU_STATUS = "NED", LABOUR_FORCE_STATUS = "NE")),
+    list(id = "emp", label = "Employment rate of tertiary-educated adults",
       unit = "%", dec = 1, dir = "high", page = "A3",
+      noteUnit = "25-64 year-olds with a tertiary qualification",
       flow = "emp_rate",
-      filters = list(SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = "ISCED11A_5T8"),
-      sentence = function(v, c) paste0(v, " of tertiary-educated adults are employed")),
-    list(id = "premium", label = "Relative earnings, tertiary",
+      filters = list(SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = "ISCED11A_5T8")),
+    list(id = "premium", label = "Earnings advantage of tertiary-educated workers",
       unit = "", dec = 0, dir = "high", page = "A4",
-      noteUnit = "index, upper secondary = 100 (includes post-secondary non-tertiary in Colombia, France, Italy, Peru and Switzerland)",
+      noteUnit = "earnings of 25-64 year-old workers with tertiary education relative to those with upper secondary education (= 100)",
       flow = "earn_rel",
-      filters = list(SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = "ISCED11A_5T8", WORK_TIME_ARNGMNT = "_T"),
-      sentence = function(v, c) paste0("tertiary graduates earn ", v, " for every 100 earned by upper-secondary workers")),
-    list(id = "spend", label = "Spending per student",
+      filters = list(SEX = "_T", AGE = "Y25T64", ATTAINMENT_LEV = "ISCED11A_5T8", WORK_TIME_ARNGMNT = "_T")),
+    list(id = "spend", label = "Expenditure per student",
       unit = "USD", dec = 0, dir = "neutral", page = "C1",
-      noteUnit = "USD PPP per full-time-equivalent student, primary to tertiary",
+      noteUnit = "per full-time equivalent student, primary to tertiary education, USD converted using PPPs",
       flow = "exp_per_student",
       filters = list(EDUCATION_LEV = "ISCED11_1T8", EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU",
-                     EXPENDITURE_TYPE = "DIR_EXP", PRICE_BASE = "V", UNIT_MEASURE = "USD_PPP_ST"),
-      sentence = function(v, c) paste0(c, " spends ", v, " per full-time-equivalent student per year (USD, purchasing-power adjusted)")),
-    list(id = "gdp", label = "Education spending, share of GDP",
-      unit = "%", dec = 2, dir = "neutral", page = "C1",
-      flow = "exp_gdp",
-      filters = list(EDUCATION_LEV = "ISCED11_1T8", EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU"),
-      sentence = function(v, c) paste0(v, " of GDP goes to primary-to-tertiary education")),
-    list(id = "pub", label = "Government share of funding",
-      unit = "%", dec = 1, dir = "neutral", page = "C3",
-      noteUnit = "primary to tertiary, institutional funding after transfers",
+                     EXPENDITURE_TYPE = "DIR_EXP", PRICE_BASE = "V", UNIT_MEASURE = "USD_PPP_ST")),
+    list(id = "gdp", label = "Expenditure on education as a share of GDP",
+      unit = "%", dec = 1, dir = "neutral", page = "C1",
+      noteUnit = "expenditure on educational institutions, primary to tertiary education",
+      flow = "exp_full",
+      filters = EXP_GDP_FILTERS("ISCED11_1T8", "_T")),
+    list(id = "pub", label = "Share of expenditure from government sources",
+      unit = "%", dec = 1, dir = "neutral", page = "C1",
+      noteUnit = "expenditure on educational institutions after transfers, primary to tertiary education",
       flow = "fund_source",
       filters = list(EDUCATION_LEV = "ISCED11_1T8", EXP_SOURCE = "S13", EXP_DESTINATION = "INST_EDU",
-                     UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z", Q_SHEET = "SOURCE"),
-      sentence = function(v, c) paste0(v, " of primary-to-tertiary institutional funding comes from government, after transfers")),
-    list(id = "sal", label = "Teacher salary (actual, lower secondary)",
+                     UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z", Q_SHEET = "SOURCE")),
+    list(id = "sal", label = "Teachers' actual salaries, lower secondary",
       unit = "USD", dec = 0, dir = "high", page = "D3",
-      noteUnit = "USD PPP, full-time teachers aged 25–64, lower secondary (general), public institutions",
+      noteUnit = "teachers aged 25-64 in general programmes, public institutions, USD converted using PPPs",
       flow = "sal_actual",
-      filters = list(UNIT_MEASURE = "USD_PPP", EDUCATION_LEV = "ISCED11_24", AGE = "Y25T64", SEX = "_T"),
-      sentence = function(v, c) paste0("full-time lower-secondary (general) teachers earn ", v, " per year (USD, purchasing-power adjusted)")),
-    list(id = "salrel", label = "Statutory teacher pay vs other graduates",
+      filters = list(UNIT_MEASURE = "USD_PPP", EDUCATION_LEV = "ISCED11_24", AGE = "Y25T64", SEX = "_T")),
+    list(id = "salrel", label = "Teachers' salaries relative to tertiary-educated workers",
       unit = "", dec = 2, dir = "high", page = "D3",
-      noteUnit = "lower secondary (general), typical qualification, 15 yrs experience; ratio vs full-time, full-year tertiary-educated workers",
-      flow = "sal_sta_rel",
-      filters = list(MEASURE = "SAL_STA_REL_TER", UNIT_MEASURE = "FCTR_EARN_FT_TER",
-                     EDUCATION_LEV = "ISCED11_24", PERS_QUAL_LEV = "TYP_EXP", PERS_EXP_LEV = "EXP15"),
-      sentence = function(v, c) paste0("statutory pay for lower-secondary (general) teachers with typical qualifications and 15 years of experience is ", v, "× the earnings of full-time, full-year tertiary-educated workers")),
-    list(id = "ratio", label = "Students per teacher, primary",
+      noteUnit = "ratio of lower secondary teachers' actual salaries to the earnings of full-time, full-year tertiary-educated workers",
+      flow = "sal_act_rel",
+      filters = list(MEASURE = "SAL_ACT_REL_TER", UNIT_MEASURE = "FCTR_EARN_FT_TER",
+                     EDUCATION_LEV = "ISCED11_24", AGE = "Y25T64", SEX = "_T")),
+    list(id = "ratio", label = "Ratio of students to teaching staff, primary",
       unit = "", dec = 1, dir = "low", page = "D1",
-      noteUnit = "students per teaching staff",
+      noteUnit = "students per teacher, all institutions",
       flow = "stu_teacher_ratio",
-      filters = list(EDUCATION_LEV = "ISCED11_1", INST_TYPE_EDU = "INST_EDU"),
-      sentence = function(v, c) paste0("primary schools have ", v, " students per teacher")),
-    list(id = "mob", label = "International students (bachelor’s)",
+      filters = list(EDUCATION_LEV = "ISCED11_1", INST_TYPE_EDU = "INST_EDU")),
+    list(id = "mob", label = "International students, bachelor's level",
       unit = "%", dec = 1, dir = "neutral", page = "B5",
+      noteUnit = "share of all students enrolled at bachelor's or equivalent level",
       flow = "mobile_share",
-      filters = list(EDUCATION_LEV = "ISCED11_6", MEASURE = "ENRL", SEX = "_T"),
-      sentence = function(v, c) paste0(v, " of bachelor’s students are internationally mobile (includes citizens returning from study abroad)")),
-    list(id = "vet", label = "Combined school-and-work-based VET",
+      filters = list(EDUCATION_LEV = "ISCED11_6", MEASURE = "ENRL", SEX = "_T")),
+    list(id = "vet", label = "Upper secondary VET students in combined school- and work-based programmes",
       unit = "%", dec = 1, dir = "neutral", page = "B2",
-      noteUnit = "% of upper-secondary vocational students in combined school-and-work-based programmes",
+      noteUnit = "share of upper secondary vocational students",
       flow = "vet_share",
-      filters = list(EDUCATION_LEV = "ISCED11_35SW", SEX = "_T"),
-      sentence = function(v, c) paste0(v, " of upper-secondary vocational students are in combined school-and-work-based programmes"))
+      filters = list(EDUCATION_LEV = "ISCED11_35SW", SEX = "_T"))
   )
 
   # Values are selected from published observations, without calculated summaries.
@@ -151,7 +144,7 @@ local({
     }
 
     sprintf(
-      '<a class="pf-card" data-page="%s" href="#/%s" onclick="eagGoPage(\'%s\');return false" aria-label="Open %s indicator">
+      '<a class="pf-card" data-page="%s" href="?page=%s" onclick="eagGoPage(\'%s\');return false" aria-label="Open %s indicator">
         <div class="pf-label">%s</div>
         %s
         <div class="pf-comparow">
@@ -170,25 +163,10 @@ local({
       if (!is.null(ind$noteUnit)) sprintf('<div class="pf-unitnote">%s</div>', ind$noteUnit) else "")
   }
 
-  standout_html <- function(results, co) {
-    available <- Filter(function(r) !is.na(r$a$v), results)
-    if (!length(available)) return('<p class="pf-none">No published observations available.</p>')
-    lis <- vapply(head(available, 4), function(r) {
-      ind <- r$ind; a <- r$a
-      value <- paste0(fmt(a$v, ind$dec), if (nzchar(ind$unit)) paste0(" ", ind$unit) else "")
-      reference <- if (!is.na(a$oecd)) paste0("; published OECD average: ",
-        fmt(a$oecd, ind$dec), if (nzchar(ind$unit)) paste0(" ", ind$unit) else "",
-        " (", a$oecd_year, ")") else ""
-      sprintf('<li><a class="pf-standout-link" href="#/%s" onclick="eagGoPage(\'%s\');return false"><strong>%s</strong> — %s (%s)%s.</a></li>',
-        ind$page, ind$page, ind$label, ind$sentence(value, area_label(co)), a$year, reference)
-    }, character(1))
-    paste0('<ul class="pf-standout">', paste(lis, collapse = ""), '</ul>')
-  }
-
   exec_summary_html <- function(res, co, cc) {
-    paste0('<p class="b-exec">Published OECD observations for ', area_label(co),
+    paste0('<p class="b-exec">Key Education at a Glance indicators for ', area_label(co),
       if (!is.null(cc)) paste0(" and ", area_label(cc)) else "",
-      '. Each value retains its reference year. OECD averages are included where published.</p>')
+      ', with the OECD average. Each value is shown with its reference year.</p>')
   }
 
   report_card_html <- function(res, co, cc) {
@@ -206,9 +184,9 @@ local({
   }
 
   # Self-contained HTML country brief (system fonts, no external dependencies):
-  # header + executive summary + report card + indicator cards + narrative
-  # styled with an inlined subset of the app's .pf-* CSS. Card onclick
-  # handlers are stripped — the brief is a document, not an app.
+  # header + summary + table of values + indicator cards, styled with an inlined
+  # subset of the app's .pf-* CSS. Card onclick handlers are stripped — the brief
+  # is a document, not an app.
   brief_html <- function(res, co, cc) {
     cards <- paste0(vapply(res, function(r) card(r$ind, r$a, co, cc), character(1)), collapse = "")
     exec <- exec_summary_html(res, co, cc)
@@ -217,13 +195,12 @@ local({
       '<header><div class="b-date">', format(Sys.Date(), "%d %B %Y"), '</div>',
       '<div class="b-pub">Education at a Glance — Country Brief</div><h1>',
       area_label(co), if (!is.null(cc)) paste0(" <span class='b-vs'>compared with</span> ", area_label(cc)), '</h1></header>',
-      if (nzchar(exec)) paste0('<h2>Executive summary</h2>', exec),
-      if (nzchar(rcard)) paste0('<h2>Published indicator values</h2>', rcard),
+      if (nzchar(exec)) paste0('<h2>Summary</h2>', exec),
+      if (nzchar(rcard)) paste0('<h2>Indicator values</h2>', rcard),
       '<h2>Headline indicators</h2><div class="pf-grid">', cards, '</div>',
-      '<div class="b-final"><h2>Selected observations</h2>', standout_html(res, co),
       '<footer>Generated ', format(Sys.Date(), "%d %B %Y"),
-      ' · Data: OECD Data Explorer (SDMX API, agency OECD.EDU.IMEP) · Unofficial companion to the annual <em>Education at a Glance</em>.</footer>')
-    body <- paste0(body, "</div>")
+      ' · Source: OECD, <em>Education at a Glance</em>, OECD Data Explorer · © OECD ',
+      format(Sys.Date(), "%Y"), '</footer>')
     body <- gsub(' onclick="[^"]*"', '', body)
     paste0('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">',
       '<title>EAG Country Brief — ', area_label(co), '</title>',
@@ -251,8 +228,6 @@ local({
         .pf-duelrow{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
         .pf-duelname{font-size:12px;font-weight:600;min-width:72px;color:#45525E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .pf-duel .pf-val{font-size:19px} .pf-val-a{color:#E87722}.pf-val-b{color:#00877A}
-        .pf-standout{margin:0 16px;padding-left:18px} .pf-standout li{font-size:13.5px;line-height:1.55;margin-bottom:10px}
-        .pf-standout-link{color:inherit;text-decoration:none}
         .pf-golink{color:#0070CC;font-weight:600;font-size:12px;white-space:nowrap}
         .pf-similar{font-size:14px;line-height:1.6;margin:0 16px} .pf-none{color:#6D6E71;font-size:13px;margin:0 16px}
         footer{margin:30px 16px 0;padding-top:14px;border-top:1px solid #E1E5EA;font-size:11.5px;color:#8493A0}
@@ -268,7 +243,7 @@ local({
         @page{size:A4;margin:.45in .3in .5in}
         @media print{
           .pf-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-          .b-final{break-before:page}
+
           h2{break-after:avoid} .pf-card,.rc-grid,.b-exec{break-inside:avoid}
           header{-webkit-print-color-adjust:exact;print-color-adjust:exact}
         }
@@ -283,7 +258,7 @@ local({
           div(
             div(class = "panel-kicker", "Headline indicators"),
             h3(class = "panel-title", textOutput("pf_title", inline = TRUE)),
-            div(class = "panel-note", "Click a card for the full indicator. Values and OECD averages are published observations; reference years may differ. Sparklines share a calendar-year axis from 2005.")
+            div(class = "panel-note", "Select a card to open the full indicator. Reference years are shown in brackets and may differ between countries; the small line charts show the trend since 2005.")
           ),
           downloadLink("pf_brief", label = HTML("&#8595;&nbsp;Download country brief (PDF)"),
                        class = "eag-dl")
@@ -294,16 +269,6 @@ local({
             caption = tags$span(class = "spin-cap", "Assembling country profile…"))
         ),
         div(class = "panel-src", paste0("Source: ", SRC))
-      ),
-      div(class = "panel-grid",
-        div(class = "panel",
-          div(class = "panel-head",
-            div(
-              div(class = "panel-kicker", "Narrative"),
-              h3(class = "panel-title", "Selected observations"),
-              div(class = "panel-note", "Published values and reference years for selected headline indicators.")
-            )),
-          div(class = "panel-body", uiOutput("pf_standout")))
       )
     )
   }
@@ -336,7 +301,7 @@ local({
 
     output$pf_title <- renderText({
       co <- rv$country; cc <- rv$country2
-      if (!is_country(co)) return("Select a highlight country")
+      if (!is_country(co)) return("Select a country in the bar above")
       paste0(area_label(co), if (!is.null(cc)) paste0(" — compared with ", area_label(cc)) else "")
     })
 
@@ -355,20 +320,13 @@ local({
 
     output$pf_grid <- renderPanelUI({
       if (!is_country(rv$country))
-        return(div(class = "pf-none", "Select a highlight country to view its profile."))
+        return(div(class = "pf-none", "Select a country in the bar above to see its profile."))
       res <- results()
       if (!length(res))
         return(div(class = "pf-none", "No data received — the OECD API may be rate-limiting; retry in a minute."))
       co <- rv$country; cc <- rv$country2
       div(class = "pf-grid",
           HTML(paste0(vapply(res, function(r) card(r$ind, r$a, co, cc), character(1)), collapse = "")))
-    })
-
-    output$pf_standout <- renderPanelUI({
-      if (!is_country(rv$country)) return(NULL)
-      res <- results()
-      if (!length(res)) return(HTML('<p class="pf-none">No published observations available.</p>'))
-      HTML(standout_html(res, rv$country))
     })
 
     # Country brief download: production always returns PDF. The HTML path is available
@@ -441,10 +399,10 @@ local({
   }
 
   PAGES[["profile"]] <<- list(
-    title = "Country Profile",
-    subtitle = paste("An automated country profile: where the highlight country stands on the headline",
-      "indicators of Education at a Glance — published values, OECD averages and trends —",
-      "with selected observations described in plain language."),
+    title = "Country profile",
+    subtitle = tagList("Where ", hl_name("the selected country"),
+      " stands on the headline indicators of Education at a Glance, compared with the OECD average.",
+      " Choose a second country in the bar above to compare the two side by side, or download the profile as a PDF brief."),
     ui = ui, server = server,
     snapshot_fetch = function() {
       for (ind in INDICATORS) {

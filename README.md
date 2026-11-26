@@ -2,7 +2,7 @@
 
 An interactive dashboard for the OECD's *Education at a Glance* (EAG): educational
 attainment, NEET rates, earnings, enrolment, education finance, teacher salaries and more,
-across 24 indicator pages plus an automated per-country profile.
+across 20 indicator pages plus an automated per-country profile.
 
 Data comes from the [OECD Data Explorer SDMX API](https://sdmx.oecd.org/) (agency
 `OECD.EDU.IMEP`).
@@ -26,14 +26,14 @@ knowledge.
 
 ## What's inside
 
-24 indicator pages across four EAG chapters, plus an overview and an automated **Country
+20 indicator pages across four EAG chapters, plus an overview and an automated **Country
 Profile** (headline indicators with ranks, distribution strips and a plain-language
 narrative):
 
-- **A — Education Outcomes & Earnings** (attainment, NEET, labour market, earnings, fields, equity)
+- **A — Education Outcomes & Earnings** (attainment, transition from education to work, labour market outcomes, earnings)
 - **B — Access, Participation & Progression** (enrolment, VET, tertiary entry, fields, mobility)
 - **C — Financial Resources** (key indicators, then financing by education level)
-- **D — Teachers & the Learning Environment** (class size, workforce, salaries, school heads, time, school year)
+- **D — Teachers & the Learning Environment** (class size, workforce, salaries of teachers and school heads, teaching time, instruction time, organisation of compulsory education)
 
 Pick a **highlight country** and optionally a **compare country** — both are emphasised in
 every chart, and URLs carry the full view state so a link reproduces exactly what you see.

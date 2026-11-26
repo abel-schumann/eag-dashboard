@@ -88,20 +88,25 @@ run_e2e <- function(base = "http://127.0.0.1:7788") {
           identical(as.integer(png_magic), c(137L, 80L, 78L, 71L, 13L, 10L, 26L, 10L)),
         "PNG download has valid magic bytes and non-trivial size")
 
-  # Apostrophes in unit labels must not break generated JavaScript formatters.
-  navigate("A6", "DEU", "FRA")
-  check(wait_js("Array.from(document.querySelectorAll('#page .echarts4r')).filter(e => echarts.getInstanceByDom(e)).length === 5"),
-        "all five equity charts render with apostrophes in their units")
-  check(isTRUE(ev("(function(){var c=echarts.getInstanceByDom(document.getElementById('ch_a6_egap_att'));if(!c)return false;var o=c.getOption(),p=o.series[0].data[0];return o.tooltip[0].formatter([{value:p.value,name:p.value[1],axisValueLabel:p.value[1],seriesName:o.series[0].name,dataIndex:0,marker:''}]).includes(\"men's earnings\");})()")),
-        "equity tooltip preserves the earnings unit text")
+  # Merged pages: equity charts now live on A1, A2 and A4; old links are redirected.
+  navigate("A4", "DEU", "FRA")
+  check(wait_js("Array.from(document.querySelectorAll('#page .echarts4r')).filter(e => echarts.getInstanceByDom(e)).length === 4"),
+        "all four earnings charts render, including women's earnings and fields of study")
+  check(wait_js("(function(){var c=echarts.getInstanceByDom(document.getElementById('ch_a4_gender'));if(!c)return false;var x=c.getOption().xAxis;return x.length===2&&x[1].position==='top'&&x[1].max===c.getModel().getComponent('xAxis',0).axis.scale.getExtent()[1];})()"),
+        "long rankings repeat the value axis along the top")
+  check(wait_js("(document.querySelector('#page .eag-hl')||{}).textContent==='Germany'"),
+        "text names the selected country")
+  navigate("A6", "DEU")
+  check(wait_js("location.search.indexOf('page=A1') >= 0 && !!document.getElementById('ch_a1_migr')"),
+        "links to the removed equity page open educational attainment")
 
   navigate("B4", "DEU", "FRA")
   check(wait_js("!!document.querySelector('[data-input=b4-field]') && document.documentElement.scrollWidth <= innerWidth + 1"),
         "field-of-study controls fit the desktop page width")
-  check(wait_js("(function(){var e=document.getElementById('ch_b4_field'),c=e&&echarts.getInstanceByDom(e);if(!c)return false;var o=c.getOption(),a=o.yAxis[0].axisLabel;return !a.formatter&&o.yAxis[0].data.every(v=>!/[()]20[0-9]{2}[)]/.test(v));})()"),
+  check(wait_js("(function(){var e=document.getElementById('ch_b4_women'),c=e&&echarts.getInstanceByDom(e);if(!c)return false;var o=c.getOption(),a=o.yAxis[0].axisLabel;return !a.formatter&&o.yAxis[0].data.every(v=>!/[()]20[0-9]{2}[)]/.test(v));})()"),
         "Part B country labels omit reference years")
-  ev("echarts.getInstanceByDom(document.getElementById('ch_b4_field')).dispatchAction({type:'showTip',seriesIndex:0,dataIndex:0});true")
-  check(wait_js("Array.from(document.querySelectorAll('#ch_b4_field div')).some(e=>e.style.pointerEvents==='none'&&e.offsetParent!==null&&/20[0-9]{2}/.test(e.textContent||''))"),
+  ev("echarts.getInstanceByDom(document.getElementById('ch_b4_women')).dispatchAction({type:'showTip',seriesIndex:0,dataIndex:0});true")
+  check(wait_js("Array.from(document.querySelectorAll('#ch_b4_women div')).some(e=>e.style.pointerEvents==='none'&&e.offsetParent!==null&&/20[0-9]{2}/.test(e.textContent||''))"),
         "Part B tooltips retain reference years")
 
   # Server-side navigation and compare state.

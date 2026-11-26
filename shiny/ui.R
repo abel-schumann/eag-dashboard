@@ -24,11 +24,18 @@ fluidPage(
     tags$button(type = "button", class = "hdr-menu", id = "btnMenu",
       `aria-label` = "Open navigation", `aria-controls` = "nav", `aria-expanded` = "false",
       HTML("&#9776;")),
+    tags$a(class = "hdr-logo", href = "https://www.oecd.org", target = "_blank", rel = "noopener",
+      tags$img(src = "oecd-logo.png", alt = "OECD — Better policies for better lives",
+               width = "109", height = "40")),
+    div(class = "hdr-sep", `aria-hidden` = "true"),
     div(class = "hdr-brand",
       div(class = "hdr-pub", "Education at a Glance"),
-      div(class = "hdr-tag", "Interactive Data Dashboard")),
+      div(class = "hdr-tag", "Interactive data dashboard")),
     div(class = "hdr-right",
-      span(class = "hdr-src", "OECD Data Explorer · SDMX API"))
+      tags$a(class = "hdr-link", href = EAG_URL, target = "_blank", rel = "noopener",
+             "Publication ↗"),
+      tags$a(class = "hdr-link", href = DATA_EXPLORER_URL, target = "_blank", rel = "noopener",
+             "OECD Data Explorer ↗"))
   ),
 
   # ── Control bar: highlight + compare country selects ──
@@ -46,7 +53,7 @@ fluidPage(
         onchange = "Shiny.setInputValue('compare', this.value, {priority:'event'})",
         .country_opts(include_none = TRUE))),
     div(class = "cbar-hint",
-        "Both highlighted in every chart · see them side by side on the Country Profile")
+        "Both are highlighted in every chart; see them side by side in the country profile")
   ),
 
   # ── Shell: sidebar + main ──
@@ -56,13 +63,14 @@ fluidPage(
     tags$main(class = "main", id = "main", tabindex = "-1",
       uiOutput("page"),
       tags$footer(class = "main-ftr",
-        div(class = "mf-brand", "OECD · Education at a Glance — Interactive Dashboard"),
-        div(class = "mf-note", HTML(paste0(
+        div(class = "mf-brand", paste0("© OECD ", format(Sys.Date(), "%Y"),
+                                       " · Education at a Glance — interactive data dashboard")),
+        div(class = "mf-note",
           "All figures come from the ",
-          "<a href='https://data-explorer.oecd.org' target='_blank' rel='noopener'>OECD Data Explorer</a>",
-          " (SDMX API, agency OECD.EDU.IMEP), with a weekly refresh schedule. This dashboard presents a selection of data; more is available in the Data Explorer and the annual ",
-          "<em>Education at a Glance</em> publication; values may differ from the printed ",
-          "edition where data have been revised."))))
+          ext_link(DATA_EXPLORER_URL, "OECD Data Explorer"),
+          " and are updated weekly. The dashboard presents a selection of indicators; many more are available in the Data Explorer and in ",
+          ext_link(EAG_URL, tags$em("Education at a Glance")),
+          ". Values may differ from the printed edition where data have been revised."))
     )
   )
 )

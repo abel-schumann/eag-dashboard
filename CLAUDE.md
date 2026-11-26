@@ -101,6 +101,25 @@ crashes with an old `curl` R package (5.x) — keep packages at the `renv.lock` 
 - **`DIR_EXP` includes R&D.** Per `CL_EXPENDITURE_TYPE` in the finance DSD workbook, its
   sibling `NORD` is "Excluding research and development (R&D)". Any per-student figure
   spanning tertiary therefore embeds research spending and should say so.
+- **`repeaters` (DF_UOE_NF_SHARE_RPTR) is the gender split of repeaters** (girls + boys
+  = 100 per country), not a repetition rate — verified November 2026. The repetition rate
+  (repeaters as % of students, ~1–2 % at primary) is `repetition` (DF_UOE_NF_DIST_RPTR).
+- **The stand-alone %-of-GDP flow DF_UOE_INDIC_FIN_GDP (v1.0) stopped at 2020/21.** Expenditure
+  as a share of GDP comes from the finance full dataset `exp_full`
+  (DF_UOE_FIN_INDIC_SOURCE_NATURE 3.2, data to 2023): pin MEASURE=EXP, EXPENDITURE_TYPE=DIR_EXP,
+  PRICE_BASE=_Z, UNIT_MEASURE=PT_B1GQ, Q_SHEET=SOURCE (`EXP_GDP_FILTERS()` in `global.R`).
+- **No published "share of VET students within a level" exists** in the student flows or
+  the student full database (DF_UOE_NF_STUD_DB repeats `vet_dist`'s across-level
+  distribution). Use `enrol_rate` by programme orientation (ISCED11_34 / ISCED11_35, AGE
+  Y15T19) instead; never derive the share from counts.
+- `exp_staff` / `exp_cur_cap` amounts are in **millions** (UNIT_MULT = 6).
+- **Data Explorer links** use the public data space `df[ds]=dsDisseminateFinalDMZ`; the old
+  `dsDisseminate` space shows "The space dsDisseminate is invalid" (verified November 2026).
+  `data_explorer_url()` (`shiny/R/ui_helpers.R`) also passes `dq` (the chart's merged SDMX
+  key) and `pd` (first year) so the link opens on the chart's selection.
+- Instruction-time and school-organisation flows (`DSD_EAG_IT`) report Canadian, Spanish and
+  US regions (CA10, ES11, US01, …) beside countries. Charts drop them with `systems_only()`
+  (`shiny/R/charts.R`) but keep the Belgian communities and UK nations, as EAG does.
 - Salary/teaching-time trend indices (`UNIT_MEASURE = IX`) are **2015 = 100** — verified
   against live data (every series is exactly 100.0 at 2015). The DSD itself records no
   base year, so re-verify if the edition changes.

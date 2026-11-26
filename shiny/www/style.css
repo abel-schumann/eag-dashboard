@@ -40,20 +40,26 @@ body {
   right: 0;
   z-index: 100;
   height: 60px;
-  background: var(--oecd-blue);
+  background: #fff;
+  border-bottom: 3px solid var(--oecd-blue);
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   padding: 0 20px;
   gap: 16px;
 }
 
+.hdr-logo { display: flex; align-items: center; flex-shrink: 0; }
+.hdr-logo img { display: block; height: 40px; width: auto; }
+.hdr-sep { width: 1px; height: 32px; background: var(--border); flex-shrink: 0; }
+
 /* Hamburger — only shown on narrow screens */
 .hdr-menu {
   display: none;
   background: none;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1px solid var(--border);
   border-radius: 4px;
-  color: #fff;
+  color: var(--oecd-blue);
   font-size: 16px;
   line-height: 1;
   padding: 5px 9px;
@@ -77,14 +83,14 @@ body {
 .hdr-brand { display: flex; flex-direction: column; gap: 1px; }
 
 .hdr-pub {
-  color: #fff;
-  font-weight: 600;
+  color: var(--oecd-blue);
+  font-weight: 700;
   font-size: 17px;
   line-height: 1.2;
 }
 
 .hdr-tag {
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--grey);
   font-size: 12px;
   line-height: 1.2;
 }
@@ -93,13 +99,20 @@ body {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 18px;
 }
 
-.hdr-src {
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 12px;
+.hdr-link {
+  color: var(--bright);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
 }
+.hdr-link:hover { text-decoration: underline; }
+
+/* Country names filled in from the selectors (app.js). */
+.eag-hl { font-weight: 600; }
 
 /* ================================================================
    CONTROLS BAR  (.cbar)
@@ -206,7 +219,7 @@ body {
 
 .nav-search input::placeholder { color: #8493A0; }
 
-/* Standing note at the foot of the sidebar: the site is public but noindex'd. */
+/* Reference links at the foot of the sidebar. */
 .nav-note {
   margin: 16px 12px 20px;
   padding-top: 14px;
@@ -215,6 +228,8 @@ body {
   line-height: 1.5;
   color: #8493A0;
 }
+.nav-note a { color: var(--bright); text-decoration: none; }
+.nav-note a:hover { text-decoration: underline; }
 
 /* Overview / Country Profile items (styled like a chapter row).
    These rows carry both `nav-item` and `nav-overview`; the compound selector
@@ -407,9 +422,12 @@ body {
   font-size: 14px;
   color: var(--grey);
   margin: 2px 0 0;
-  max-width: 70ch;
+  max-width: 80ch;
   line-height: 1.5;
 }
+.ph-sub a { color: var(--bright); text-decoration: none; font-weight: 600; }
+.ph-sub a:hover { text-decoration: underline; }
+.stat-lead { font-size: 13px; color: var(--grey); margin: 0 0 8px; }
 
 /* ================================================================
    PANELS
@@ -719,7 +737,7 @@ body {
 
   .main { padding: 16px; }
 
-  .hdr-src { display: none; }
+  .hdr-right { display: none; }
 
   /* Off-canvas sidebar with hamburger toggle */
   .hdr-menu { display: inline-block; }
@@ -758,8 +776,9 @@ body {
 
 @media (max-width: 600px) {
   .hdr { padding: 0 12px; gap: 9px; }
+  .hdr-logo img { height: 32px; }
+  .hdr-sep, .hdr-tag { display: none; }
   .hdr-pub { font-size: 15px; }
-  .hdr-tag { font-size: 11px; }
 
   .cbar {
     height: 88px;
@@ -1191,3 +1210,27 @@ a.eag-dl:hover { background: #005CA9; }
 /* Keep rank chips inside narrow profile cards and comparison rows. */
 .pf-rank { min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
 .pf-spark { flex-shrink:0; }
+
+/* ================================================================
+   REVIEW ROUND (November 2026)
+   ================================================================ */
+/* Territorial notices keep their heading on its own line (verbatim text with \n). */
+.notice-lines { white-space: pre-line; }
+
+/* Sidebar search: message when nothing matches. */
+.nav-noresults { margin-top: 8px; font-size: 12px; color: var(--grey); }
+
+/* Key-figure cards: reference year in the small grey profile style. */
+.stat-year { font-size: 13px; font-weight: 400; color: #8493A0; }
+
+/* Overview: three featured charts in one row on wide screens; on two-column widths the
+   third spans the full row instead of leaving an empty half-row. */
+.panel-grid.grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.panel-grid.grid-3 > .panel:nth-child(3) { grid-column: 1 / -1; }
+@media (min-width: 1700px) {
+  .panel-grid.grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .panel-grid.grid-3 > .panel:nth-child(3) { grid-column: auto; }
+}
+@media (max-width: 900px) {
+  .panel-grid.grid-3 { grid-template-columns: 1fr; }
+}

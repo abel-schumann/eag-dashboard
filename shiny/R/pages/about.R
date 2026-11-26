@@ -15,72 +15,63 @@ local({
   ui <- function() {
     health <- snapshot_status(validate = FALSE)
     tagList(
-      about_panel("Provenance", "Where the data comes from",
-        p("Every figure is drawn from the ",
-          tags$a(href = "https://data-explorer.oecd.org", target = "_blank", rel = "noopener",
-                 "OECD Data Explorer"),
-          " (SDMX API, agency ", tags$code("OECD.EDU.IMEP"), ") — the same database behind the
-           OECD's annual ", tags$em("Education at a Glance"), " (EAG) publication. This site is an
-           unofficial interactive companion to EAG, not an OECD product."),
-        p("The dashboard serves a local snapshot. A separate worker is scheduled to refresh it weekly;
-           failed refreshes leave the previous snapshot available. Values may differ from the printed
-           EAG edition, and are not guaranteed to be newer."),
-        p("Snapshot status: ", tags$b(health$status), ". Last recorded successful refresh: ",
-          health$last_success %||% "not recorded", ". This is a fetch date, not an observation year."),
-        p("Each chart panel's ", tags$b("ⓘ Source"), " button shows exactly which dataset and filter
-           selections produced that chart, any quality flags the OECD attaches to the observations
-           (breaks in series, estimates, provisional values), and links to the same dataset in the
-           OECD Data Explorer — alongside a download of the underlying rows.")),
+      about_panel("Provenance", "Where the data come from",
+        p("This dashboard presents a selection of indicators from the OECD's annual ",
+          ext_link(EAG_URL, tags$em("Education at a Glance")),
+          ". Every figure is drawn from the ",
+          ext_link(DATA_EXPLORER_URL, "OECD Data Explorer"),
+          ", the database behind the publication (agency ", tags$code("OECD.EDU.IMEP"), ")."),
+        p("The data are updated weekly from the Data Explorer. Values may differ from the printed
+           edition of Education at a Glance where data have been revised since publication."),
+        p("Data status: ", tags$b(health$status), ". Last successful update: ",
+          health$last_success %||% "not recorded", "."),
+        p("Each chart's source line links to the dataset in the OECD Data Explorer, opened on the chart's
+           selection. The ", tags$b("ⓘ Source"), " button lists the dataset and filters behind the chart,
+           any flags attached to the observations (such as breaks in series, estimates or provisional
+           values), and a download of the underlying data.")),
 
       methodology_notes(disclaimers = TRUE),
 
       about_panel("Reading the charts", "How to read what you see",
         tags$ul(class = "about-list",
-          tags$li(tags$b("Highlight & compare countries. "), "The country picked in the top bar is ",
+          tags$li(tags$b("Selected and comparison countries. "), "The country chosen in the top bar is shown in ",
             tags$span(style = "color:#E87722;font-weight:700", "orange"),
-            " in every chart; an optional second country is ",
+            " in every chart, and an optional comparison country in ",
             tags$span(style = "color:#00877A;font-weight:700", "teal"),
-            ". OECD / EU / G20 averages appear in dark blue, ordered by value alongside countries."),
-          tags$li(tags$b("Reference years differ by country. "), "Countries report at different
-            times, so one ranking can mix years — each bar's tooltip shows the year behind it."),
-          tags$li(tags$b("Comparable average years. "), "In country-comparison charts, OECD and EU averages are shown only when their reference year matches the most common year among the plotted country observations. Ties use the newer year. Every displayed component of a grouped or stacked average must match."),
-          tags$li(tags$b("Missing bars are missing data. "), "Not every country reports every
-            indicator; absence from a chart means no comparable data, not a zero. Complete
-            distributions use same-year components and exclude invalid shares or totals more
-            than 0.2 percentage points from 100, without rescaling published numbers. Published
-            aggregate components can have different coverage and may therefore be omitted.
-            Raw source observations remain available in the Source download."),
-          tags$li(tags$b("Published observations only. "), "The dashboard selects and displays OECD observations without calculating indicators, complements, rankings or cross-country means. Profile sparklines show published values on a calendar-year axis."),
-          tags$li(tags$b("Averages are OECD calculations. "), "The OECD average is the average of
-            member-country values with equal weight per country, as published by the OECD."))),
+            ". OECD, EU and G20 averages appear in dark blue, ranked alongside the countries."),
+          tags$li(tags$b("Reference years. "), "Countries report data for different years, so one chart
+            can combine several reference years. Each bar's tooltip shows its year. OECD and EU averages
+            are shown when their reference year matches that of most countries in the chart."),
+          tags$li(tags$b("Missing data. "), "Not every country reports every indicator. A country
+            missing from a chart has no data for it; this does not mean a value of zero."),
+          tags$li(tags$b("Published values. "), "All values are those published by the OECD; the
+            dashboard does not calculate its own indicators or averages."),
+          tags$li(tags$b("OECD average. "), "The OECD average is the unweighted mean of the values
+            of OECD countries with available data, as published by the OECD."))),
 
       about_panel("Reuse", "Downloads, links and citation",
         tags$ul(class = "about-list",
-          tags$li(tags$b("Charts: "), "every panel exports the image (PNG button), the plotted
-            values (CSV button), and the raw underlying rows (ⓘ Source)."),
-          tags$li(tags$b("Country brief: "), "the Country Profile page downloads a PDF report —
-            published values, reference years, indicator cards and descriptive text."),
-          tags$li(tags$b("Links are views: "), "the URL always encodes the current page and country
-            selection, so any view can be bookmarked or shared as seen."),
-          tags$li(tags$b("Citing: "), "cite the underlying data as “OECD Data Explorer,
-            https://data-explorer.oecd.org (agency OECD.EDU.IMEP)” with the dataset named in the
-            panel's ⓘ Source view; cite the publication as OECD, ", tags$em("Education at a Glance"),
-            " (annual). This dashboard is an unofficial companion and should not be cited as an
-            OECD source.")),
+          tags$li(tags$b("Charts: "), "every chart can be downloaded as an image (PNG) or as the
+            plotted values (CSV); the ⓘ Source button provides the underlying data."),
+          tags$li(tags$b("Country brief: "), "the country profile can be downloaded as a PDF with the
+            headline indicators, their reference years and the OECD averages."),
+          tags$li(tags$b("Links: "), "the web address always records the current page and country
+            selection, so any view can be bookmarked or shared."),
+          tags$li(tags$b("Citing: "), "cite the data as OECD, ", tags$em("Education at a Glance", .noWS = "outside"),
+            ", OECD Data Explorer, naming the dataset shown in the chart's source line, and the
+            publication as OECD, ", tags$em("Education at a Glance", .noWS = "outside"), ", OECD Publishing, Paris.")),
         p(class = "about-foot",
           "Publication: ",
-          tags$a(href = "https://www.oecd.org/education/education-at-a-glance/",
-                 target = "_blank", rel = "noopener", "oecd.org/education/education-at-a-glance"),
+          ext_link(EAG_URL, "Education at a Glance"),
           " · Data: ",
-          tags$a(href = "https://data-explorer.oecd.org", target = "_blank", rel = "noopener",
-                 "data-explorer.oecd.org")))
+          ext_link(DATA_EXPLORER_URL, "OECD Data Explorer")))
     )
   }
 
   PAGES[["about"]] <<- list(
-    title = "About & Methodology",
-    subtitle = paste("What this dashboard is, where its numbers come from, how fresh they are,",
-      "and how to read and reuse them."),
+    title = "About and methodology",
+    subtitle = paste("Where the data come from, how to read the charts,",
+      "and how to download, share and cite the material."),
     ui = ui, server = NULL
   )
 })

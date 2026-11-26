@@ -6,7 +6,7 @@
 args  <- commandArgs(trailingOnly = TRUE)
 base  <- if (length(args) >= 1) args[[1]] else "http://127.0.0.1:7788"
 pages <- strsplit(if (length(args) >= 2) args[[2]] else
-                  "A2,A4,A6,B1,B3,B4,C2,C3,C4,C5,D1,D2,D4,D6", ",")[[1]]
+                  "A2,A3,A4,B1,B2,B3,B4,C1,C2,C3,C4,C5,D1,D2,D3,D4,D5,D6", ",")[[1]]
 cool  <- if (length(args) >= 3) as.numeric(args[[3]]) else 75
 wait  <- if (length(args) >= 4) as.numeric(args[[4]]) else 25
 

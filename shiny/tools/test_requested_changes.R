@@ -7,7 +7,7 @@ load_functions <- function(path, wanted) {
         as.character(expr[[2]]) %in% wanted) eval(expr, envir = .GlobalEnv)
   }
 }
-load_functions("R/charts.R", c("fmt", "sort_items", "bar_color", "area_label"))
+load_functions("R/charts.R", c("fmt", "sort_items", "bar_color", "area_label", "SUBNAT_PARENT", "highlight_codes"))
 load_functions("R/sdmx.R", c("parse_csv", "dashboard_rows", "dashboard_csv", "remember_area_labels",
   "val_col", "common_latest", "latest_by_area", "lba_value", "lba_year", "lba_pick", "lba_years"))
 load_functions("R/ui_helpers.R", c("is_country", "territorial_notices", "data_explorer_url"))
@@ -32,6 +32,8 @@ check("averages sort by value alongside countries", identical(sorted$code, c("DE
 check("sorting preserves each area's reference year", identical(sorted$year, c("2024", "2020", "2022", "2021", "2023")))
 check("averages retain separate colours", identical(bar_color(sorted$code, "DEU", "FRA"), c("orange", "navy", "navy", "navy", "teal")))
 check("numbers use space thousands separators", identical(fmt(1234567.8, 1), "1 234 567.8"))
+check("selecting the UK or Belgium highlights their nations and communities",
+  identical(bar_color(c("GBR", "UKB", "UKM", "BFL", "DEU"), "GBR", "BEL"), c("orange", "orange", "orange", "teal", "blue")))
 now <- as.POSIXct("2026-09-05 12:00:00", tz = "UTC")
 check("worker restarts preserve the next weekly deadline",
   snapshot_wait_seconds(now - 6 * 86400, 604800, now) == 86400 &&
@@ -51,13 +53,15 @@ check("flow-specific regional labels are preserved", area_label("BEFL") == "Flem
 check("regional labels do not leak across charts", area_label("BEFL") == "Flemish Community (Belgium)")
 
 # Check the exact supplied notice text, including Unicode and paragraph boundaries.
-tagList <- function(...) list(...); p <- function(text) text
+tagList <- function(...) list(...); p <- function(..., class = NULL) paste0(...)
 requested <- paste(readLines("../changes.md", encoding = "UTF-8", warn = FALSE), collapse = "\n")
 notices <- paste(unlist(territorial_notices()), collapse = "\n\n")
 check("territorial notices match changes.md verbatim", grepl(notices, requested, fixed = TRUE))
 AGENCY <- "OECD.EDU.IMEP"
-check("source URLs identify the exact flow and version",
-  data_explorer_url("DSD@FLOW", "2.1") == paste0("https://data-explorer.oecd.org/vis?df[ds]=dsDisseminate&df[id]=DSD%40FLOW&df[ag]=", AGENCY, "&df[vs]=2.1"))
+check("source URLs open the flow, version and selection in the public data space",
+  data_explorer_url("DSD@FLOW", "2.1", ".A+B..C", "2015") == paste0(
+    "https://data-explorer.oecd.org/vis?lc=en&df[ds]=dsDisseminateFinalDMZ&df[id]=DSD%40FLOW&df[ag]=", AGENCY,
+    "&df[vs]=2.1&dq=.A%2BB..C&pd=2015%2C&to[TIME_PERIOD]=false&vw=tb"))
 
 # The production selector must never manufacture observations for missing areas.
 missing <- data.frame(REF_AREA = c("DEU", "FRA"), TIME_PERIOD = c("2021", "2024"), OBS_VALUE = c("23", ""))

@@ -5,7 +5,7 @@ been removed; it remains in git history (see `../CLAUDE.md`, "Recovering the JS 
 
 An R Shiny dashboard for the OECD's *Education at a Glance*: educational attainment,
 NEET rates, earnings, enrolment, education finance, teacher salaries and more, across
-24 indicator pages plus an automated per-country profile. URLs carry the full view state
+20 indicator pages plus an automated per-country profile. URLs carry the full view state
 and are shareable.
 
 ## Data architecture: offline-first snapshot, refreshed weekly

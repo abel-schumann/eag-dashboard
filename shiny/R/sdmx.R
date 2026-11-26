@@ -461,12 +461,14 @@ common_latest <- function(parts, total = 100, tolerance = 0.2) {
   joined <- Reduce(function(a, b) merge(a, b, by = c("REF_AREA", "TIME_PERIOD")), frames)
   vals <- paste0("v", seq_along(parts))
   joined <- joined[complete.cases(joined[, vals, drop = FALSE]), , drop = FALSE]
-  joined <- joined[order(joined$REF_AREA, joined$TIME_PERIOD), , drop = FALSE]
-  joined <- joined[!duplicated(joined$REF_AREA, fromLast = TRUE), , drop = FALSE]
+  # Keep each area's latest year whose components form a valid distribution, so one
+  # inconsistent new release year does not remove the area from the chart.
   valid <- rowSums(joined[, vals, drop = FALSE] < 0 | joined[, vals, drop = FALSE] > 100) == 0
   sums <- rowSums(joined[, vals, drop = FALSE])
   valid <- valid & if (is.null(total)) sums <= 100 + tolerance else abs(sums - total) <= tolerance
   joined <- joined[valid, , drop = FALSE]
+  joined <- joined[order(joined$REF_AREA, joined$TIME_PERIOD), , drop = FALSE]
+  joined <- joined[!duplicated(joined$REF_AREA, fromLast = TRUE), , drop = FALSE]
   lapply(vals, function(v) data.frame(code = joined$REF_AREA, value = joined[[v]],
                                      year = joined$TIME_PERIOD, stringsAsFactors = FALSE))
 }
@@ -479,6 +481,23 @@ latest_area_rows <- function(rows) {
   if (!nrow(reported)) return(rows[FALSE, , drop = FALSE])
   years <- vapply(split(as.character(reported$TIME_PERIOD), reported$REF_AREA), max, character(1))
   keep <- rows$TIME_PERIOD == years[rows$REF_AREA]
+  rows[!is.na(keep) & keep, , drop = FALSE]
+}
+
+# One reference year per area for a category comparison (fields, subjects): the year
+# with the most reported categories, the latest on ties. Avoids showing an average for
+# only the few categories already published for a new year, without mixing years.
+best_area_rows <- function(rows, cat_col) {
+  if (!nrow(rows)) return(rows)
+  reported <- rows[is.finite(val_col(rows)), , drop = FALSE]
+  if (!nrow(reported)) return(rows[FALSE, , drop = FALSE])
+  counts <- stats::aggregate(list(n = reported[[cat_col]]),
+    by = list(REF_AREA = reported$REF_AREA, TIME_PERIOD = as.character(reported$TIME_PERIOD)),
+    FUN = function(x) length(unique(x)))
+  counts <- counts[order(counts$REF_AREA, -counts$n, -as.numeric(counts$TIME_PERIOD)), ]
+  best <- counts[!duplicated(counts$REF_AREA), ]
+  years <- stats::setNames(best$TIME_PERIOD, best$REF_AREA)
+  keep <- as.character(rows$TIME_PERIOD) == years[rows$REF_AREA]
   rows[!is.na(keep) & keep, , drop = FALSE]
 }
 

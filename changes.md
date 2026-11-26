@@ -76,6 +76,49 @@ Kosovo*: This designation is without prejudice to positions on status, and is in
 - [x] 42	B5	Language/Terminology/Wording	The figure title of "Where students from the highlight country study abroad" could very easily include the name of the actual country that was selected.
 - [ ] 43	Multiple sites	Layout/Design/Navigation	claude/codex: Draw inspiration from the OECD Chart.Builder design system for figure colours, design elements, etc (https://www.figma.com/proto/hW14JOPbeBCOvvOD1zQEUz/OECD-chart-design-system)
 
+### Review round of 26 November 2026
+
+All pages
+- [x] OECD logo in the header (official file from the OECD Data Explorer); "unofficial companion" wording removed.
+- [x] Page introductions and chart subtitles rewritten in Education at a Glance terminology, after the figure changes below.
+- [x] Long rankings repeat their value axis along the top of the chart.
+- [x] Notes such as "Complete same-year distributions only…", "(a country's levels sum to 100)", "Each country shows its latest reported observation…" and "Missing subjects are not zero" removed.
+- [x] Data Explorer links fixed: they now use the public data space `dsDisseminateFinalDMZ` (the old links failed with "The space dsDisseminate is invalid") and open on the chart's own selection.
+- [x] Text names the selected country instead of "the highlight country".
+- [x] Charts showing one country also show the OECD average (fields of study, subjects, teaching time by level, enrolment by age).
+
+Pages
+- [x] Overview: "Do tertiary graduates earn more?", school-year question replaced, "How much do countries invest per student?", links to EAG and the Data Explorer, NEET trend replaced by international students.
+- [x] Country profile: clearer headings for relative earnings and work-based VET; narrative removed (page and PDF).
+- [x] A1: completeness sentence removed; tertiary attainment by country of birth and fields of study added.
+- [x] A3: separate gender buttons per chart; new title for the unemployment/participation/inactivity chart; unemployment by field of study added.
+- [x] A4: earnings by field of study and women's earnings as a share of men's added.
+- [x] A5 and A6 deleted (old links open A3 and A1); the employment-by-field and foreign-born earnings charts were dropped. Field data are shown as dots comparing the country with the OECD average.
+- [x] B1: time trend replaced by enrolment rates by single year of age; repeaters fixed. The former flow was the gender split of repeaters (girls + boys = 100), not a repetition rate. It is now taken from "Repetition rate by level of education".
+- [x] B2: VET distribution across levels replaced by enrolment of 15-19 year-olds in general and vocational upper secondary programmes. A published share of VET students within each level does not exist in the OECD data, and deriving it from counts is not allowed by the data policy.
+- [x] B4: first chart now shows the distribution across all fields; the field buttons drive only the share-of-women chart.
+- [x] C1: all/public sources toggle on expenditure per student. The %-of-GDP charts and trends (C1, C5) now use the finance full dataset (data to 2023), because the former %-of-GDP dataflow stopped at 2020/21.
+- [x] D3: salary trend and statutory-salaries-vs-workers charts removed; career-progression chart reworded; school heads' charts added (D4 School heads deleted).
+- [x] D4 Teaching time and D5 Instruction time split from the former D5, with teaching vs working time, teaching time by level, and total compulsory instruction time added; Canadian, Spanish and US regions removed (Belgian communities and UK nations kept).
+- [x] D6: renamed "Organisation of compulsory education"; starting ages of all three levels shown together as dots; separate buttons per chart; reporting-area toggle removed.
+
+### Follow-up from the review of the same version (26 November 2026)
+
+- [x] Mobility page keeps only the territorial notices (methodology stays on About); the Türkiye and EU notes show their heading on its own line.
+- [x] Menu search covers chart titles, notes, buttons and synonyms ("salary", "NEET", "expenditure"), with a "no results" message.
+- [x] Every page change starts at the top; menu, card and footer links are real `?page=…&country=…` links that work in a new tab.
+- [x] Selecting the United Kingdom or Belgium highlights England/Scotland and the Flemish/French Communities.
+- [x] Key finance indicators: absolute amounts replaced by staff compensation as % of current expenditure and capital as % of total expenditure; "Who pays for education?" funding chart (primary to tertiary) added and linked from the overview.
+- [x] Trend charts use a true year axis with straight lines; event labels no longer clip.
+- [x] Dense three-series charts are full width (labour market, statutory salaries, working time), so legends are no longer cut off.
+- [x] Subtitles name the comparison country too ("Germany, Austria and the OECD average").
+- [x] Overview: questions corrected, international students default to bachelor's (as elsewhere), three-chart row without a gap, small grey reference years, OECD averages when no country is selected.
+- [x] Charts note when an OECD/EU average is not shown (different reference year) or not available; field charts use each area's most complete year and note fields without an OECD value.
+- [x] Earnings page titled "Earnings advantages", with the question in the introduction.
+- [x] Field and subject dots sorted by the selected country and offset so overlapping values stay visible; in grouped and stacked bars the selected country's bars are drawn in orange shades and the comparison country's in teal shades (matching each series' lightness).
+- [x] Reference lines at 100 (relative earnings, women's earnings), 1.0 (teachers' relative salaries) and 50 % (share of women).
+- [x] Source dialog trimmed to the dataset, filters, years, flags and downloads; no space before punctuation after links.
+
 
 ## Item-by-item diff review
 

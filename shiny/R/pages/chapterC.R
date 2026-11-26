@@ -1,218 +1,210 @@
-# Chapter C — Financial Resources for Education. Port of js/pages/chapterC.js.
+# Chapter C — Financial resources invested in education.
 
-# ── C1: Key Finance Indicators ───────────────────────────────────
+SOURCE_BUTTONS <- function(id) pbtn_group(id, list(c("_T", "All sources"), c("S13", "Public sources")), "_T")
+USD_NOTE <- "in USD converted using PPPs"
+
+# Expenditure on educational institutions per full-time equivalent student at one level.
+per_student <- function(level, source = "_T", unit = "USD_PPP_ST") {
+  latest_by_area(fetch_data("exp_per_student", list(
+    EDUCATION_LEV = level, EXP_SOURCE = source, EXP_DESTINATION = "INST_EDU",
+    EXPENDITURE_TYPE = "DIR_EXP", PRICE_BASE = if (unit == "USD_PPP_ST") "V" else "_Z",
+    UNIT_MEASURE = unit), start = "2015"))
+}
+
+# Government, private and international shares of expenditure on institutions (after
+# transfers); one common reference year per country.
+funding_chart <- function(level, rv) {
+  base <- list(EDUCATION_LEV = level, EXP_DESTINATION = "INST_EDU",
+               UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z", Q_SHEET = "SOURCE")
+  r_gov <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S13")),         start = "2015")
+  r_pri <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S1D_NON_EDU")), start = "2015")
+  r_int <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S2")),          start = "2015")
+  parts <- common_latest(list(r_gov, r_pri, r_int))
+  m_gov <- parts[[1]]; m_pri <- parts[[2]]; m_int <- parts[[3]]
+  all_codes <- unique(c(m_gov$code, m_pri$code, m_int$code))
+  sorted <- sort_items(data.frame(code = all_codes, value = lba_pick(m_gov, all_codes), stringsAsFactors = FALSE))
+  labels <- vapply(sorted$code, area_label, character(1))
+  stackedH(labels, list(
+    list(label = "Government",    data = lba_pick(m_gov, sorted$code), color = PALETTE[1], years = lba_years(m_gov, sorted$code)),
+    list(label = "Private",       data = lba_pick(m_pri, sorted$code), color = PALETTE[2], years = lba_years(m_pri, sorted$code)),
+    list(label = "International", data = lba_pick(m_int, sorted$code), color = PALETTE[4], years = lba_years(m_int, sorted$code))
+  ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
+}
+FUNDING_NOTE <- "Distribution of expenditure on educational institutions by final source of funds, after transfers between government and private sources (%)"
+
+# Trend in expenditure on institutions as a share of GDP (finance full dataset, which
+# carries the latest years).
+gdp_trend <- function(level, rv) {
+  co <- rv$country; cc <- rv$country2
+  rows <- fetch_data("exp_full", list(MEASURE = "EXP", EDUCATION_LEV = level, EXP_SOURCE = "_T",
+    EXP_DESTINATION = "INST_EDU", EXPENDITURE_TYPE = "DIR_EXP", PRICE_BASE = "_Z",
+    UNIT_MEASURE = "PT_B1GQ", Q_SHEET = "SOURCE"), start = "2005")
+  mine <- by_year(rows, co); oecd <- by_year(rows, "OECD")
+  cmp  <- if (!is.null(cc) && cc != co) by_year(rows, cc) else NULL
+  years <- sort(unique(c(mine$years, oecd$years, if (!is.null(cmp)) cmp$years)))
+  pick <- function(s) s$values[match(years, s$years)]
+  series <- list(list(label = area_label(co), data = pick(mine), color = HL_COLOR))
+  if (!is.null(cmp) && length(cmp$years))
+    series <- c(series, list(list(label = area_label(cc), data = pick(cmp), color = CMP_COLOR)))
+  series <- c(series, list(list(label = "OECD average", data = pick(oecd), color = "#003865")))
+  lineChart(years, series, list(unit = "%", decimals = 2))
+}
+
+# ── C1: Key finance indicators ───────────────────────────────────
 local({
 
   ui <- function() {
     tagList(
       div(class = "panel-grid",
-        panel("ch_c1_usd", "Annual expenditure per student (primary to tertiary)",
-          kicker = "Spending per Student",
-          note = "USD PPP per full-time-equivalent student, all educational institutions, all sources (includes tertiary research expenditure)",
-          source = paste0(SRC, " — exp_per_student"), height = 1000),
-        panel("ch_c1_gdp", "Expenditure on education as % of GDP",
-          kicker = "Expenditure vs GDP",
-          note = "% of GDP, all educational institutions",
-          source = paste0(SRC, " — exp_gdp"), height = 1000,
-          controls = pbtn_group("c1-gdp-src",
-            list(c("_T", "All sources"), c("S13", "Public only")), "_T"))
+        panel("ch_c1_usd", "Expenditure per student",
+          kicker = "Expenditure per student",
+          note = paste("Annual expenditure on educational institutions per full-time equivalent student, primary to tertiary education,",
+                       paste0(USD_NOTE, ", from all sources or from public sources only")),
+          source = paste0(SRC, " — expenditure per student"), height = 1000,
+          controls = SOURCE_BUTTONS("c1-usd-src")),
+        panel("ch_c1_gdp", "Expenditure on education as a share of GDP",
+          kicker = "Share of GDP",
+          note = "Expenditure on educational institutions as a share of GDP, primary to tertiary education, from all sources or from public sources only (%)",
+          source = paste0(SRC, " — expenditure as a share of GDP"), height = 1000,
+          controls = SOURCE_BUTTONS("c1-gdp-src"))
       ),
-      panel("ch_c1_trend", "Education spending as % of GDP over time",
+      panel("ch_c1_trend", "Trends in expenditure on education as a share of GDP",
         kicker = "Trend",
-        note = "% of GDP, primary to tertiary, all sources",
-        source = paste0(SRC, " — exp_gdp"), height = 340),
-      panel("ch_c1_gov", "Education as a share of total government expenditure",
-        kicker = "Government Budgets",
-        note = "% of general government expenditure, primary to tertiary",
-        source = paste0(SRC, " — gov_exp_share"), height = 1000),
+        note = tagList("Expenditure on educational institutions from all sources as a share of GDP, primary to tertiary education: ",
+                       countries_and_oecd(), " (%)"),
+        source = paste0(SRC, " — expenditure as a share of GDP"), height = 380),
       div(class = "panel-grid",
-        panel("ch_c1_staff", "Annual expenditure on staff compensation",
-          kicker = "Staff Costs",
-          note = "USD PPP at current prices, primary to tertiary, all educational institutions",
-          source = paste0(SRC, " — exp_staff"), height = 1000),
-        panel("ch_c1_curcap", "Annual current and capital expenditure",
-          kicker = "Current vs Capital",
-          note = "USD PPP at current prices, primary to tertiary, all educational institutions",
-          source = paste0(SRC, " — exp_cur_cap"), height = 1000)
+        panel("ch_c1_gov", "Education in government budgets",
+          kicker = "Government expenditure",
+          note = "Government expenditure on primary to tertiary education as a share of total general government expenditure (%)",
+          source = paste0(SRC, " — share of government expenditure on education"), height = 1000),
+        panel("ch_c1_fund", "Who pays for education?",
+          kicker = "Sources of funding",
+          note = "Distribution of expenditure on primary to tertiary educational institutions by final source of funds, after transfers between government and private sources (%)",
+          source = paste0(SRC, " — sources of funding"), height = 1000)
+      ),
+      div(class = "panel-grid",
+        panel("ch_c1_staff", "Staff compensation as a share of current expenditure",
+          kicker = "Staff costs",
+          note = "Compensation of teaching and non-teaching staff as a share of current expenditure on educational institutions, primary to tertiary education (%)",
+          source = paste0(SRC, " — nature of expenditure"), height = 1000),
+        panel("ch_c1_curcap", "Capital expenditure as a share of total expenditure",
+          kicker = "Capital investment",
+          note = "Capital expenditure (for example on buildings and equipment) as a share of total expenditure on educational institutions, primary to tertiary education (%)",
+          source = paste0(SRC, " — nature of expenditure"), height = 1000)
       )
     )
   }
 
   server <- function(input, output, session, rv) {
 
-    # exp_per_student: pin EXP_SOURCE, EXP_DESTINATION, EXPENDITURE_TYPE, PRICE_BASE, UNIT_MEASURE
     output$ch_c1_usd <- renderChart({
-      rows <- fetch_data("exp_per_student", list(
-        EDUCATION_LEV = "ISCED11_1T8", EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU",
-        EXPENDITURE_TYPE = "DIR_EXP", PRICE_BASE = "V", UNIT_MEASURE = "USD_PPP_ST"
-      ), start = "2015")
-      lat <- latest_by_area(rows)
-      items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "USD PPP", decimals = 0), country = rv$country, country2 = rv$country2)
-    })
-
-    # exp_gdp: EXPENDITURE_TYPE, PRICE_BASE, UNIT_MEASURE all pinned; pin EXP_DESTINATION
-    output$ch_c1_gdp <- renderChart({
-      src <- input[["c1-gdp-src"]] %||% "_T"
-      rows <- fetch_data("exp_gdp", list(
-        EDUCATION_LEV = "ISCED11_1T8", EXP_SOURCE = src, EXP_DESTINATION = "INST_EDU"
-      ), start = "2015")
-      lat <- latest_by_area(rows)
-      items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "%", decimals = 2, max = 10), country = rv$country, country2 = rv$country2)
-    })
-
-    output$ch_c1_trend <- renderChart({
-      co <- rv$country; cc <- rv$country2
-      rows <- fetch_data("exp_gdp", list(
-        EDUCATION_LEV = "ISCED11_1T8", EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU"
-      ), start = "2000")
-      mine <- by_year(rows, co); oecd <- by_year(rows, "OECD")
-      cmp  <- if (!is.null(cc) && cc != co) by_year(rows, cc) else NULL
-      years <- sort(unique(c(mine$years, oecd$years, if (!is.null(cmp)) cmp$years)))
-      pick <- function(s) s$values[match(years, s$years)]
-      series <- list(list(label = area_label(co), data = pick(mine), color = HL_COLOR))
-      if (!is.null(cmp) && length(cmp$years))
-        series <- c(series, list(list(label = area_label(cc), data = pick(cmp), color = CMP_COLOR)))
-      series <- c(series, list(list(label = "OECD average", data = pick(oecd), color = "#003865")))
-      lineChart(years, series, list(unit = "%"))
-    })
-
-    # gov_exp_share: all dims except EDUCATION_LEV are pinned by the flow
-    output$ch_c1_gov <- renderChart({
-      rows <- fetch_data("gov_exp_share", list(EDUCATION_LEV = "ISCED11_1T8"), start = "2015")
-      lat <- latest_by_area(rows)
-      items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "%", decimals = 2), country = rv$country, country2 = rv$country2)
-    })
-
-    # Published monetary amounts; the dashboard does not compute expense shares.
-    output$ch_c1_staff <- renderChart({
-      rows <- fetch_data("exp_staff", list(EDUCATION_LEV = "ISCED11_1T8",
-        EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU", EXPENDITURE_TYPE = "CUR_COMP",
-        PRICE_BASE = "V", UNIT_MEASURE = "USD_PPP"), start = "2015")
-      barH(latest_by_area(rows), list(unit = "USD PPP", decimals = 0),
+      barH(per_student("ISCED11_1T8", input[["c1-usd-src"]] %||% "_T"), list(unit = "USD", decimals = 0),
         country = rv$country, country2 = rv$country2)
     })
 
+    output$ch_c1_gdp <- renderChart({
+      src <- input[["c1-gdp-src"]] %||% "_T"
+      rows <- fetch_data("exp_full", list(MEASURE = "EXP", EDUCATION_LEV = "ISCED11_1T8", EXP_SOURCE = src,
+        EXP_DESTINATION = "INST_EDU", EXPENDITURE_TYPE = "DIR_EXP", PRICE_BASE = "_Z",
+        UNIT_MEASURE = "PT_B1GQ", Q_SHEET = "SOURCE"), start = "2015")
+      barH(latest_by_area(rows), list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
+    })
+
+    output$ch_c1_trend <- renderChart(gdp_trend("ISCED11_1T8", rv))
+
+    # gov_exp_share: all dims except EDUCATION_LEV are pinned by the flow.
+    output$ch_c1_gov <- renderChart({
+      rows <- fetch_data("gov_exp_share", list(EDUCATION_LEV = "ISCED11_1T8"), start = "2015")
+      barH(latest_by_area(rows), list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
+    })
+
+    output$ch_c1_fund <- renderChart(funding_chart("ISCED11_1T8", rv))
+
+    # Published shares from the finance full dataset (FIN2 "nature of expenditure" sheet).
+    output$ch_c1_staff <- renderChart({
+      rows <- fetch_data("exp_full", list(MEASURE = "EXP", EDUCATION_LEV = "ISCED11_1T8", EXP_SOURCE = "_T",
+        EXP_DESTINATION = "INST_EDU", EXPENDITURE_TYPE = "CUR_COMP", PRICE_BASE = "_Z",
+        UNIT_MEASURE = "PT_EXP_CUR_EDU_INST", Q_SHEET = "NATURE"), start = "2015")
+      barH(latest_by_area(rows), list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
+    })
+
     output$ch_c1_curcap <- renderChart({
-      base <- list(EDUCATION_LEV = "ISCED11_1T8", EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU",
-                  PRICE_BASE = "V", UNIT_MEASURE = "USD_PPP")
-      r_cur <- fetch_data("exp_cur_cap", c(base, list(EXPENDITURE_TYPE = "CUR")), start = "2015")
-      r_cap <- fetch_data("exp_cur_cap", c(base, list(EXPENDITURE_TYPE = "CAP")), start = "2015")
-      m_cur <- latest_by_area(r_cur); m_cap <- latest_by_area(r_cap)
-      codes <- sort_items(m_cur)$code
-      groupedH(vapply(codes, area_label, character(1)), list(
-        list(label = "Current expenditure", data = lba_pick(m_cur, codes),
-             color = PALETTE[1], years = lba_years(m_cur, codes)),
-        list(label = "Capital expenditure", data = lba_pick(m_cap, codes),
-             color = PALETTE[3], years = lba_years(m_cap, codes))
-      ), list(unit = "USD PPP", decimals = 0), country = rv$country, country2 = rv$country2)
+      rows <- fetch_data("exp_full", list(MEASURE = "EXP", EDUCATION_LEV = "ISCED11_1T8", EXP_SOURCE = "_T",
+        EXP_DESTINATION = "INST_EDU", EXPENDITURE_TYPE = "CAP", PRICE_BASE = "_Z",
+        UNIT_MEASURE = "PT_EXP_EDU_INST", Q_SHEET = "NATURE"), start = "2015")
+      barH(latest_by_area(rows), list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
     })
   }
 
   PAGES[["C1"]] <<- list(
-    title = "Key Finance Indicators",
-    subtitle = paste("A system-wide snapshot of education finance: how much countries spend per student,",
-      "what share of GDP goes to education, how prominent education is in government budgets,",
-      "and how the money is allocated between staff and capital investment."),
+    title = "Key finance indicators",
+    subtitle = paste("How much do countries invest in education? Compare expenditure per student and as a share of GDP,",
+      "how this share has evolved, the place of education in government budgets, who pays for it,",
+      "and how much goes to staff and to capital investment."),
     ui = ui, server = server
   )
 })
 
-# ── C2: Financing Early Childhood ────────────────────────────────
+# ── C2: Financing early childhood education ──────────────────────
 local({
 
   ui <- function() {
     tagList(
       div(class = "panel-grid",
-        panel("ch_c2_usd", "Annual spending per child in early childhood education",
-          kicker = "Spending per Child",
-          note = "USD PPP per full-time-equivalent student, all educational institutions, all sources",
-          source = paste0(SRC, " — exp_per_student"), height = 1000),
-        panel("ch_c2_gdpcap", "Spending per child as % of GDP per capita",
-          kicker = "Relative to Income",
-          note = "Per full-time-equivalent student, % of GDP per capita, early childhood education",
-          source = paste0(SRC, " — exp_per_student"), height = 1000)
+        panel("ch_c2_usd", "Expenditure per child in early childhood education",
+          kicker = "Expenditure per child",
+          note = paste("Annual expenditure on educational institutions per full-time equivalent child, from all sources,", USD_NOTE),
+          source = paste0(SRC, " — expenditure per student"), height = 1000),
+        panel("ch_c2_gdpcap", "Expenditure per child relative to GDP per capita",
+          kicker = "Relative to national income",
+          note = "Annual expenditure on early childhood educational institutions per full-time equivalent child, as a share of GDP per capita (%)",
+          source = paste0(SRC, " — expenditure per student"), height = 1000)
       ),
-      panel("ch_c2_fund", "Government and private funding of early childhood education",
-        kicker = "Funding Sources",
-        note = "% of expenditure after transfers — government, private, and international sources. Complete same-year distributions only; invalid shares and totals over 0.2 percentage points from 100 omitted, including non-additive averages.",
-        source = paste0(SRC, " — fund_source"), height = 1000)
+      panel("ch_c2_fund", "Sources of funding for early childhood education",
+        kicker = "Sources of funding",
+        note = FUNDING_NOTE,
+        source = paste0(SRC, " — sources of funding"), height = 1000)
     )
   }
 
   server <- function(input, output, session, rv) {
-
-    output$ch_c2_usd <- renderChart({
-      rows <- fetch_data("exp_per_student", list(
-        EDUCATION_LEV = "ISCED11_0", EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU",
-        EXPENDITURE_TYPE = "DIR_EXP", PRICE_BASE = "V", UNIT_MEASURE = "USD_PPP_ST"
-      ), start = "2015")
-      lat <- latest_by_area(rows)
-      items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "USD PPP", decimals = 0), country = rv$country, country2 = rv$country2)
-    })
-
-    output$ch_c2_gdpcap <- renderChart({
-      rows <- fetch_data("exp_per_student", list(
-        EDUCATION_LEV = "ISCED11_0", EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU",
-        EXPENDITURE_TYPE = "DIR_EXP", PRICE_BASE = "_Z", UNIT_MEASURE = "PT_B1GQ_POP"
-      ), start = "2015")
-      lat <- latest_by_area(rows)
-      items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
-    })
-
-    # fund_source: pin EXP_DESTINATION, UNIT_MEASURE, PRICE_BASE, Q_SHEET (2 codes: _Z/SOURCE)
-    output$ch_c2_fund <- renderChart({
-      base <- list(EDUCATION_LEV = "ISCED11_0", EXP_DESTINATION = "INST_EDU",
-                  UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z", Q_SHEET = "SOURCE")
-      r_gov <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S13")),         start = "2015")
-      r_pri <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S1D_NON_EDU")), start = "2015")
-      r_int <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S2")),          start = "2015")
-      parts <- common_latest(list(r_gov, r_pri, r_int))
-      m_gov <- parts[[1]]; m_pri <- parts[[2]]; m_int <- parts[[3]]
-      all_codes <- unique(c(m_gov$code, m_pri$code, m_int$code))
-      sorted <- sort_items(data.frame(code = all_codes, value = lba_pick(m_gov, all_codes), stringsAsFactors = FALSE))
-      labels <- vapply(sorted$code, area_label, character(1))
-      stackedH(labels, list(
-        list(label = "Government",    data = lba_pick(m_gov, sorted$code), color = PALETTE[1], years = lba_years(m_gov, sorted$code)),
-        list(label = "Private",       data = lba_pick(m_pri, sorted$code), color = PALETTE[2], years = lba_years(m_pri, sorted$code)),
-        list(label = "International", data = lba_pick(m_int, sorted$code), color = PALETTE[4], years = lba_years(m_int, sorted$code))
-      ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
-    })
+    output$ch_c2_usd <- renderChart(barH(per_student("ISCED11_0"), list(unit = "USD", decimals = 0),
+      country = rv$country, country2 = rv$country2))
+    output$ch_c2_gdpcap <- renderChart(barH(per_student("ISCED11_0", unit = "PT_B1GQ_POP"),
+      list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2))
+    output$ch_c2_fund <- renderChart(funding_chart("ISCED11_0", rv))
   }
 
   PAGES[["C2"]] <<- list(
-    title = "Financing Early Childhood",
+    title = "Financing early childhood education",
     subtitle = paste("How much do countries invest in early childhood education, and who pays for it?",
-      "Compare spending per child in absolute terms and relative to national income,",
-      "alongside the split between public and private funding."),
+      "Compare expenditure per child in absolute terms and relative to national income,",
+      "and the shares of funding from government, private and international sources."),
     ui = ui, server = server
   )
 })
 
-# ── C3: Financing Primary & Lower Secondary ──────────────────────
+# ── C3: Financing primary and lower secondary education ──────────
 local({
 
   ui <- function() {
     tagList(
-      panel("ch_c3_grp", "Annual spending per student — primary vs lower secondary",
-        kicker = "Spending per Student",
-        note = "USD PPP per full-time-equivalent student, all educational institutions, all sources",
-        source = paste0(SRC, " — exp_per_student"), height = 1000),
+      panel("ch_c3_grp", "Expenditure per student in primary and lower secondary education",
+        kicker = "Expenditure per student",
+        note = paste("Annual expenditure on educational institutions per full-time equivalent student, from all sources,", USD_NOTE),
+        source = paste0(SRC, " — expenditure per student"), height = 1000),
       div(class = "panel-grid",
-        panel("ch_c3_pct", "Spending per student as % of GDP per capita",
-          kicker = "Relative to Income",
-          note = "Per full-time-equivalent student, % of GDP per capita, all educational institutions",
-          source = paste0(SRC, " — exp_per_student"), height = 1000,
+        panel("ch_c3_pct", "Expenditure per student relative to GDP per capita",
+          kicker = "Relative to national income",
+          note = "Annual expenditure on educational institutions per full-time equivalent student at the selected level, as a share of GDP per capita (%)",
+          source = paste0(SRC, " — expenditure per student"), height = 1000,
           controls = pbtn_group("c3-pct-lev",
             list(c("ISCED11_1", "Primary"), c("ISCED11_2", "Lower secondary")), "ISCED11_1")),
-        panel("ch_c3_fund", "Government and private funding — primary through post-secondary non-tertiary",
-          kicker = "Funding Sources",
-          note = "% of expenditure after transfers — government, private, and international sources. Complete same-year distributions only; invalid shares and totals over 0.2 percentage points from 100 omitted, including non-additive averages.",
-          source = paste0(SRC, " — fund_source"), height = 1000)
+        panel("ch_c3_fund", "Sources of funding for primary to post-secondary non-tertiary education",
+          kicker = "Sources of funding",
+          note = FUNDING_NOTE,
+          source = paste0(SRC, " — sources of funding"), height = 1000)
       )
     )
   }
@@ -220,78 +212,52 @@ local({
   server <- function(input, output, session, rv) {
 
     output$ch_c3_grp <- renderChart({
-      base <- list(EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU", EXPENDITURE_TYPE = "DIR_EXP",
-                  PRICE_BASE = "V", UNIT_MEASURE = "USD_PPP_ST")
-      r_pri <- fetch_data("exp_per_student", c(base, list(EDUCATION_LEV = "ISCED11_1")), start = "2015")
-      r_low <- fetch_data("exp_per_student", c(base, list(EDUCATION_LEV = "ISCED11_2")), start = "2015")
-      m_pri <- latest_by_area(r_pri); m_low <- latest_by_area(r_low)
+      m_pri <- per_student("ISCED11_1"); m_low <- per_student("ISCED11_2")
       all_codes <- unique(c(m_pri$code, m_low$code))
       sorted <- sort_items(data.frame(code = all_codes, value = lba_pick(m_pri, all_codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       groupedH(labels, list(
         list(label = "Primary",         data = lba_pick(m_pri, sorted$code), color = PALETTE[1], years = lba_years(m_pri, sorted$code)),
         list(label = "Lower secondary", data = lba_pick(m_low, sorted$code), color = PALETTE[2], years = lba_years(m_low, sorted$code))
-      ), list(unit = "USD PPP", decimals = 0), country = rv$country, country2 = rv$country2)
+      ), list(unit = "USD", decimals = 0), country = rv$country, country2 = rv$country2)
     })
 
     output$ch_c3_pct <- renderChart({
       lev <- input[["c3-pct-lev"]] %||% "ISCED11_1"
-      rows <- fetch_data("exp_per_student", list(
-        EDUCATION_LEV = lev, EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU",
-        EXPENDITURE_TYPE = "DIR_EXP", PRICE_BASE = "_Z", UNIT_MEASURE = "PT_B1GQ_POP"
-      ), start = "2015")
-      lat <- latest_by_area(rows)
-      items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
+      barH(per_student(lev, unit = "PT_B1GQ_POP"), list(unit = "%", decimals = 1),
+        country = rv$country, country2 = rv$country2)
     })
 
-    # Use ISCED11_1T4 (primary to post-secondary non-tertiary) for broadest coverage.
-    output$ch_c3_fund <- renderChart({
-      base <- list(EDUCATION_LEV = "ISCED11_1T4", EXP_DESTINATION = "INST_EDU",
-                  UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z", Q_SHEET = "SOURCE")
-      r_gov <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S13")),         start = "2015")
-      r_pri <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S1D_NON_EDU")), start = "2015")
-      r_int <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S2")),          start = "2015")
-      parts <- common_latest(list(r_gov, r_pri, r_int))
-      m_gov <- parts[[1]]; m_pri <- parts[[2]]; m_int <- parts[[3]]
-      all_codes <- unique(c(m_gov$code, m_pri$code, m_int$code))
-      sorted <- sort_items(data.frame(code = all_codes, value = lba_pick(m_gov, all_codes), stringsAsFactors = FALSE))
-      labels <- vapply(sorted$code, area_label, character(1))
-      stackedH(labels, list(
-        list(label = "Government",    data = lba_pick(m_gov, sorted$code), color = PALETTE[1], years = lba_years(m_gov, sorted$code)),
-        list(label = "Private",       data = lba_pick(m_pri, sorted$code), color = PALETTE[2], years = lba_years(m_pri, sorted$code)),
-        list(label = "International", data = lba_pick(m_int, sorted$code), color = PALETTE[4], years = lba_years(m_int, sorted$code))
-      ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
-    })
+    output$ch_c3_fund <- renderChart(funding_chart("ISCED11_1T4", rv))
   }
 
   PAGES[["C3"]] <<- list(
-    title = "Financing Primary & Lower Secondary",
-    subtitle = paste("How does spending compare across primary and lower secondary education?",
-      "Explore per-student costs in absolute terms and relative to national income,",
-      "alongside the split between public and private funding."),
+    title = "Financing primary and lower secondary education",
+    subtitle = paste("How much is invested in each student in primary and lower secondary education, and who pays?",
+      "Compare expenditure per student in absolute terms and relative to national income,",
+      "and the shares of funding from government, private and international sources."),
     ui = ui, server = server
   )
 })
 
-# ── C4: Financing Upper Secondary & Vocational ───────────────────
+# ── C4: Financing upper secondary and post-secondary non-tertiary ─
 local({
 
   ui <- function() {
     tagList(
-      panel("ch_c4_grp", "Annual spending per student — general vs vocational upper secondary",
-        kicker = "Spending per Student",
-        note = "USD PPP per full-time-equivalent student, all educational institutions, all sources",
-        source = paste0(SRC, " — exp_per_student"), height = 1000),
+      panel("ch_c4_grp", "Expenditure per student in general and vocational upper secondary programmes",
+        kicker = "Expenditure per student",
+        note = paste("Annual expenditure on educational institutions per full-time equivalent student, from all sources,", USD_NOTE),
+        source = paste0(SRC, " — expenditure per student"), height = 1000),
       div(class = "panel-grid",
-        panel("ch_c4_postsec", "Spending per student in post-secondary non-tertiary education",
-          kicker = "Post-Secondary Non-Tertiary",
-          note = "USD PPP per full-time-equivalent student, all educational institutions, all sources",
-          source = paste0(SRC, " — exp_per_student"), height = 1000),
-        panel("ch_c4_fund", "Government and private funding — upper secondary and post-secondary non-tertiary",
-          kicker = "Funding Sources",
-          note = "% of expenditure after transfers — government, private, and international sources. Complete same-year distributions only; invalid shares and totals over 0.2 percentage points from 100 omitted, including non-additive averages.",
-          source = paste0(SRC, " — fund_source"), height = 1000)
+        panel("ch_c4_postsec", "Expenditure per student in post-secondary non-tertiary education",
+          kicker = "Post-secondary non-tertiary",
+          note = paste("Annual expenditure on educational institutions per full-time equivalent student, from all sources,", USD_NOTE),
+          source = paste0(SRC, " — expenditure per student"), height = 1000),
+        panel("ch_c4_fund", "Sources of funding for upper secondary and post-secondary non-tertiary education",
+          kicker = "Sources of funding",
+          note = FUNDING_NOTE,
+          source = paste0(SRC, " — sources of funding"), height = 1000)
       )
     )
   }
@@ -299,147 +265,73 @@ local({
   server <- function(input, output, session, rv) {
 
     output$ch_c4_grp <- renderChart({
-      base <- list(EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU", EXPENDITURE_TYPE = "DIR_EXP",
-                  PRICE_BASE = "V", UNIT_MEASURE = "USD_PPP_ST")
-      r_gen <- fetch_data("exp_per_student", c(base, list(EDUCATION_LEV = "ISCED11_34")), start = "2015")
-      r_voc <- fetch_data("exp_per_student", c(base, list(EDUCATION_LEV = "ISCED11_35")), start = "2015")
-      m_gen <- latest_by_area(r_gen); m_voc <- latest_by_area(r_voc)
+      m_gen <- per_student("ISCED11_34"); m_voc <- per_student("ISCED11_35")
       all_codes <- unique(c(m_gen$code, m_voc$code))
       sorted <- sort_items(data.frame(code = all_codes, value = lba_pick(m_gen, all_codes), stringsAsFactors = FALSE))
       labels <- vapply(sorted$code, area_label, character(1))
       groupedH(labels, list(
-        list(label = "General upper secondary",    data = lba_pick(m_gen, sorted$code), color = PALETTE[1], years = lba_years(m_gen, sorted$code)),
-        list(label = "Vocational upper secondary", data = lba_pick(m_voc, sorted$code), color = PALETTE[2], years = lba_years(m_voc, sorted$code))
-      ), list(unit = "USD PPP", decimals = 0), country = rv$country, country2 = rv$country2)
+        list(label = "General programmes",    data = lba_pick(m_gen, sorted$code), color = PALETTE[1], years = lba_years(m_gen, sorted$code)),
+        list(label = "Vocational programmes", data = lba_pick(m_voc, sorted$code), color = PALETTE[2], years = lba_years(m_voc, sorted$code))
+      ), list(unit = "USD", decimals = 0), country = rv$country, country2 = rv$country2)
     })
 
-    output$ch_c4_postsec <- renderChart({
-      rows <- fetch_data("exp_per_student", list(
-        EDUCATION_LEV = "ISCED11_4", EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU",
-        EXPENDITURE_TYPE = "DIR_EXP", PRICE_BASE = "V", UNIT_MEASURE = "USD_PPP_ST"
-      ), start = "2015")
-      lat <- latest_by_area(rows)
-      items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "USD PPP", decimals = 0), country = rv$country, country2 = rv$country2)
-    })
+    output$ch_c4_postsec <- renderChart(barH(per_student("ISCED11_4"), list(unit = "USD", decimals = 0),
+      country = rv$country, country2 = rv$country2))
 
     # ISCED11_3_4 = upper secondary and post-secondary non-tertiary (all programmes).
-    output$ch_c4_fund <- renderChart({
-      base <- list(EDUCATION_LEV = "ISCED11_3_4", EXP_DESTINATION = "INST_EDU",
-                  UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z", Q_SHEET = "SOURCE")
-      r_gov <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S13")),         start = "2015")
-      r_pri <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S1D_NON_EDU")), start = "2015")
-      r_int <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S2")),          start = "2015")
-      parts <- common_latest(list(r_gov, r_pri, r_int))
-      m_gov <- parts[[1]]; m_pri <- parts[[2]]; m_int <- parts[[3]]
-      all_codes <- unique(c(m_gov$code, m_pri$code, m_int$code))
-      sorted <- sort_items(data.frame(code = all_codes, value = lba_pick(m_gov, all_codes), stringsAsFactors = FALSE))
-      labels <- vapply(sorted$code, area_label, character(1))
-      stackedH(labels, list(
-        list(label = "Government",    data = lba_pick(m_gov, sorted$code), color = PALETTE[1], years = lba_years(m_gov, sorted$code)),
-        list(label = "Private",       data = lba_pick(m_pri, sorted$code), color = PALETTE[2], years = lba_years(m_pri, sorted$code)),
-        list(label = "International", data = lba_pick(m_int, sorted$code), color = PALETTE[4], years = lba_years(m_int, sorted$code))
-      ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
-    })
+    output$ch_c4_fund <- renderChart(funding_chart("ISCED11_3_4", rv))
   }
 
   PAGES[["C4"]] <<- list(
-    title = "Financing Upper Secondary & Vocational",
-    subtitle = paste("How does spending differ between general and vocational upper secondary programmes?",
-      "Compare per-student costs for both tracks, spending on post-secondary non-tertiary education,",
-      "and the breakdown of public and private funding."),
+    title = "Financing upper secondary and post-secondary non-tertiary education",
+    subtitle = paste("How does expenditure per student differ between general and vocational upper secondary programmes?",
+      "Compare both, see expenditure per student in post-secondary non-tertiary education,",
+      "and the shares of funding from government, private and international sources."),
     ui = ui, server = server
   )
 })
 
-# ── C5: Financing Tertiary Education ─────────────────────────────
+# ── C5: Financing tertiary education ─────────────────────────────
 local({
 
   ui <- function() {
     tagList(
       div(class = "panel-grid",
-        panel("ch_c5_usd", "Annual expenditure per student in tertiary education",
-          kicker = "Spending per Student",
-          note = "USD PPP per full-time-equivalent student, all educational institutions (includes research expenditure)",
-          source = paste0(SRC, " — exp_per_student"), height = 1000),
-        panel("ch_c5_gdpcap", "Tertiary spending per student as % of GDP per capita",
-          kicker = "Relative to Income",
-          note = "Per full-time-equivalent student, % of GDP per capita, all educational institutions",
-          source = paste0(SRC, " — exp_per_student"), height = 1000)
+        panel("ch_c5_usd", "Expenditure per student in tertiary education",
+          kicker = "Expenditure per student",
+          note = paste("Annual expenditure on tertiary educational institutions per full-time equivalent student, from all sources, including research and development,", USD_NOTE),
+          source = paste0(SRC, " — expenditure per student"), height = 1000),
+        panel("ch_c5_gdpcap", "Expenditure per tertiary student relative to GDP per capita",
+          kicker = "Relative to national income",
+          note = "Annual expenditure on tertiary educational institutions per full-time equivalent student, as a share of GDP per capita (%)",
+          source = paste0(SRC, " — expenditure per student"), height = 1000)
       ),
-      panel("ch_c5_fund", "Government and private funding of tertiary education",
-        kicker = "Funding Sources",
-        note = "% of expenditure after transfers — government, private, and international sources. Complete same-year distributions only; invalid shares and totals over 0.2 percentage points from 100 omitted, including non-additive averages.",
-        source = paste0(SRC, " — fund_source"), height = 1000),
-      panel("ch_c5_trend", "Tertiary education spending as % of GDP over time",
+      panel("ch_c5_fund", "Sources of funding for tertiary education",
+        kicker = "Sources of funding",
+        note = FUNDING_NOTE,
+        source = paste0(SRC, " — sources of funding"), height = 1000),
+      panel("ch_c5_trend", "Trends in expenditure on tertiary education as a share of GDP",
         kicker = "Trend",
-        note = "% of GDP, tertiary education, all sources",
-        source = paste0(SRC, " — exp_gdp"), height = 340)
+        note = tagList("Expenditure on tertiary educational institutions from all sources as a share of GDP: ",
+                       countries_and_oecd(), " (%)"),
+        source = paste0(SRC, " — expenditure as a share of GDP"), height = 380)
     )
   }
 
   server <- function(input, output, session, rv) {
-
-    output$ch_c5_usd <- renderChart({
-      rows <- fetch_data("exp_per_student", list(
-        EDUCATION_LEV = "ISCED11_5T8", EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU",
-        EXPENDITURE_TYPE = "DIR_EXP", PRICE_BASE = "V", UNIT_MEASURE = "USD_PPP_ST"
-      ), start = "2015")
-      lat <- latest_by_area(rows)
-      items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "USD PPP", decimals = 0), country = rv$country, country2 = rv$country2)
-    })
-
-    output$ch_c5_gdpcap <- renderChart({
-      rows <- fetch_data("exp_per_student", list(
-        EDUCATION_LEV = "ISCED11_5T8", EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU",
-        EXPENDITURE_TYPE = "DIR_EXP", PRICE_BASE = "_Z", UNIT_MEASURE = "PT_B1GQ_POP"
-      ), start = "2015")
-      lat <- latest_by_area(rows)
-      items <- data.frame(code = lat$code, value = lat$value, year = lat$year, stringsAsFactors = FALSE)
-      barH(items, list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2)
-    })
-
-    output$ch_c5_fund <- renderChart({
-      base <- list(EDUCATION_LEV = "ISCED11_5T8", EXP_DESTINATION = "INST_EDU",
-                  UNIT_MEASURE = "PT_EXP", PRICE_BASE = "_Z", Q_SHEET = "SOURCE")
-      r_gov <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S13")),         start = "2015")
-      r_pri <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S1D_NON_EDU")), start = "2015")
-      r_int <- fetch_data("fund_source", c(base, list(EXP_SOURCE = "S2")),          start = "2015")
-      parts <- common_latest(list(r_gov, r_pri, r_int))
-      m_gov <- parts[[1]]; m_pri <- parts[[2]]; m_int <- parts[[3]]
-      all_codes <- unique(c(m_gov$code, m_pri$code, m_int$code))
-      sorted <- sort_items(data.frame(code = all_codes, value = lba_pick(m_gov, all_codes), stringsAsFactors = FALSE))
-      labels <- vapply(sorted$code, area_label, character(1))
-      stackedH(labels, list(
-        list(label = "Government",    data = lba_pick(m_gov, sorted$code), color = PALETTE[1], years = lba_years(m_gov, sorted$code)),
-        list(label = "Private",       data = lba_pick(m_pri, sorted$code), color = PALETTE[2], years = lba_years(m_pri, sorted$code)),
-        list(label = "International", data = lba_pick(m_int, sorted$code), color = PALETTE[4], years = lba_years(m_int, sorted$code))
-      ), list(unit = "%", max = 100), country = rv$country, country2 = rv$country2)
-    })
-
-    output$ch_c5_trend <- renderChart({
-      co <- rv$country; cc <- rv$country2
-      rows <- fetch_data("exp_gdp", list(
-        EDUCATION_LEV = "ISCED11_5T8", EXP_SOURCE = "_T", EXP_DESTINATION = "INST_EDU"
-      ), start = "2000")
-      mine <- by_year(rows, co); oecd <- by_year(rows, "OECD")
-      cmp  <- if (!is.null(cc) && cc != co) by_year(rows, cc) else NULL
-      years <- sort(unique(c(mine$years, oecd$years, if (!is.null(cmp)) cmp$years)))
-      pick <- function(s) s$values[match(years, s$years)]
-      series <- list(list(label = area_label(co), data = pick(mine), color = HL_COLOR))
-      if (!is.null(cmp) && length(cmp$years))
-        series <- c(series, list(list(label = area_label(cc), data = pick(cmp), color = CMP_COLOR)))
-      series <- c(series, list(list(label = "OECD average", data = pick(oecd), color = "#003865")))
-      lineChart(years, series, list(unit = "%"))
-    })
+    output$ch_c5_usd <- renderChart(barH(per_student("ISCED11_5T8"), list(unit = "USD", decimals = 0),
+      country = rv$country, country2 = rv$country2))
+    output$ch_c5_gdpcap <- renderChart(barH(per_student("ISCED11_5T8", unit = "PT_B1GQ_POP"),
+      list(unit = "%", decimals = 1), country = rv$country, country2 = rv$country2))
+    output$ch_c5_fund <- renderChart(funding_chart("ISCED11_5T8", rv))
+    output$ch_c5_trend <- renderChart(gdp_trend("ISCED11_5T8", rv))
   }
 
   PAGES[["C5"]] <<- list(
-    title = "Financing Tertiary Education",
-    subtitle = paste("Tertiary education carries the highest per-student cost and the greatest reliance on private funding.",
-      "Compare spending per student, its weight relative to national income,",
-      "the public and private funding mix, and long-run spending trends across countries."),
+    title = "Financing tertiary education",
+    subtitle = paste("Tertiary education has the highest expenditure per student and relies most on private funding.",
+      "Compare expenditure per student, its size relative to national income,",
+      "the shares of government, private and international funding, and how spending as a share of GDP has evolved."),
     ui = ui, server = server
   )
 })
